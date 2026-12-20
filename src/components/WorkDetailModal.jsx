@@ -120,7 +120,7 @@ export default function WorkDetailModal({ work, allWorks = [], onClose, onSelect
             <h1 className="modal-title">{work.title || '작품 제목'}</h1>
             <div className="modal-artist">
               <span className="artist-label">ARTIST</span>
-              <span className="artist-name">{work.student || '학생 이름'}</span>
+              <span className="artist-name">{work.student || ''}</span>
             </div>
 
             {/* Tools list */}

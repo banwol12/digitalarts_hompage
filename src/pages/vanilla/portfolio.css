@@ -71,6 +71,8 @@ body.is-home{overflow:hidden;height:100vh;height:100svh}
 .home.is-hot .tile:not(.hot) > *{filter:grayscale(1) brightness(.62)}
 .home .mark{position:absolute;left:50%;top:50%;width:44px;height:47px;transform:translate(-50%,-50%);color:var(--bone)}
 .home .mark svg{fill:currentColor;width:100%;height:100%}
+.home .orbit-empty{position:absolute;left:50%;top:calc(50% + 48px);transform:translateX(-50%);margin:0;text-align:center;white-space:nowrap;color:var(--bone);opacity:.72}   /* 승인 작품이 없을 때 (2026-12-20) */
+.home .orbit-empty a{color:inherit;text-decoration:underline;text-underline-offset:3px}
 .home .foot{position:absolute;left:var(--pm);right:var(--pm);bottom:24px;display:grid;grid-template-columns:1fr auto 1fr;gap:15px;align-items:end;z-index:60;pointer-events:none}
 .home .foot .l{min-height:1.4em;font-variant-numeric:tabular-nums;white-space:nowrap}
 .home .foot .c{text-align:center}
