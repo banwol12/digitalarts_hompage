@@ -104,6 +104,9 @@ const text = {
   '학생 작품 게시하기 ↗': 'Submit student work ↗',
   '이 분야의 작품이 아직 없습니다.': 'No works in this field yet.',
   '재학생 작품이 아직 없습니다.': 'No current student works yet.',
+  '아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.': 'No student works have been published yet. Approved works will appear here.',
+  '작품 게시하기 ↗': 'Submit a work ↗',
+  '아직 공개된 작품이 없습니다 ·': 'No works published yet ·',
   '졸업생 작품이 아직 없습니다.': 'No alumni works yet.',
   '화면 안에서 시작해': 'Starting inside the screen,',
   '공간과 관객 사이로 나간다.': 'moving out into space and audience.',
@@ -202,8 +205,6 @@ const text = {
 /* 자리표시·이어 붙인 문장: 사전에 그대로 없을 때 차례로 적용 */
 const patterns = [
   [/\[작품 제목 (\d+)\]/g, '[Work title $1]'],
-  [/\[작품 제목을 입력하세요\]/g, '[Enter work title]'],
-  [/\[학생 이름\]/g, '[Student name]'],
   [/\[연도\]/g, '[Year]'],
   [/\[전공 이메일\]/g, '[Department email]'],
   [/\[작품을 한 문장으로 설명하세요\.\]/g, '[Describe the work in one sentence.]'],

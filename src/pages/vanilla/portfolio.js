@@ -56,7 +56,7 @@
     return '<footer class="ftr"><div class="big"><span class="ln"><span>DIGITAL</span> <span>ARTS</span></span></div><div class="cols">' +
       '<div class="caption">' + (C.address || []).map(esc).join('<br>') + '</div>' +
       '<div class="caption">for the screen<br>and beyond</div>' +
-      '<div><div class="label">work with us</div><div style="margin-top:7px;display:grid;gap:7px;justify-items:start"><a class="btn" href="' + (C.email && C.email.indexOf('@') > 0 ? 'mailto:' + esc(C.email) : '#') + '">' + esc(C.email || '[전공 이메일]') + '</a><a class="btn" href="submit.html">submit a work ↗</a></div></div>' +
+      '<div><div class="label">work with us</div><div style="margin-top:7px;display:grid;gap:7px;justify-items:start">' + (C.email && C.email.indexOf('@') > 0 ? '<a class="btn" href="mailto:' + esc(C.email) + '">' + esc(C.email) + '</a>' : '') + '<a class="btn" href="submit.html">submit a work ↗</a></div></div>' +
       '<div style="display:grid;gap:7px;justify-items:start"><a class="btn" href="' + safeUrl(C.instagram) + '">instagram</a><a class="btn" href="' + safeUrl(C.youtube) + '">youtube</a><a class="btn" href="credits.html">credits ↗</a></div>' +
       '</div><div class="bottom micro"><span>© seoul institute of the arts · digital arts ' + new Date().getFullYear() + '</span><div style="display:flex;gap:18px"><a class="micro" href="credits.html">credits</a><a class="micro" href="index.html">back to main site</a></div></div></footer>';
   }
@@ -69,6 +69,7 @@
     cancelAnimationFrame(raf);
     document.body.classList.add('is-home');
     app.innerHTML = '<section class="home" id="home"><div class="orbit" id="orbit"></div><div class="mark" aria-hidden="true"><svg><use href="#logo"/></svg></div>' +
+      (D.works.length ? '' : '<p class="orbit-empty micro">아직 공개된 작품이 없습니다 · <a href="submit.html">작품 게시하기 ↗</a></p>') +
       '<div class="foot micro"><span class="l" id="tagline"></span><span class="c">' + esc(D.strapline || '') + '</span><span class="r">seoul institute of the arts · digital arts</span></div></section>';
     var orbit = document.getElementById('orbit'), home = document.getElementById('home'), tagEl = document.getElementById('tagline');
     var works = D.works.slice(0, 15), real = works.length;
@@ -242,7 +243,7 @@
     routed = true;
   }
   /* ── 데이터: config.js 에 Supabase 연결이 있으면 관리자 페이지(admin.html)에서 저장한 작품·사이트 정보를 쓰고,
-     연결이 없거나 아직 작품이 없으면 portfolio-data.js 의 자리표시 데이터를 쓴다 ── */
+     연결이 없거나 아직 작품이 없으면 빈 상태 문구를 보여준다 (자리표시·가짜 작품 없음, 2026-12-20) ── */
   function pad3(n){ return ('00' + n).slice(-3); }
   function applyRemote(rows, site){
     if (rows && rows.length) D.works = rows.map(function(r, i){
@@ -266,7 +267,7 @@
     /* 지난번 받은 작품을 이 브라우저에 두었다가 바로 그린다 — DB 응답을 기다리는 빈 화면 없이 곧장 궤도가 펼쳐진다. 새로 받은 게 다를 때만 다시 그린다 */
     var cached = null; try { cached = JSON.parse(localStorage.getItem('pf-cache') || 'null'); } catch (e) {}
     if (cached && cached.w && cached.w.length) { applyRemote(cached.w, cached.s); start(); }
-    var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 자리표시 데이터로 먼저 연다 */
+    var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 빈 상태로 먼저 열고, 응답이 오면 다시 그린다 */
     Promise.all([
       fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.asc', { headers: h }).then(function(r){ return r.ok ? r.json() : []; }),
       fetch(base + 'site?select=key,value', { headers: h }).then(function(r){ return r.ok ? r.json() : []; })

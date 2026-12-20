@@ -1501,23 +1501,29 @@
   }
   document.querySelectorAll('canvas.thumb').forEach(drawThumb);
 
-  /* ── 04 챕터 학생 포트폴리오 대표작 실시간 연동 (Supabase 승인 작품 우선) ── */
+  /* ── 03 Students: 대표작 3점 — Supabase 에서 승인·공개된 작품만 보여준다.
+     자리표시 카드([작품 제목을 입력하세요])·가짜 작품으로 채우지 않고, 작품이 없거나 못 읽으면 빈 상태 문구를 띄운다 (2026-12-20) ── */
   function loadFeaturedWorks(){
     var cardsContainer = document.querySelector('.chapter.works .cards');
     if (!cardsContainer) return;
+    var emptyEl = document.querySelector('.chapter.works .works-empty');
 
     var C = window.SITE_CONFIG || {};
-    var D = window.PORTFOLIO_DATA || {};
-    var fallbackWorks = (D.works || []).slice(0, 3);
 
     function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+    function showEmpty(){
+      cardsContainer.innerHTML = '';
+      cardsContainer.hidden = true;
+      if (emptyEl) emptyEl.hidden = false;
+      if (active === 3) motionEnter(3, 1);
+    }
+
     function applyWorks(list){
-      if (!list || !list.length) return;
+      if (!list || !list.length) { showEmpty(); return; }
       var items = list.slice(0, 3);
-      for (var k = items.length; k < 3 && k < fallbackWorks.length; k++){
-        items.push(fallbackWorks[k]);
-      }
+      cardsContainer.hidden = false;
+      if (emptyEl) emptyEl.hidden = true;
 
       var html = items.map(function(w, idx){
         var category = (w.category || w.meta || 'Artwork').toUpperCase();
@@ -1525,8 +1531,8 @@
         var catYear = category + (year ? ' · ' + year : '');
         var title = w.title || '(제목 없음)';
         var student = (w.student || '').replace(/\s*[·•,]\s*/g, ' · ');   /* 이름 사이: 'A·B' → 'A · B' (붙어 보였다) */
-        var slug = w.slug || ('work-' + (idx + 1));
-        var href = 'portfolio.html#/work/' + encodeURIComponent(slug);
+        var slug = w.slug || '';
+        var href = slug ? 'portfolio.html#/work/' + encodeURIComponent(slug) : 'portfolio.html#/works';
 
         var mediaHtml = '';
         if (w.image) {
@@ -1554,25 +1560,29 @@
       }
     }
 
+    if (!(C.SUPABASE_URL && C.SUPABASE_ANON_KEY && typeof fetch === 'function')) {
+      /* 백엔드 연결 전 미리보기: 이 브라우저에 저장한 승인 작품만 */
+      try {
+        applyWorks(JSON.parse(localStorage.getItem('pf-works') || '[]').filter(function(r){ return r.published && r.status === 'approved'; }));
+      } catch(e){ showEmpty(); }
+      return;
+    }
+
+    /* 포트폴리오 페이지가 남긴 지난번 응답이 있으면 먼저 그린다 (같은 조건: 승인·공개 작품) */
     try {
-      var localWorks = JSON.parse(localStorage.getItem('pf-works') || '[]').filter(function(r){ return r.published && r.status === 'approved'; });
-      if (localWorks.length) applyWorks(localWorks);
+      var cached = JSON.parse(localStorage.getItem('pf-cache') || 'null');
+      if (cached && cached.w && cached.w.length) applyWorks(cached.w);
     } catch(e){}
 
-    if (C.SUPABASE_URL && C.SUPABASE_ANON_KEY && typeof fetch === 'function') {
-      var base = C.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
-      var h = { apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY };
-      fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.desc&limit=3', { headers: h })
-        .then(function(r){ return r.ok ? r.json() : []; })
-        .then(function(data){
-          if (data && data.length) {
-            applyWorks(data);
-          }
-        })
-        .catch(function(err){
-          console.warn('Featured works fetch failed:', err);
-        });
-    }
+    var base = C.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
+    var h = { apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY };
+    fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.desc&limit=3', { headers: h })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(data){ applyWorks(Array.isArray(data) ? data : []); })
+      .catch(function(err){
+        console.warn('Featured works fetch failed:', err);
+        if (!cardsContainer.children.length) showEmpty();
+      });
   }
 
   loadFeaturedWorks();
