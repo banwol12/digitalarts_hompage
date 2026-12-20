@@ -47,6 +47,7 @@ CLI 대신 https://vercel.com/new 에서 이 폴더를 드래그해 올려도 �
 
 1. **테이블·저장소 만들기** — Supabase 대시보드 › SQL Editor 에 `supabase/schema.sql` 전체를 붙여넣고 Run.
    (works · site · admins 테이블, `portfolio` 저장소 버킷, 권한 정책이 만들어집니다. 여러 번 실행해도 됩니다.)
+   이어서 `supabase/2026-12-20_admin_auth_rls.sql` 을 같은 방법으로 실행해 관리자 로그인 · RLS 정책을 최신으로 맞춥니다.
 2. **관리자 계정** — Authentication › Users › *Add user* 에서 이메일·비밀번호로 계정을 만듭니다.
    Authentication › Providers › Email 에서 *Allow new users to sign up* 을 **끄세요** (아무나 가입하지 못하게).
 3. **관리자 등록** — SQL Editor 에서 아래를 실행합니다 (이메일은 2번에서 만든 것).
