@@ -72,7 +72,8 @@ function createPortfolioAPI(C){
       signOut: function(){ return client().auth.signOut(); },
       onChange: function(f){ client().auth.onAuthStateChange(function(ev, s){ f(s ? s.user : null); }); }
     },
-    isAdmin: function(){ return Promise.resolve(true); },
+    /* 관리자 여부는 Supabase 의 is_admin() 이 admins 표를 보고 정한다. 실제로 쓰기를 막는 것은 RLS 정책 */
+    isAdmin: function(){ return client().rpc('is_admin').then(function(r){ return !r.error && r.data === true; }, function(){ return false; }); },
     listWorks: function(opts){
       var q = client().from('works').select('*');
       if (!(opts && opts.all)) q = q.eq('published', true).eq('status', 'approved');
@@ -80,7 +81,9 @@ function createPortfolioAPI(C){
     },
     getSite: function(){ return client().from('site').select('key,value').then(unwrap).then(function(rows){ var m = {}; (rows || []).forEach(function(r){ m[r.key] = r.value; }); return m; }); },
     upload: function(file, path){
-      return client().storage.from('portfolio').upload(path, file, { upsert: true, contentType: file.type || undefined, cacheControl: '31536000' })
+      /* 학생 제출(submissions/)은 덮어쓰기 권한이 없으니 upsert 를 끈다 (경로에 시각이 들어가 겹치지 않음) */
+      var isSubmission = /^submissions\//.test(path);
+      return client().storage.from('portfolio').upload(path, file, { upsert: !isSubmission, contentType: file.type || undefined, cacheControl: '31536000' })
         .then(unwrap).then(function(){ return client().storage.from('portfolio').getPublicUrl(path).data.publicUrl; });
     },
     submitWork: function(row){

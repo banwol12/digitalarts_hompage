@@ -12,17 +12,22 @@
   function errText(e){ return (e && (e.message || e.error_description || e.msg)) || String(e); }
   function statusOf(w){ return w.status || 'approved'; }
 
-  var S = { user: null, works: [], site: {}, sel: null, draft: null, tab: 'works', admin: true, loaded: false };
+  var S = { user: null, works: [], site: {}, sel: null, draft: null, tab: 'works', admin: false, loaded: false, checking: true };
 
-  /* 로컬 세션 체크: admin/admin1234 로그인 시 localStorage에 저장 */
-  var LOCAL_SESSION_KEY = 'da-admin-session';
-  function getLocalSession(){ try { return JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY)); } catch(e){ return null; } }
-  function setLocalSession(u){ try { localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(u)); } catch(e){} }
-  function clearLocalSession(){ try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch(e){} }
+  /* 로그인은 Supabase Auth (이메일·비밀번호). 관리자 여부는 Supabase 의 is_admin() 이 정하고,
+     실제로 쓰기를 막는 것은 RLS 정책이다 (supabase/2026-12-20_admin_auth_rls.sql). 예전 고정 계정 세션은 지운다 */
+  try { localStorage.removeItem('da-admin-session'); } catch(e){}
 
-  var localUser = getLocalSession();
-  S.user = localUser;
-  if (localUser) { S.admin = true; load(); } else { render(); }
+  function enter(user){
+    if (!user) { S.user = null; S.admin = false; S.checking = false; render(); return Promise.resolve(false); }
+    return API.isAdmin().then(function(ok){
+      S.checking = false;
+      if (!ok) { S.user = null; S.admin = false; return API.auth.signOut().then(function(){ render(); return false; }); }
+      S.user = user; S.admin = true; load(); return true;
+    });
+  }
+  render();
+  API.auth.getUser().then(enter).catch(function(){ enter(null); });
 
   /* ── 데이터 ── */
   function load(){
@@ -40,9 +45,10 @@
   /* ── 화면 ── */
   function render(){
     nav.innerHTML = (S.user
-      ? '<a href="portfolio.html" target="_blank" rel="noopener">사이트 보기 ↗</a><a href="submit.html" target="_blank" rel="noopener">게시 페이지 ↗</a><span class="who">admin</span><button type="button" id="logout">로그아웃</button>'
+      ? '<a href="portfolio.html" target="_blank" rel="noopener">사이트 보기 ↗</a><a href="submit.html" target="_blank" rel="noopener">게시 페이지 ↗</a><span class="who">' + esc(S.user.email || 'admin') + '</span><button type="button" id="logout">로그아웃</button>'
       : '<a href="portfolio.html">사이트 보기 ↗</a>');
-    var lo = document.getElementById('logout'); if (lo) lo.addEventListener('click', function(){ clearLocalSession(); S.user = null; S.loaded = false; S.works = []; S.sel = null; render(); });
+    var lo = document.getElementById('logout'); if (lo) lo.addEventListener('click', function(){ API.auth.signOut(); S.user = null; S.admin = false; S.loaded = false; S.works = []; S.sel = null; render(); });
+    if (S.checking) { app.innerHTML = '<div class="empty">확인 중…</div>'; return; }
     if (!S.user) return Login();
     if (!S.loaded) { app.innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
     Dash();
@@ -51,20 +57,20 @@
   function Login(){
     app.innerHTML =
       '<form class="login" id="login" autocomplete="on"><div><div class="label">admin</div><h1 style="margin-top:6px">포트폴리오 관리</h1></div>' +
-      '<label class="field"><span class="label">ID</span><input type="text" name="adminId" required autocomplete="username" placeholder="admin"></label>' +
+      '<label class="field"><span class="label">Email</span><input type="email" name="email" required autocomplete="username" placeholder="admin@example.com"></label>' +
       '<label class="field"><span class="label">Password</span><input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></label>' +
       '<div class="msg" id="lmsg" role="alert"></div><div><button class="btn primary" type="submit">로그인</button></div></form>';
     var f = document.getElementById('login'), m = document.getElementById('lmsg');
+    var btn = f.querySelector('button[type="submit"]');
     f.addEventListener('submit', function(e){
       e.preventDefault();
-      var id = f.elements.adminId.value.trim(), pw = f.elements.password.value;
-      if (id !== 'admin' || pw !== 'admin1234') {
-        m.className = 'msg err'; m.textContent = '아이디 또는 비밀번호가 틀렸습니다.'; return;
-      }
-      var u = { id: 'admin' };
-      setLocalSession(u);
-      S.user = u; S.admin = true;
-      load();
+      var email = f.elements.email.value.trim(), pw = f.elements.password.value;
+      m.className = 'msg'; m.textContent = '로그인 중…'; btn.disabled = true;
+      API.auth.signIn(email, pw).then(function(u){ return enter(u); }).then(function(ok){
+        if (ok === false) { var m2 = document.getElementById('lmsg'); if (m2) { m2.className = 'msg err'; m2.textContent = '관리자로 등록되지 않은 계정입니다.'; } }
+      }).catch(function(){
+        m.className = 'msg err'; m.textContent = '이메일 또는 비밀번호가 틀렸습니다.'; btn.disabled = false;
+      });
     });
   }
 

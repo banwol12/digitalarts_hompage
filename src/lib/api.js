@@ -22,22 +22,21 @@ function setLocal(key, value) {
   }
 }
 
-// Master Admin credential check
-function checkAdminCreds(username, password) {
-  if (
-    username &&
-    password &&
-    String(username).trim().toLowerCase() === 'admin' &&
-    String(password) === 'admin1234'
-  ) {
-    return {
-      id: 'admin',
-      email: 'admin',
-      role: 'admin',
-      created_at: new Date().toISOString()
-    };
+// 예전 판은 브라우저 코드의 고정 계정으로 로그인해 이 키에 가짜 사용자를 넣어 두었다. 남아 있으면 지운다.
+try {
+  sessionStorage.removeItem(LS_USER);
+  localStorage.removeItem(LS_USER);
+} catch (e) {}
+
+// 관리자 여부는 Supabase 의 is_admin() 함수가 정한다 (supabase/2026-12-20_admin_auth_rls.sql).
+// 실제로 쓰기를 막는 것은 RLS 정책이고, 이 값은 화면을 고르는 데만 쓴다.
+async function checkIsAdmin(sb) {
+  try {
+    const { data, error } = await sb.rpc('is_admin');
+    return !error && data === true;
+  } catch (e) {
+    return false;
   }
-  return null;
 }
 
 const authListeners = new Set();
@@ -45,56 +44,29 @@ const authListeners = new Set();
 export const API = {
   auth: {
     getUser: async () => {
-      try {
-        const sess = sessionStorage.getItem(LS_USER);
-        if (sess) return JSON.parse(sess);
-        const loc = localStorage.getItem(LS_USER);
-        if (loc) return JSON.parse(loc);
-      } catch (e) {}
-
       const sb = getSupabase();
-      if (sb) {
-        try {
-          const { data } = await sb.auth.getSession();
-          if (data && data.session) return data.session.user;
-        } catch (e) {}
+      if (!sb) return null;
+      try {
+        const { data } = await sb.auth.getSession();
+        return data && data.session ? data.session.user : null;
+      } catch (e) {
+        return null;
       }
-      return null;
     },
 
-    signIn: async (usernameOrEmail, password) => {
-      const masterAdmin = checkAdminCreds(usernameOrEmail, password);
-      if (masterAdmin) {
-        setLocal(LS_USER, masterAdmin);
-        try {
-          sessionStorage.setItem(LS_USER, JSON.stringify(masterAdmin));
-        } catch (e) {}
-        authListeners.forEach((fn) => fn(masterAdmin));
-        return masterAdmin;
-      }
-
+    signIn: async (email, password) => {
       const sb = getSupabase();
-      if (sb && String(usernameOrEmail).includes('@')) {
-        const { data, error } = await sb.auth.signInWithPassword({
-          email: usernameOrEmail,
-          password: password
-        });
-        if (error) throw error;
-        if (data && data.user) {
-          authListeners.forEach((fn) => fn(data.user));
-          return data.user;
-        }
-      }
-
-      throw new Error('아이디 또는 비밀번호가 올바르지 않습니다. (ID: admin, PW: admin1234)');
+      if (!sb) throw new Error('Supabase 연결 정보가 없어 로그인할 수 없습니다.');
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: String(email || '').trim(),
+        password: password
+      });
+      if (error) throw new Error('이메일 또는 비밀번호가 올바르지 않습니다.');
+      authListeners.forEach((fn) => fn(data.user));
+      return data.user;
     },
 
     signOut: async () => {
-      try {
-        sessionStorage.removeItem(LS_USER);
-        localStorage.removeItem(LS_USER);
-      } catch (e) {}
-
       const sb = getSupabase();
       if (sb) {
         try {
@@ -105,20 +77,11 @@ export const API = {
     },
 
     isAdmin: async () => {
+      const sb = getSupabase();
+      if (!sb) return false;
       const user = await API.auth.getUser();
       if (!user) return false;
-      if (user.role === 'admin' || user.id === 'admin' || user.email === 'admin') return true;
-
-      const sb = getSupabase();
-      if (sb) {
-        try {
-          const { data } = await sb.from('admins').select('email').limit(1);
-          return !!(data && data.length);
-        } catch (e) {
-          return true;
-        }
-      }
-      return true;
+      return checkIsAdmin(sb);
     },
 
     onChange: (callback) => {
