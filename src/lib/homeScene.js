@@ -12,11 +12,17 @@
      가리는 큐브를 찾아 거리만큼 번지게 하는 PCSS — 가까우면 또렷하고 멀면 퍼진다.
    · 배경은 페이지 색 그대로(잉크 = 검정). 페이퍼 챕터에서만 로고 뒤 투명한 벽에 그림자가 남는다.
    · 좌표는 home.js 의 옛 투영(카메라 거리 D, 초점 F px, 화면 중심 cx·cy)과 똑같이 맞춰 frameFor 배치를 그대로 쓴다.
-     옛 좌표는 y 아래·z 화면 안쪽, three 는 y 위·z 화면 바깥 → (x, -y, -z) */
+     옛 좌표는 y 아래·z 화면 안쪽, three 는 y 위·z 화면 바깥 → (x, -y, -z)
+   · 리뉴얼 (2026-12-25, 시안 B 무대 + C 유리):
+     무대 — 잉크 챕터에서 조형물 아래 검은 바닥. 바닥에 깔린 큰 글자(캔버스 텍스처)가 위에서 떨어지는 빛 웅덩이를 받고, 조형물은 바닥에 비친다
+            (비친 모습은 바닥에서 튕긴 시선이 조형물 평면에 닿는 자리를 방금 그린 화면에서 읽는다 — 거울처럼 뒤집힌 상, 멀수록 흐리게).
+     유리 — DOM 의 유리판 자리(css px)를 받아, 방금 그린 화면을 유리 모양대로 꺾어 다시 그린다. 시선이 유리 앞면에서 꺾여 들어가(스넬 법칙, 굴절률 1.5)
+            두께를 지나 뒷면에서 다시 꺾여 나와 조형물 평면에 닿는 자리를 읽는다. 맑은 유리판은 살짝 볼록한 두꺼운 판, 세로 골 유리는 골마다 둥근 기둥 렌즈. */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, BoxGeometry, InstancedBufferGeometry,
   InstancedBufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, DepthTexture, UnsignedIntType,
-  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix4, Euler
+  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix4, Euler,
+  BufferGeometry, BufferAttribute, CanvasTexture, DoubleSide
 } from 'three';
 import { Color, gradient } from 'spectral.js';
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
@@ -384,7 +390,7 @@ void main(){
 
 const CUBE_FS = /* glsl */`
 uniform vec3 uAlb, uKey;
-uniform float uNOff, uBias, uRef, uAmb, uHead, uCamD, uShK;
+uniform float uNOff, uBias, uRef, uAmb, uHead, uCamD, uShK, uFade;
 uniform vec3 uHeadOff;
 varying vec3 vN, vW, vBox, vAx, vAy, vAz;
 varying float vAo, vGlow, vSeed, vRise, vFlash, vBev, vTail, vStr, vEmis, vBurn, vLit, vFl, vTone;
@@ -404,10 +410,10 @@ void main(){
   vec3 col = (uAlb * uLCol * shade * (0.98 + 0.04 * fract(vSeed * 13.71)) + spec * uLCol) * (1.0 + vFlash * 0.4) * mix(1.0, smoothstep(0.0, 1.0, vTail), vStr);
   if (vBurn > 0.001) col = mix(col, mix(vFire * shade + spec * 0.2, vFire * (1.0 + 2.2 * vEmis), vEmis), vBurn);
   col += vec3(1.0, 0.48, 0.16) * vLit * (0.25 + 0.5 * ndl);                              /* 폭발 빛을 받는 면 */   /* 01 ② 불: 뜨거울수록 스스로 빛나고, 식으면 그을린 색에 빛을 받는다 */
-  col = mix(col, uAlb, vFl) * (1.0 + vTone);                                             /* 2D: 모든 면을 로고 파일 색 하나로 (#A0A0A0) · 01 ① 미디어 파사드 밝기 */
+  col = mix(col, uAlb, vFl) * (1.0 + vTone);                                             /* 2D: 모든 면을 로고 파일 색 하나로 (#A7A7A7) · 01 ① 미디어 파사드 밝기 */
   col = mix(col, uKey * (1.0 + 0.4 * mix(ndl, 1.0, vFl)), clamp(vGlow, 0.0, 0.85));      /* 데이터 패킷 · 01 ① 빛 */
   vec3 c = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)) + (ign(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(c, 1.0) * uFade;   /* uFade: 글 뒤로 물러난 조형물 (검정 위에선 어둑하게, 흰 바탕 위에선 옅게) — premultiplied */
 }`;
 
 const WALL_VS = /* glsl */`
@@ -422,11 +428,11 @@ void main(){
 
 /* 벽: 페이퍼 챕터에서만 그림자를 남기는 투명한 벽 (잉크 챕터는 검정 그대로) — premultiplied */
 const WALL_FS = /* glsl */`
-uniform float uFlat, uBiasW;
+uniform float uFlat, uBiasW, uFade;
 varying vec3 vW, vN;
 ${LIGHT}
 void main(){
-  float a = (1.0 - pcss(vW, uBiasW)) * 0.3 * (1.0 - uFlat) * (1.0 - uMode);   /* 2D 에선 그림자 없음 */
+  float a = (1.0 - pcss(vW, uBiasW)) * 0.3 * (1.0 - uFlat) * (1.0 - uMode) * uFade;   /* 2D 에선 그림자 없음 */
   if (a < 0.002) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.0, a);
 }`;
@@ -473,6 +479,157 @@ void main(){
   gl_FragColor = max(col, max(texture2D(tPrev, uVP + (vUv - uVP) * (1.0 - uFZ)) * uDamp - 0.002, 0.0));   /* 지난 화면을 소실점에서 바깥으로 살짝 키워 흘려보낸다 (피드백) */
 }`;
 
+/* ── 무대 바닥 (리뉴얼 · 시안 B): 조형물 아래를 지나는 평면. 바닥 좌표 vF = (오른쪽, 카메라 쪽) — 카메라가 살짝 내려다보는 만큼(uFT) 기울어 있다 ── */
+const FLOOR_VS = /* glsl */`
+uniform vec3 uFO;
+uniform vec2 uFT;
+varying vec3 vW;
+varying vec2 vF;
+void main(){
+  vF = position.xy;
+  vW = uFO + vec3(position.x, -position.y * uFT.y, position.y * uFT.x);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
+}`;
+const FLOOR_FS = /* glsl */`
+uniform sampler2D tWord, tScene;
+uniform mat4 uVP;
+uniform vec4 uWord, uPool, uBlob;
+uniform vec3 uFN, uSN;
+uniform vec2 uYaw;
+uniform float uK, uWordK, uReflK, uFar;
+varying vec3 vW;
+varying vec2 vF;
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+void main(){
+  vec3 V = normalize(vW - cameraPosition);
+  vec2 pd = (vF - uPool.xy) / uPool.zw;
+  float pool = exp(-dot(pd, pd));                                                        /* 위에서 떨어지는 빛 웅덩이 */
+  vec2 bq = vec2(vF.x * uYaw.x - vF.y * uYaw.y, vF.x * uYaw.y + vF.y * uYaw.x) / uBlob.xy;   /* 떠 있는 조형물 바로 아래의 그늘 — 조형물이 돌면 같이 돈다 */
+  float shade = 1.0 - uBlob.z * exp(-dot(bq, bq));
+  vec2 wuv = (vF - uWord.xy) * uWord.zw;
+  float wm = (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) ? texture2D(tWord, wuv).r * uWordK : 0.0;
+  float lit = 0.05 + 0.95 * pool * shade;
+  vec3 col = mix(vec3(0.014), vec3(0.86), wm) * lit;                                     /* 바닥은 거의 검정, 글자는 흰 페인트 */
+  /* 비친 조형물: 바닥에서 튕긴 시선이 조형물 평면(uSN)에 닿는 자리를 화면에서 읽는다. 닿기까지 멀수록(= 조형물의 높은 곳일수록) 흐리고 옅다 */
+  vec3 R = reflect(V, uFN);
+  float dn = dot(R, uSN), tz = dn < -1e-3 ? -dot(vW, uSN) / dn : -1.0;
+  if (tz > 0.0 && uReflK > 0.0) {
+    float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-V, uFN), 0.0), 5.0), rough = 0.006 + 0.022 * smoothstep(0.0, 60.0, tz), ph = ign(gl_FragCoord.xy) * 6.2832;
+    vec3 acc = vec3(0.0);
+    for (int i = 0; i < NR; i++) {
+      float a = ph + float(i) * 2.39996, rr = sqrt((float(i) + 0.5) / float(NR)) * rough * tz;
+      vec4 q = uVP * vec4(vW + R * tz + vec3(cos(a) * rr, sin(a) * rr * 1.6, 0.0), 1.0);
+      vec2 uv = q.xy / q.w * 0.5 + 0.5;
+      if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) acc += pow(texture2D(tScene, uv).rgb, vec3(2.2));
+    }
+    col += acc / float(NR) * fr * uReflK * exp(-tz / uFar) * (1.0 - 0.6 * wm);
+  }
+  col *= exp(-max(-vF.y, 0.0) / (uFar * 3.0));                                           /* 먼 바닥은 어둠 속으로 (지평선이 보이지 않게) */
+  vec3 c = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)) + (ign(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
+  gl_FragColor = vec4(c, clamp(max(c.r, max(c.g, c.b)), 0.0, 1.0)) * uK;   /* 빛만 얹는다 (premultiplied): 빛이 닿지 않는 바닥은 비워 둬 흰 바탕 챕터로 넘어갈 때 검은 바닥면이 드러나지 않는다 */
+}`;
+
+/* ── 유리 (리뉴얼 · 시안 C): 판 하나 = 네모 하나(인스턴스). 방금 그린 화면(tScene)을 유리 모양대로 꺾어 읽어 그 자리에 다시 쓴다 (섞지 않고 덮어쓴다 — 가장자리 1px 만 원래 화면과 섞음).
+   aRect: 판 자리 css px (x, y, w, h) · aPar: 종류(0 맑은 판 · 1 세로 골) · 보이는 정도 · 모서리 둥글기 px · 볼록한 정도(판) 또는 골 너비 px
+   aPar2: 두께 · 조형물까지 거리(로고 칸 단위 × 배율) · 유리 기운(옅은 안개) · 테두리 깎은 폭 px
+   aPar3: 흐림 반경 css px (샌드블라스트 유리 = 글이 놓이는 판. 0 이면 또렷) ── */
+const GLASS_VS = /* glsl */`
+attribute vec4 aRect, aPar, aPar2, aPar3;
+uniform vec2 uView;
+varying vec2 vP;
+varying vec4 vRect, vPar, vPar2, vPar3;
+void main(){
+  vec2 p = aRect.xy - 3.0 + (position.xy + 0.5) * (aRect.zw + 6.0);
+  vP = p; vRect = aRect; vPar = aPar; vPar2 = aPar2; vPar3 = aPar3;
+  gl_Position = vec4(p.x / uView.x * 2.0 - 1.0, 1.0 - p.y / uView.y * 2.0, 0.0, 1.0);
+}`;
+const GLASS_FS = /* glsl */`
+uniform sampler2D tScene;
+uniform vec2 uView;
+uniform vec3 uCam, uLg;      /* uCam: 화면 중심(로고 중심) css px · 초점 F px / uLg: 빛이 오는 쪽 (보는 좌표) */
+uniform float uD, uMode, uPxK;   /* uPxK: css 1px 이 화면 텍스처 몇 칸인지 (밉맵이 없으면 0 → 흐림 없이) */
+varying vec2 vP;
+varying vec4 vRect, vPar, vPar2, vPar3;
+float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+vec4 scene(vec2 px){
+  vec2 uv = vec2(px.x / uView.x, 1.0 - px.y / uView.y);
+  return (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) ? vec4(0.0) : texture2D(tScene, uv);
+}
+vec4 sceneL(vec2 px, float lod){                                                         /* 미리 흐려 둔 화면(밉맵)에서 읽는다 — 표본 몇 개로도 고운 안개 */
+  vec2 uv = clamp(vec2(px.x / uView.x, 1.0 - px.y / uView.y), 0.0, 1.0);
+  return textureLod(tScene, uv, lod);
+}
+float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+/* 시선 하나를 유리에 통과시킨다: 앞면(법선 N)에서 꺾여 들어가 → 두께 T 를 지나 → 평평한 뒷면에서 꺾여 나와 → G 만큼 떨어진 조형물 평면에 닿는 화면 자리 */
+vec2 through(vec2 px, vec3 N, float ior, float T, float G, out float tir){
+  vec3 I = normalize(vec3((px.x - uCam.x) / uCam.z, -(px.y - uCam.y) / uCam.z, -1.0));
+  vec3 P = I * ((uD - G - T) / -I.z);
+  vec3 A = refract(I, N, 1.0 / ior);
+  P += A * (T / max(-A.z, 0.08));
+  vec3 B = refract(A, vec3(0.0, 0.0, 1.0), ior);
+  tir = dot(B, B) < 0.5 ? 1.0 : 0.0;                                                     /* 뒷면에서 못 빠져나온 빛 (전반사) */
+  if (tir > 0.5) B = A;
+  P += B * (G / max(-B.z, 0.08));
+  return vec2(uCam.x + uCam.z * P.x / uD, uCam.y - uCam.z * P.y / uD);
+}
+void main(){
+  vec2 hb = vRect.zw * 0.5, l = vP - (vRect.xy + hb);
+  float d = sdRR(l, hb, vPar.z), cov = clamp(0.5 - d, 0.0, 1.0) * vPar.y;
+  if (cov < 0.004) discard;
+  vec4 base = scene(vP);
+  float T = vPar2.x, G = vPar2.y, veil = vPar2.z, bw = max(vPar2.w, 0.01), tir = 0.0, t2;
+  vec2 g = vec2(sdRR(l + vec2(1.0, 0.0), hb, vPar.z) - sdRR(l - vec2(1.0, 0.0), hb, vPar.z), sdRR(l + vec2(0.0, 1.0), hb, vPar.z) - sdRR(l - vec2(0.0, 1.0), hb, vPar.z));
+  g = normalize(g + 1e-5);                                                               /* 가장 가까운 테두리 쪽 (화면 좌표, y 아래) */
+  float e = clamp(1.0 + d / bw, 0.0, 1.0); e *= e;                                       /* 테두리 깎은 면: 가장자리 bw px 안에서 바깥으로 기운다 */
+  vec3 N; float rib = 0.0, xr = 0.0;
+  if (vPar.x < 0.5) {                                                                    /* 맑은 판: 가로로 볼록 (세로는 조금만) */
+    vec2 q = l / hb;
+    N = vec3(q.x * vPar.w, -q.y * vPar.w * 0.3, 1.0);
+  } else {                                                                               /* 세로 골: 골마다 둥근 기둥 (가장자리에서 약 41° 기운다) */
+    float n = max(1.0, floor(vRect.z / vPar.w + 0.5)); xr = fract((l.x + hb.x) / vRect.z * n) - 0.5; rib = 1.0;
+    float sa = clamp(xr * 2.0 * 0.66, -0.66, 0.66);
+    N = vec3(sa, 0.0, sqrt(1.0 - sa * sa));
+  }
+  N = normalize(N + vec3(g.x, -g.y, 0.0) * 1.15 * e);
+  vec3 I = normalize(vec3((vP.x - uCam.x) / uCam.z, -(vP.y - uCam.y) / uCam.z, -1.0));
+  /* 굴절: 빛깔마다 굴절률이 조금 달라 가장자리에 아주 옅은 번짐이 생긴다 (분산). 골 유리는 표면이 고르지 않은 만큼 가로로 조금 더 흐리다 */
+  vec4 acc = vec4(0.0); float jit = (ign(gl_FragCoord.xy) - 0.5) * (rib > 0.5 ? 2.4 : 0.8);
+  float blur = vPar3.x * step(1e-4, uPxK), lod = blur > 0.3 ? log2(max(2.0 * blur * uPxK / sqrt(float(NG)), 1.0)) : 0.0;
+  for (int i = 0; i < NG; i++) {
+    float u = (float(i) + 0.5) / float(NG) - 0.5, ar = float(i) * 2.39996323 + 0.7;
+    vec2 off = vec2((u * (rib > 0.5 ? 5.0 : 1.2)) + jit, 0.0);
+    vec2 xo = (NG > 1 ? sqrt((float(i) + 0.5) / float(NG)) : 0.0) * blur * vec2(cos(ar), sin(ar));   /* 흐림: 굴절돼 닿은 자리 둘레를 고르게 */
+    vec4 sR = sceneL(through(vP + off, N, 1.492, T, G, t2) + xo, lod); tir += t2;
+    vec4 sG = sceneL(through(vP + off, N, 1.500, T, G, t2) + xo, lod);
+    vec4 sB = sceneL(through(vP + off, N, 1.508, T, G, t2) + xo, lod);
+    acc += vec4(sR.r, sG.g, sB.b, (sR.a + sG.a + sB.a) / 3.0);
+  }
+  acc /= float(NG); tir /= float(NG);
+  /* 유리 자체: 옅은 안개(밝은 스튜디오에선 흰 기운 · 어두운 전시장에선 어둑한 기운) + 앞면에 비친 주변 (스튜디오 · 전시장의 조명 하나) */
+  float cosI = max(dot(-I, N), 0.0), fr = 0.04 + 0.96 * pow(1.0 - cosI, 5.0);
+  vec3 Rv = reflect(I, N), L = normalize(uLg);
+  float glint = pow(max(dot(Rv, L), 0.0), 42.0);
+  vec3 env = mix(vec3(0.97) * (0.8 + 0.2 * Rv.y), vec3(0.015) + vec3(0.9) * glint, uMode);
+  vec4 col = acc * (1.0 - veil) + vec4(mix(vec3(0.975), vec3(0.06), uMode) * veil, veil);
+  col = mix(col, vec4(mix(vec3(0.88), vec3(0.05), uMode), 1.0), tir * 0.85);
+  col = col * (1.0 - fr) + vec4(env * fr, fr);
+  /* 판 앞면을 비스듬히 스치는 빛 (왼쪽 위에서) */
+  vec2 q2 = (l + hb) / (vRect.zw);
+  float diag = q2.x * 0.42 + q2.y * 0.9, sheen = (smoothstep(0.42, 0.0, diag) * 0.3 + smoothstep(0.86, 1.32, diag) * 0.12) * mix(1.0, 0.16, uMode) * (1.0 - 0.6 * rib);
+  col = col * (1.0 - sheen) + vec4(vec3(sheen), sheen);
+  if (rib > 0.5) {                                                                       /* 골: 이음매의 가는 그늘 + 빛을 받는 쪽 가는 빛줄 */
+    float seam = pow(abs(xr) * 2.0, 14.0), hl = exp(-pow((xr + 0.27) / 0.045, 2.0)) * mix(0.22, 0.5, uMode) + glint * 0.5;
+    col = mix(col, vec4(0.0, 0.0, 0.0, 1.0), seam * mix(0.16, 0.5, uMode));
+    col = col * (1.0 - hl) + vec4(vec3(hl), hl);
+  }
+  /* 테두리: 빛을 받는 쪽(위 · 왼쪽)은 밝은 선, 반대쪽은 옅은 그늘선 */
+  float rim = smoothstep(1.7, 0.3, abs(d + 1.0)), lf = dot(g, normalize(vec2(-0.55, -0.83)));
+  float hi = rim * (0.35 + 0.65 * max(lf, 0.0)) * mix(0.95, 0.55, uMode), lo = rim * max(-lf, 0.0) * mix(0.22, 0.0, uMode);
+  col = mix(col, vec4(0.0, 0.0, 0.0, 1.0), lo);
+  col = col * (1.0 - hi) + vec4(vec3(hi), hi);
+  gl_FragColor = mix(base, col, cov);
+}`;
+
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 export function createHomeScene({ canvas, cells, small }){
@@ -508,6 +665,7 @@ export function createHomeScene({ canvas, cells, small }){
   });
   const tex = (data) => { const t = new DataTexture(data, SX, SY, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; return t; };
   const aData = new Float32Array(SX * SY * 4), bData = new Float32Array(SX * SY * 4);
+  for (let i = n; i < SX * SY; i++) { aData[i * 4] = bData[i * 4] = 1e5; aData[i * 4 + 1] = bData[i * 4 + 1] = 1e5; aData[i * 4 + 3] = bData[i * 4 + 3] = -1e9; }   /* 텍스처 끝의 남는 칸(알갱이 없음)은 화면 밖 멀리 — 원점(0,0,0)에 두면 로고 한가운데에 알갱이 하나가 점처럼 찍혀 보였다 */
   const tA = tex(aData), tB = tex(bData);
   const pos0 = gpu.createTexture(), vel0 = gpu.createTexture();
   const velVar = gpu.addVariable('textureVelocity', VEL, vel0), posVar = gpu.addVariable('texturePosition', POS, pos0);
@@ -530,7 +688,7 @@ export function createHomeScene({ canvas, cells, small }){
   const common = {
     tShadow: { value: shadowRT.depthTexture }, uLVP: { value: new Matrix4() }, uLRange: { value: 160 }, uSoft: { value: 0.09 }, uShadowW: { value: 80 },
     uTexel: { value: 1 / SM }, uLI: { value: 2.6 }, uPoolR: { value: 30 }, uMode: { value: 1 }, uL: { value: L }, uLCol: { value: new Vector3(1.0, 0.96, 0.9) },
-    uModel: { value: model }, uScale: { value: 1 }, uTime: { value: 0 }, uFlat: { value: 0 }
+    uModel: { value: model }, uScale: { value: 1 }, uTime: { value: 0 }, uFlat: { value: 0 }, uFade: { value: 1 }
   };
 
   const box = new BoxGeometry(1, 1, 1), geo = new InstancedBufferGeometry();
@@ -545,8 +703,8 @@ export function createHomeScene({ canvas, cells, small }){
   const cubeMat = new ShaderMaterial({
     vertexShader: CUBE_VS, fragmentShader: CUBE_FS, defines: { NB: SQ[0], NP: SQ[1], ...BDEF },
     uniforms: { ...common, tPos: posTex, tVel: velTex, tCell: { value: tCell }, uNOff: { value: 0.1 }, uBias: { value: 0.03 }, uHead: { value: 0 }, uCamD: { value: 72 }, uShK: { value: 1 }, uHeadOff: { value: new Vector3(-0.3, 0.42, 0) }, uIT: { value: -1 }, uPC: { value: /[?&]intro=pc\b/.test(location.search) ? 1 : 0 }, uCamZ: { value: 72 }, uTanH: { value: 0.35 }, uAsp: { value: 1.6 },
-      uAlb: { value: new Vector3(0.3567, 0.3567, 0.3567) }, uRef: { value: 2 }, uAmb: { value: 0.35 },   /* uAlb = #A0A0A0 (선형) */
-      uKey: { value: new Vector3(0.905, 1.0, 0.087) }, uBoom, uBl, uFire, uExt: { value: new Vector2(-1e9, 0.9) } }
+      uAlb: { value: new Vector3(0.3864, 0.3864, 0.3864) }, uRef: { value: 2 }, uAmb: { value: 0.35 },   /* uAlb = #A7A7A7 (선형) — 전공 키컬러 rgb(167,167,167) */
+      uKey: { value: new Vector3(1, 1, 1) }, uBoom, uBl, uFire, uExt: { value: new Vector2(-1e9, 0.9) } }
   });
   const cubes = new Mesh(geo, cubeMat); cubes.frustumCulled = false;
   const wallMat = new ShaderMaterial({
@@ -579,10 +737,35 @@ export function createHomeScene({ canvas, cells, small }){
   const shadowCubes = new Mesh(geo, depthMat); shadowCubes.frustumCulled = false;
   const shadowScene = new Scene(); shadowScene.add(shadowCubes);
 
+  /* ── 무대 바닥 · 유리 (리뉴얼) ── */
+  const TILT = 0.2, CT = Math.cos(TILT), ST = Math.sin(TILT);   /* 바닥이 카메라 쪽으로 기운 각 = 객석에서 무대를 내려다보는 각 (약 11.5°) */
+  const fGeo = new BufferGeometry();
+  fGeo.setAttribute('position', new BufferAttribute(new Float32Array([-600, -800, 0, 600, -800, 0, 600, 66, 0, -600, 66, 0]), 3)); fGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const wordTex = { value: null }; let wordAsp = 8, grab = null;
+  const floorMat = new ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, defines: { NR: [4, 6, 10][tier] }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide,
+    uniforms: { tWord: wordTex, tScene: { value: null }, uVP: { value: new Matrix4() }, uFO: { value: new Vector3() }, uFT: { value: new Vector2(CT, ST) }, uFN: { value: new Vector3(0, CT, ST) }, uSN: { value: new Vector3(0, 0, 1) },
+      uWord: { value: new Vector4(0, 0, 1, 1) }, uPool: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(1, 1, 0.8, 0) }, uYaw: { value: new Vector2(1, 0) },
+      uK: { value: 0 }, uWordK: { value: 0 }, uReflK: { value: 1 }, uFar: { value: 30 } } });
+  const floor = new Mesh(fGeo, floorMat); floor.frustumCulled = false;
+  const floorScene = new Scene(); floorScene.add(floor);
+  const MAXG = 16, gGeo = new InstancedBufferGeometry().copy(new PlaneGeometry(1, 1));
+  const gRect = new InstancedBufferAttribute(new Float32Array(MAXG * 4), 4), gPar = new InstancedBufferAttribute(new Float32Array(MAXG * 4), 4), gPar2 = new InstancedBufferAttribute(new Float32Array(MAXG * 4), 4), gPar3 = new InstancedBufferAttribute(new Float32Array(MAXG * 4), 4);
+  gGeo.setAttribute('aRect', gRect); gGeo.setAttribute('aPar', gPar); gGeo.setAttribute('aPar2', gPar2); gGeo.setAttribute('aPar3', gPar3); gGeo.instanceCount = 0;
+  const glassMat = new ShaderMaterial({ ...quadMat, side: DoubleSide, vertexShader: GLASS_VS, fragmentShader: GLASS_FS, defines: { NG: [1, 3, 5][tier] },
+    uniforms: { tScene: { value: null }, uView: { value: new Vector2(1, 1) }, uCam: { value: new Vector3() }, uLg: { value: L }, uD: { value: 72 }, uMode: { value: 0 }, uPxK: { value: 0 } } });
+  const glass = new Mesh(gGeo, glassMat); glass.frustumCulled = false;
+  const glassScene = new Scene(); glassScene.add(glass);
+  /* 방금 그린 화면을 텍스처로 (바닥의 비친 상 · 유리의 굴절이 읽는다). 유리용(gmip)은 밉맵까지 — 흐린 유리가 미리 흐려 둔 단계를 읽는다 (약한 기기는 밉맵 없이 또렷한 유리만) */
+  const MIP = tier > 0;
+  const fbTex = (v, old, mip) => { if (old && old.image.width === v.x && old.image.height === v.y) return old; if (old) old.dispose(); const t = new FramebufferTexture(v.x, v.y); t.magFilter = LinearFilter; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; return t; };
+  const mipmap = (t) => { const wt = renderer.properties.get(t).__webglTexture; if (!wt) return; renderer.state.bindTexture(gl.TEXTURE_2D, wt); gl.generateMipmap(gl.TEXTURE_2D); renderer.state.unbindTexture(); };
+  let gmip = null;
+
   const camera = new PerspectiveCamera(30, 1, 1, 600);
   /* 셰이더를 미리 준비 (첫 장면 다음 프레임이 0.2초 멈춰 입장이 튀었다) */
   smoke.visible = true; renderer.compile(scene, camera); smoke.visible = false; renderer.compile(shadowScene, lightCam);   /* 연기 셰이더도 미리 (처음 터질 때 멈칫하지 않게) */
   for (const m of [copyMat, ghostMat, postMat]) { quad.material = m; renderer.compile(quadScene, camera); }
+  renderer.compile(floorScene, camera); renderer.compile(glassScene, camera);
   let W = 1, H = 1, radius = 24, simUntil = 0, snapNext = true;
 
   /* 칸 목표 → 큐브 목표 (옛 좌표 → three 좌표) */
@@ -604,7 +787,9 @@ export function createHomeScene({ canvas, cells, small }){
     /* 해상도를 1배까지 내려도 버거우면 마지막으로 그림자를 가볍게 (한 번만 — 셰이더를 다시 만든다) */
     isLite(){ return lite; },
     lite(){ if (lite) return; lite = true; Object.assign(cubeMat.defines, { NB: 4, NP: 8 }); Object.assign(wallMat.defines, { NB: 4, NP: 6 }); cubeMat.needsUpdate = wallMat.needsUpdate = true; },   /* 그림자 지도 크기는 그대로 — RenderTarget.setSize 가 깊이 텍스처 크기는 안 바꿔 그림자가 깨졌다(큐브가 검게) */
-    grains: n,
+    grains: n, maxGlass: MAXG, glassBlur: MIP,
+    /* 바닥 글자: 흰 글자를 그린 캔버스 (home.js 가 글꼴이 준비되면 그려서 넘긴다) */
+    setWord(cv){ if (wordTex.value) wordTex.value.dispose(); const t = new CanvasTexture(cv); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); wordTex.value = t; wordAsp = cv.width / cv.height; },
     resize(w, h, dpr){ W = w; H = h; renderer.setPixelRatio(dpr); renderer.setSize(w, h, false); },
     /* 챕터 전환: pos = 칸 목표(옛 좌표, N×3), delay = 칸마다 출발 지연(초). snap = 날지 않고 바로 */
     setTargets(pos, delay, t, snap){
@@ -626,7 +811,8 @@ export function createHomeScene({ canvas, cells, small }){
       freePost(); post = { scene: rt({ samples: 4, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }), acc: [rt({ type: HalfFloatType }), rt({ type: HalfFloatType })], i: 0 };
       return { land: t + 2.65 / INTRO_RATE, end: t + INTRO_END / INTRO_RATE };
     },
-    /* 매 프레임: st = g (cx·cy·s·yaw·pitch·mode·flat·wall) + 빛 방향, cellFx = 칸마다 [dx,dy,dz,glow] (옛 좌표), cellM = [사라짐, 반짝임], cellZ = 칸 높이 늘이기 (없으면 0), boom = { v: [경과 초, 세기, 되감기 시작, 되감기 길이], bl: 폭발 10개 [x, y, 터지는 초, 반경] (새 좌표) } (01 ②) */
+    /* 매 프레임: st = g (cx·cy·s·yaw·pitch·mode·flat·wall) + 빛 방향, cellFx = 칸마다 [dx,dy,dz,glow] (옛 좌표), cellM = [사라짐, 반짝임], cellZ = 칸 높이 늘이기 (없으면 0), boom = { v: [경과 초, 세기, 되감기 시작, 되감기 길이], bl: 폭발 10개 [x, y, 터지는 초, 반경] (새 좌표) } (01 ②)
+       리뉴얼: fade = 조형물 세기 (1 = 그대로) · key = 빛 알갱이 색 [r,g,b] (선형) · stage = { k 바닥 0~1, word 글자 0~1, wx·wy·ww 글자 자리(css px: 가운데 x · 앞쪽 끝 y · 앞쪽 끝 너비), squash, y 바닥까지 칸 수, refl } · glass = { n, rect, par, par2 } (GLASS_VS 주석) */
     render(st){
       const t = st.t, dt = Math.min(Math.max(st.dt, 0), 1 / 30);
       const F = st.F, D = st.D;
@@ -635,7 +821,8 @@ export function createHomeScene({ canvas, cells, small }){
       camera.position.set(0, 0, D); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       model.makeRotationFromEuler(euler.set(st.pitch, -st.yaw, 0, 'XYZ'));
       common.uScale.value = st.s; common.uMode.value = st.mode; common.uFlat.value = st.flat; common.uTime.value = t;
-      smoke.visible = !!(st.boom && st.boom.v[1] > 0); smokeMat.uniforms.uSA.value = st.boom && st.boom.sa !== undefined ? st.boom.sa : 1;
+      common.uFade.value = st.fade === undefined ? 1 : st.fade; if (st.key) cubeMat.uniforms.uKey.value.fromArray(st.key);
+      smoke.visible = !!(st.boom && st.boom.v[1] > 0); smokeMat.uniforms.uSA.value = (st.boom && st.boom.sa !== undefined ? st.boom.sa : 1) * common.uFade.value;
       if (st.boom) { uBoom.value.fromArray(st.boom.v); for (let i = 0; i < 10; i++) uBl.value[i].fromArray(st.boom.bl, i * 4); } else uBoom.value.y = 0;
       wallMat.uniforms.uWallZ.value = st.wall;
       common.uPoolR.value = 45 * st.s + 2000 * (1 - st.mode) * (1 - st.mode);
@@ -675,18 +862,48 @@ export function createHomeScene({ canvas, cells, small }){
       common.uLRange.value = hw * 4; common.uShadowW.value = hw * 2;
       cubeMat.uniforms.uNOff.value = 0.08 * st.s; cubeMat.uniforms.uBias.value = 0.03 * st.s;
 
+      /* 무대 바닥: 조형물 아래 (17 + 띄운 칸)·배율. 글자 자리는 화면 좌표로 받아 바닥 좌표로 옮긴다 (조형물이 움직이거나 커져도 글자는 화면의 제자리) */
+      const sg = st.stage, fk = sg && !post ? sg.k : 0, gls = st.glass, gn = gls && !post ? Math.min(gls.n, MAXG) : 0;
+      if (fk > 0.002) {
+        const fu = floorMat.uniforms, Y0 = (sg.y || 20) * st.s, wk = wordTex.value ? sg.word || 0 : 0;
+        const v1 = ((sg.wy - st.cy) * D - F * Y0) / (F * ST + (sg.wy - st.cy) * CT), k1 = (D - v1 * CT) / F;          /* 화면 y → 바닥에서 카메라 쪽으로 간 거리 · 그 자리의 1px 이 몇 칸인지 */
+        const wu = sg.ww * k1, uc = (sg.wx - st.cx) * k1, wd = wu / wordAsp * (sg.squash || 0.85) * (D - v1 * CT) / (D * ST + Y0 * CT);   /* 눕힌 글자는 세로가 눌려 보인다 → 그만큼 길게 그려 (도로 위 글자처럼) 객석에서 제 비례로 읽힌다 */
+        fu.uFO.value.set(0, -Y0, 0); fu.uK.value = fk; fu.uWordK.value = wk; fu.uReflK.value = sg.refl === undefined ? 2.2 : sg.refl; fu.uFar.value = 30 * st.s;
+        fu.uWord.value.set(uc - wu / 2, v1, 1 / wu, -1 / wd);
+        const m = (a, b) => a + (b - a) * wk;
+        fu.uPool.value.set(m(0, uc), m(9 * st.s, v1 - wd * 0.5), m(30 * st.s, wu * 0.62), m(17 * st.s, Math.max(wd * 1.7, 14 * st.s)));
+        fu.uBlob.value.set(18 * st.s, 6 * st.s, 0.8, 0); fu.uYaw.value.set(Math.cos(st.yaw), -Math.sin(st.yaw));
+        fu.uSN.value.set(0, 0, 1).transformDirection(model);
+        fu.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      }
+      if (gn > 0) {
+        gRect.array.set(gls.rect.subarray(0, gn * 4)); gPar.array.set(gls.par.subarray(0, gn * 4)); gPar2.array.set(gls.par2.subarray(0, gn * 4)); if (gls.par3) gPar3.array.set(gls.par3.subarray(0, gn * 4));
+        gRect.needsUpdate = gPar.needsUpdate = gPar2.needsUpdate = gPar3.needsUpdate = true; gGeo.instanceCount = gn;
+        const gu = glassMat.uniforms; gu.uView.value.set(W, H); gu.uCam.value.set(st.cx, st.cy, F); gu.uD.value = D; gu.uMode.value = st.mode;
+      }
+
       renderer.setRenderTarget(shadowRT); renderer.render(shadowScene, lightCam);
       if (!post) {
         renderer.setRenderTarget(null);
-        const gk = Math.min(1, Math.max(0, (simUntil - 0.8 - t) / 0.6));                   /* 큐브가 나는 동안만, 다 내려앉을 즈음 서서히 꺼진다 */
-        if (gk <= 0 || it >= 0) { if (ghost) { ghost.dispose(); ghost = null; } renderer.render(scene, camera); return; }
-        const v = renderer.getDrawingBufferSize(dbs);
-        if (!ghost || ghost.image.width !== v.x || ghost.image.height !== v.y) { if (ghost) ghost.dispose(); ghost = new FramebufferTexture(v.x, v.y); ghostMat.uniforms.uDamp.value = 0; }
-        else ghostMat.uniforms.uDamp.value = Math.pow(0.4, dt * 60) * gk;                     /* 아주 약하게: 한 프레임마다 60%씩 사라진다 */
+        const v = renderer.getDrawingBufferSize(dbs), gk = Math.min(1, Math.max(0, (simUntil - 0.8 - t) / 0.6)), trail = gk > 0 && it < 0;   /* 잔상: 큐브가 나는 동안만, 다 내려앉을 즈음 서서히 꺼진다 */
         renderer.autoClear = false; renderer.clear();
-        ghostMat.uniforms.tC.value = ghost; quad.material = ghostMat; renderer.render(quadScene, camera);
+        if (trail) {
+          const fresh = !ghost || ghost.image.width !== v.x || ghost.image.height !== v.y;
+          ghost = fbTex(v, ghost);
+          ghostMat.uniforms.uDamp.value = fresh ? 0 : Math.pow(0.4, dt * 60) * gk;            /* 아주 약하게: 한 프레임마다 60%씩 사라진다 */
+          ghostMat.uniforms.tC.value = ghost; quad.material = ghostMat; renderer.render(quadScene, camera);
+        } else if (ghost) { ghost.dispose(); ghost = null; }
         renderer.render(scene, camera);
-        renderer.copyFramebufferToTexture(ghost); renderer.autoClear = true;
+        if (trail) renderer.copyFramebufferToTexture(ghost);                                  /* 잔상에는 조형물만 (바닥·유리는 그 뒤에 그린다) */
+        if (fk > 0.002) {
+          if (!trail) { grab = fbTex(v, grab); renderer.copyFramebufferToTexture(grab); }
+          floorMat.uniforms.tScene.value = trail ? ghost : grab; renderer.render(floorScene, camera);
+        }
+        if (gn > 0) {
+          gmip = fbTex(v, gmip, MIP); renderer.copyFramebufferToTexture(gmip); if (MIP) mipmap(gmip);
+          glassMat.uniforms.tScene.value = gmip; glassMat.uniforms.uPxK.value = MIP ? v.x / W : 0; renderer.render(glassScene, camera);
+        }
+        renderer.autoClear = true;
         return;
       }
       /* 입장: 장면 → 초점·방사 블러·잔상 → 화면 */
@@ -708,7 +925,8 @@ export function createHomeScene({ canvas, cells, small }){
     },
     dispose(){
       gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); box.dispose(); geo.dispose();
-      cubeMat.dispose(); wallMat.dispose(); depthMat.dispose(); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
+      cubeMat.dispose(); wallMat.dispose(); depthMat.dispose(); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); if (grab) grab.dispose(); if (wordTex.value) wordTex.value.dispose();
+      fGeo.dispose(); floorMat.dispose(); gGeo.dispose(); glassMat.dispose(); if (gmip) gmip.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
     }
   };
 }
