@@ -665,7 +665,6 @@ export function createHomeScene({ canvas, cells, small }){
   });
   const tex = (data) => { const t = new DataTexture(data, SX, SY, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; return t; };
   const aData = new Float32Array(SX * SY * 4), bData = new Float32Array(SX * SY * 4);
-  for (let i = n; i < SX * SY; i++) { aData[i * 4] = bData[i * 4] = 1e5; aData[i * 4 + 1] = bData[i * 4 + 1] = 1e5; aData[i * 4 + 3] = bData[i * 4 + 3] = -1e9; }   /* 텍스처 끝의 남는 칸(알갱이 없음)은 화면 밖 멀리 — 원점(0,0,0)에 두면 로고 한가운데에 알갱이 하나가 점처럼 찍혀 보였다 */
   const tA = tex(aData), tB = tex(bData);
   const pos0 = gpu.createTexture(), vel0 = gpu.createTexture();
   const velVar = gpu.addVariable('textureVelocity', VEL, vel0), posVar = gpu.addVariable('texturePosition', POS, pos0);
