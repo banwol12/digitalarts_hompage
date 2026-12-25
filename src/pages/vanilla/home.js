@@ -276,7 +276,7 @@
       else z = Math.min(1, Math.max(0.7, (H - hd - 48) / T));
       st.style.zoom = z < 0.995 ? z.toFixed(3) : '';
     }
-    /* 로고 자리 (리뉴얼 12-25): 그 챕터의 [data-logo] 상자 — 접힌 패널 안의 것과 크기가 없는 것은 건너뛴다. data-gx · data-gy 는 상자를 그 비율만큼 넓힌다.
+    /* 로고 자리 (리뉴얼 12-25): 그 챕터의 [data-logo] 상자 — 접힌 패널 안의 것과 크기가 없는 것은 건너뛴다. data-gx · data-gy 는 상자를 그 비율만큼 넓힌다 (음수면 좁힌다).
        들어오는 중인 글(패널 · reveal)의 움직임(transform)은 빼고 잰다 = 다 들어온 뒤의 자리. 좌표는 그 챕터(단계 챕터는 붙어 있는 무대)의 왼쪽 위 기준 = 화면 좌표 */
     function logoBox(sec){
       var st = sec.querySelector('.stage') || sec, sr = st.getBoundingClientRect(), els = sec.querySelectorAll('[data-logo]');
@@ -285,7 +285,8 @@
         var r = el.getBoundingClientRect(); if (r.width < 8 || r.height < 8) continue;
         var ox = 0, oy = 0;
         for (var p = el; p && p !== st; p = p.parentElement) { var tf = getComputedStyle(p).transform, m = tf && tf !== 'none' ? /matrix\(([^)]+)\)/.exec(tf) : null; if (m) { m = m[1].split(','); ox += parseFloat(m[4]) || 0; oy += parseFloat(m[5]) || 0; } }
-        var gx = (parseFloat(el.getAttribute('data-gx')) || 0) * r.width, gy = (parseFloat(el.getAttribute('data-gy')) || 0) * r.height;
+        var gm = MOBILE() && el.hasAttribute('data-gy-m') ? 'data-gy-m' : 'data-gy';                                /* 폰 배치에서만 다른 비율 (data-gy-m) */
+        var gx = (parseFloat(el.getAttribute('data-gx')) || 0) * r.width, gy = (parseFloat(el.getAttribute(gm)) || 0) * r.height;
         return { x0: r.left - sr.left - ox - gx, x1: r.right - sr.left - ox + gx, y0: r.top - sr.top - oy - gy, y1: r.bottom - sr.top - oy + gy };
       }
       return null;
