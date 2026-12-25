@@ -8,115 +8,134 @@
 
 <div class="scene" aria-hidden="true"><canvas id="scene3d"></canvas><canvas id="scene"></canvas></div>
 
+<!-- 리뉴얼 (2026-12-25 · 시안 B 무대 + C 유리): 검은 전시장 무대(잉크 챕터)와 유리판(페이퍼 챕터)이 번갈아 나온다. 픽셀 로고 플레이는 그대로.
+     유리판 = [data-glass] 자리를 3D 캔버스가 읽어 그 뒤의 조형물을 실제로 꺾어 그린다 (home.js → homeScene.js). 로고 자리는 [data-logo] 상자. -->
 <header class="site-header" id="header">
   <div class="shell row">
     <a class="brand" href="#c0" aria-label="서울예술대학교 디지털아트전공 홈">
       <span class="mark"><svg><use href="#logo"/></svg></span>
-      <span class="brand-text"><small>Seoul Institute of the Arts</small><strong>Digital Arts</strong></span>
+      <span class="brand-text"><span>서울예술대학교</span> <strong>디지털아트전공</strong></span>
     </a>
     <nav class="site-nav" aria-label="주요 메뉴">
-      <a href="#c1" data-ch="1">전공소개</a><a href="#c1" data-ch="1" data-sub>교육과정</a><a href="#c2" data-ch="2">진로</a><a href="#c3" data-ch="3">Students</a><a href="#c4" data-ch="4">입학안내</a><span class="nav-ind" aria-hidden="true"></span>
+      <a href="#c1" data-ch="c1">전공소개</a><a href="#cu" data-ch="cu">커리큘럼</a><a href="#c2" data-ch="c2">진로</a><a href="#c3" data-ch="c3">Students</a><a href="#fa" data-ch="fa">교수진</a><span class="nav-ind" aria-hidden="true"></span>
     </nav>
-    <div class="hdr-actions"><button class="lang-tg" type="button" data-lang-toggle aria-label="Language · 한국어 / English"></button><a class="btn sm primary" href="https://www.seoularts.ac.kr/web/cop/bbsWeb/selectBoardList.do?bbsId=BBSMSTR_000000000924" target="_blank" rel="noopener" aria-label="입학처 바로가기"><span class="cta-label">입학처<span class="cta-long"> 바로가기</span></span> <svg class="i"><use href="#arrow-up-right"/></svg></a></div>
+    <div class="hdr-actions"><button class="lang-tg" type="button" data-lang-toggle aria-label="Language · 한국어 / English"></button><a class="btn cta" href="https://www.seoularts.ac.kr/web/cop/bbsWeb/selectBoardList.do?bbsId=BBSMSTR_000000000924" target="_blank" rel="noopener" aria-label="입학처 바로가기">입학처 <svg class="i"><use href="#arrow-up-right"/></svg></a></div>
   </div>
   <nav class="shell subnav" aria-label="챕터 메뉴">
-    <a href="#c1" data-ch="1">전공소개</a><a href="#c1" data-ch="1" data-sub>교육과정</a><a href="#c2" data-ch="2">진로</a><a href="#c3" data-ch="3">Students</a><a href="#c4" data-ch="4">입학안내</a>
+    <a href="#c1" data-ch="c1">전공소개</a><a href="#cu" data-ch="cu">커리큘럼</a><a href="#c2" data-ch="c2">진로</a><a href="#c3" data-ch="c3">Students</a><a href="#fa" data-ch="fa">교수진</a>
   </nav>
 </header>
 
+<!-- 차례: 첫 화면에서는 펼친 목록(시안 B 의 오른쪽 차례), 다른 화면에서는 가는 눈금으로 접힌다 -->
 <nav class="progress" aria-label="챕터">
-  <a href="#c0" data-ch="0" class="cs-caption"><i></i>00</a>
-  <a href="#c1" data-ch="1" class="cs-caption"><i></i>01</a>
+  <a href="#c0" data-ch="c0"><i></i><b>00</b><span>첫 화면</span></a>
+  <a href="#c1" data-ch="c1"><i></i><b>01</b><span>전공소개</span></a>
   <div class="rail-sub"><div>
-    <a href="#c1" data-k="1" class="cs-caption" style="--j:0"><i></i>미디어아트</a>
-    <a href="#c1" data-k="2" class="cs-caption" style="--j:1"><i></i>3D · VFX</a>
-    <a href="#c1" data-k="3" class="cs-caption" style="--j:2"><i></i>인터랙션</a>
-    <a href="#c1" data-k="4" class="cs-caption" style="--j:3"><i></i>스튜디오</a>
+    <a href="#c1" data-k="1" style="--j:0"><i></i><span>미디어아트</span></a>
+    <a href="#c1" data-k="2" style="--j:1"><i></i><span>3D · VFX</span></a>
+    <a href="#c1" data-k="3" style="--j:2"><i></i><span>인터랙션</span></a>
+    <a href="#c1" data-k="4" style="--j:3"><i></i><span>스튜디오</span></a>
   </div></div>
-  <a href="#c2" data-ch="2" class="cs-caption"><i></i>02</a>
-  <a href="#c3" data-ch="3" class="cs-caption"><i></i>03</a>
-  <a href="#c4" data-ch="4" class="cs-caption"><i></i>04</a>
+  <a href="#cu" data-ch="cu"><i></i><b>02</b><span>커리큘럼</span></a>
+  <a href="#c2" data-ch="c2"><i></i><b>03</b><span>진로</span></a>
+  <a href="#c3" data-ch="c3"><i></i><b>04</b><span>Students</span></a>
+  <a href="#fa" data-ch="fa"><i></i><b>05</b><span>교수진</span></a>
+  <a href="#c4" data-ch="c4"><i></i><b>06</b><span>입학</span></a>
 </nav>
 
 <main>
-  <!-- 00 · intro: 픽셀이 모여 로고가 되고, 아래에 전공명 -->
-  <section class="chapter intro" id="c0" data-mode="ink">
+  <!-- 00 · 첫 화면 (무대): 떠 있는 픽셀 조형물 · 바닥에 깔린 전공명(3D 캔버스가 그린다 — 아래 .wordmark 는 그 자리 표시이자 3D 가 안 될 때의 글자) -->
+  <section class="chapter hero" id="c0" data-mode="ink">
     <div class="shell">
+      <div class="label">
+        <p class="mono">New Form Arts · Since 2003</p>
+        <p class="h2 hl">아직 세상에<br>없는 예술</p>
+        <p class="sub">과학기술로 새로운 형태의 예술을 만듭니다.<span class="hov"> 조형물에 커서를 올려 보세요.</span></p>
+      </div>
+      <div class="lbox" data-logo></div>
       <div class="wordmark">
         <span class="intro-sub">Seoul Institute of the Arts</span>
         <h1 class="intro-title">Digital Arts</h1>
       </div>
     </div>
-    <div class="hint" aria-hidden="true"><i></i></div>
+    <div class="hint" aria-hidden="true"><span class="mono">Scroll</span><i></i></div>
   </section>
 
-  <!-- 01 · 전공소개 + 교육과정 (10-12 합침): 스크롤하면 소개 → 세 분야 → 창작 스튜디오 (무대는 붙어 있고 글과 로고만 바뀐다).
-       분야마다 무엇인지 · 만드는 것 · 수업(묶음별) · 프로그램. 로고도 그 분야를 직접 보여 준다
-       ① 점 스캔 매핑 → 하프톤 프로젝션 → 쏟아지는 픽셀(실감) ② 턴테이블처럼 돌며 드러나는 3D ③ 코드로 쓴 로고 (줄을 끌어서 던질 수 있다) ④ 다시 하나로 -->
-  <section class="chapter left steps" id="c1" data-mode="paper" data-step="0" style="--n:5">
+  <!-- 01 · 전공소개 (유리): 스크롤하면 한눈에 보기 → 세 분야 → 창작 스튜디오. 무대는 붙어 있고 글과 로고만 바뀐다.
+       한눈에 보기 = 조형물 앞에 선 맑은 유리판 넷(누르면 그 분야로). 분야 화면 = 왼쪽 유리판의 글 + 오른쪽 로고 플레이
+       ① 매핑 → 프로젝션 → 쏟아지는 픽셀(실감) ② 3D 폭발 ③ 코드로 쓴 로고 (줄을 끌어서 던질 수 있다) ④ 다시 하나로 -->
+  <section class="chapter steps" id="c1" data-mode="paper" data-step="0" style="--n:5">
     <div class="track">
       <div class="stage">
         <div class="shell">
+          <div class="lbox" data-logo></div>
           <div class="stack">
-            <p class="kicker cs-caption reveal" style="--i:0">About</p>
-            <h2 class="h2 reveal" style="--i:1">아직 세상에 없는 예술</h2>
-            <div class="panels reveal" style="--i:2">
-              <div class="panel" data-s="0">
-                <p class="lead">2003년에 문을 연 영상학부 디지털아트전공은 과학기술로 ‘새로운 형태의 예술(New Form Art)’을 만듭니다. 도구와 코드를 예술의 재료로 다루는 세 분야를 배우고, 창작 스튜디오에서 한 작품으로 묶습니다.</p>
-                <ol class="set idx">
-                  <li><button type="button" data-go="1"><span class="cs-caption">01</span><span class="h3">미디어아트와 실감미디어</span><span class="cs-caption go">보기 ↓</span></button></li>
-                  <li><button type="button" data-go="2"><span class="cs-caption">02</span><span class="h3">3D, 애니메이션, VFX</span><span class="cs-caption go">보기 ↓</span></button></li>
-                  <li><button type="button" data-go="3"><span class="cs-caption">03</span><span class="h3">인터랙션, 게임엔진, AI</span><span class="cs-caption go">보기 ↓</span></button></li>
-                  <li><button type="button" data-go="4"><span class="cs-caption">04</span><span class="h3">창작 스튜디오</span><span class="cs-caption go">보기 ↓</span></button></li>
+            <div class="panels">
+              <div class="panel ov" data-s="0">
+                <p class="mono kicker reveal" style="--i:0">01 — About</p>
+                <h2 class="h2 reveal" style="--i:1">코드와 도구를<br>예술의 재료로</h2>
+                <p class="lead reveal" style="--i:2">2003년에 문을 연 영상학부 디지털아트전공은 과학기술로 ‘새로운 형태의 예술(New Form Arts)’을 만듭니다. 세 분야를 배우고, 창작 스튜디오에서 한 작품으로 묶습니다.</p>
+                <ol class="panes" data-logo data-gy="0.16" data-gy-m="-0.02">
+                  <li class="reveal" style="--i:3"><button type="button" class="glass" data-glass="clear" data-go="1"><b class="mono">01</b><span class="nm">미디어아트와<br>실감미디어</span><em class="mono">Media Art</em></button></li>
+                  <li class="reveal" style="--i:4"><button type="button" class="glass" data-glass="clear" data-go="2"><b class="mono">02</b><span class="nm">3D, 애니메이션,<br>VFX</span><em class="mono">3D · VFX</em></button></li>
+                  <li class="reveal" style="--i:5"><button type="button" class="glass" data-glass="clear" data-go="3"><b class="mono">03</b><span class="nm">인터랙션,<br>게임엔진, AI</span><em class="mono">Interaction</em></button></li>
+                  <li class="reveal" style="--i:6"><button type="button" class="glass" data-glass="clear" data-go="4"><b class="mono">04</b><span class="nm">창작<br>스튜디오</span><em class="mono">Studio</em></button></li>
                 </ol>
-                <p class="cs-caption hintline">스크롤하면 하나씩 살펴봅니다</p>
+                <dl class="stats reveal" style="--i:7"><div><dd>2003</dd><dt>설립</dt></div><div><dd>33<small>명</small></dd><dt>입학정원</dt></div><div><dd>9<small>명</small></dd><dt>교수진</dt></div><div><dd>DIAF</dd><dt>매년 6월, 디지털아트페스티벌</dt></div></dl>
               </div>
-              <div class="panel" data-s="1">
-                <p class="cs-caption num">01 / 04 · Media Art</p>
-                <h3 class="h3 big">미디어아트와 실감미디어</h3>
-                <p class="body">영상·빛·소리·센서를 재료로 쓰는 예술이 미디어아트입니다. 실감미디어는 화면 밖으로 나와 관객이 그 안에 들어가 몸으로 겪는 미디어예요.</p>
-                <dl class="facts">
-                  <div><dt class="cs-caption">만드는 것</dt><dd>프로젝션 매핑 · 몰입형 전시 · 인터랙티브 설치 · 미디어 퍼포먼스</dd></div>
-                  <div><dt class="cs-caption">수업</dt><dd><ul class="cl"><li><span class="grp">공간</span>미디어와 공간연출 · 모션 기반 미디어아트 · 미디어 퍼포먼스 &amp; 익스프레션</li><li><span class="grp">센서·장치</span>피지컬 컴퓨팅 · 디지털 기반의 인스톨레이션 · 피지컬 시스템 디자인</li></ul></dd></div>
-                  <div><dt class="cs-caption">프로그램</dt><dd>TouchDesigner · Arduino · Unreal Engine</dd></div>
-                </dl>
-                <p class="cs-caption demo">옆의 로고 — 테스트 이미지를 띄워 화면에 딱 맞추고(매핑), 그 위에 영상을 입힌 뒤(프로젝션), 픽셀이 벽을 넘어 관객 쪽으로 쏟아집니다(실감미디어)</p>
+              <div class="panel st" data-s="1">
+                <div class="glass pane reveal" style="--i:0" data-glass="frost">
+                  <p class="mono num">01 / 04 · Media Art</p>
+                  <h3 class="h3">미디어아트와 실감미디어</h3>
+                  <p class="body">영상·빛·소리·센서를 재료로 쓰는 예술이 미디어아트입니다. 실감미디어는 화면 밖으로 나와 관객이 그 안에 들어가 몸으로 겪는 미디어예요.</p>
+                  <dl class="facts">
+                    <div><dt>만드는 것</dt><dd>프로젝션 매핑 · 몰입형 전시 · 인터랙티브 설치 · 미디어 퍼포먼스</dd></div>
+                    <div><dt>수업</dt><dd><ul class="cl"><li><span class="grp">공간</span>미디어와 공간연출 · 모션 기반 미디어아트 · 미디어 퍼포먼스 &amp; 익스프레션</li><li><span class="grp">센서·장치</span>피지컬 컴퓨팅 · 디지털 기반의 인스톨레이션 · 피지컬 시스템 디자인</li></ul></dd></div>
+                    <div><dt>프로그램</dt><dd>TouchDesigner · Arduino · Unreal Engine</dd></div>
+                  </dl>
+                  <p class="demo">옆의 로고 — 테스트 이미지를 띄워 화면에 딱 맞추고(매핑), 그 위에 영상을 입힌 뒤(프로젝션), 픽셀이 벽을 넘어 관객 쪽으로 쏟아집니다(실감미디어)</p>
+                </div>
               </div>
-              <div class="panel" data-s="2">
-                <p class="cs-caption num">02 / 04 · 3D &amp; VFX</p>
-                <h3 class="h3 big">3D, 애니메이션, VFX</h3>
-                <p class="body">3D는 컴퓨터 안에 형태를 만들고 빛과 재질을 입히는 일, 애니메이션은 그 형태에 시간을 줘 움직이게 하는 일입니다. VFX는 실제로 찍은 영상에 없는 것을 만들어 자연스럽게 합성하는 시각 효과예요.</p>
-                <dl class="facts">
-                  <div><dt class="cs-caption">만드는 것</dt><dd>3D 캐릭터 · 단편 애니메이션 · 모션그래픽 · 영상 합성</dd></div>
-                  <div><dt class="cs-caption">수업</dt><dd><ul class="cl"><li><span class="grp">형태</span>3D 테크닉 I·II · 디지털 머티리얼</li><li><span class="grp">움직임·합성</span>캐릭터 애니메이션 · 비주얼 이펙트</li></ul></dd></div>
-                  <div><dt class="cs-caption">프로그램</dt><dd>Maya · Blender · Unreal Engine</dd></div>
-                </dl>
-                <p class="cs-caption demo">옆의 로고 — 여기저기서 터지는 폭발과 후폭풍, 불티와 연기. 다 무너지면 되감기</p>
+              <div class="panel st" data-s="2">
+                <div class="glass pane reveal" style="--i:0" data-glass="frost">
+                  <p class="mono num">02 / 04 · 3D &amp; VFX</p>
+                  <h3 class="h3">3D, 애니메이션, VFX</h3>
+                  <p class="body">3D는 컴퓨터 안에 형태를 만들고 빛과 재질을 입히는 일, 애니메이션은 그 형태에 시간을 줘 움직이게 하는 일입니다. VFX는 실제로 찍은 영상에 없는 것을 만들어 자연스럽게 합성하는 시각 효과예요.</p>
+                  <dl class="facts">
+                    <div><dt>만드는 것</dt><dd>3D 캐릭터 · 단편 애니메이션 · 모션그래픽 · 영상 합성</dd></div>
+                    <div><dt>수업</dt><dd><ul class="cl"><li><span class="grp">형태</span>3D 테크닉 I·II · 디지털 머티리얼</li><li><span class="grp">움직임·합성</span>캐릭터 애니메이션 · 비주얼 이펙트</li></ul></dd></div>
+                    <div><dt>프로그램</dt><dd>Maya · Blender · Unreal Engine</dd></div>
+                  </dl>
+                  <p class="demo">옆의 로고 — 여기저기서 터지는 폭발과 후폭풍, 불티와 연기. 다 무너지면 되감기</p>
+                </div>
               </div>
-              <div class="panel" data-s="3">
-                <p class="cs-caption num">03 / 04 · Interaction</p>
-                <h3 class="h3 big">인터랙션, 게임엔진, AI</h3>
-                <p class="body">인터랙션은 관객의 움직임과 소리에 작품이 반응하게 만드는 일입니다. 게임엔진은 화면을 실시간으로 그려 주는 도구로, 게임뿐 아니라 VR과 전시에도 씁니다. AI는 학습한 모델로 이미지와 소리를 만들거나 작품이 상황을 읽고 판단하게 합니다.</p>
-                <dl class="facts">
-                  <div><dt class="cs-caption">만드는 것</dt><dd>인터랙티브 게임 · VR·XR 콘텐츠 · 센서 작품 · AI 창작 도구</dd></div>
-                  <div><dt class="cs-caption">수업</dt><dd><ul class="cl"><li><span class="grp">코드</span>크리에이티브 컴퓨팅 · 디지털아트 프로그래밍 · 뉴미디어 프로그래밍</li><li><span class="grp">엔진·XR</span>게임엔진 테크놀로지 I·II · 유니티 프로그래밍 · 리얼타임 영상 제작 · 가상현실 콘텐츠</li><li><span class="grp">AI</span>인공지능과 크리에이티브 씽킹 · 데이터 분석 및 AI 활용 · 창업과 AI 비즈니스</li></ul></dd></div>
-                  <div><dt class="cs-caption">프로그램</dt><dd>Unity · Unreal Engine · Python · Arduino</dd></div>
-                </dl>
-                <p class="cs-caption demo">옆의 로고 — 한 줄 한 줄 코드로 다시 쓴 로고. 줄을 끌어서 던져 보세요</p>
+              <div class="panel st" data-s="3">
+                <div class="glass pane reveal" style="--i:0" data-glass="frost">
+                  <p class="mono num">03 / 04 · Interaction</p>
+                  <h3 class="h3">인터랙션, 게임엔진, AI</h3>
+                  <p class="body">인터랙션은 관객의 움직임과 소리에 작품이 반응하게 만드는 일입니다. 게임엔진은 화면을 실시간으로 그려 주는 도구로, 게임뿐 아니라 VR과 전시에도 씁니다. AI는 학습한 모델로 이미지와 소리를 만들거나 작품이 상황을 읽고 판단하게 합니다.</p>
+                  <dl class="facts">
+                    <div><dt>만드는 것</dt><dd>인터랙티브 게임 · VR·XR 콘텐츠 · 센서 작품 · AI 창작 도구</dd></div>
+                    <div><dt>수업</dt><dd><ul class="cl"><li><span class="grp">코드</span>크리에이티브 컴퓨팅 · 디지털아트 프로그래밍 · 뉴미디어 프로그래밍</li><li><span class="grp">엔진·XR</span>게임엔진 테크놀로지 I·II · 유니티 프로그래밍 · 리얼타임 영상 제작 · 가상현실 콘텐츠</li><li><span class="grp">AI</span>인공지능과 크리에이티브 씽킹 · 데이터 분석 및 AI 활용 · 창업과 AI 비즈니스</li></ul></dd></div>
+                    <div><dt>프로그램</dt><dd>Unity · Unreal Engine · Python · Arduino</dd></div>
+                  </dl>
+                  <p class="demo">옆의 로고 — 한 줄 한 줄 코드로 다시 쓴 로고. 줄을 끌어서 던져 보세요</p>
+                </div>
               </div>
-              <div class="panel" data-s="4">
-                <p class="cs-caption num">04 / 04 · Studio</p>
-                <h3 class="h3 big">창작 스튜디오</h3>
-                <p class="body">세 분야에서 배운 것을 한 작품으로 묶습니다. 한 해의 작업은 디지털아트페스티벌(DIAF)에서 전시합니다.</p>
-                <dl class="facts">
-                  <div><dt class="cs-caption">수업</dt><dd>디지털아트 창작실습 I·II · 산학 프로젝트 스튜디오 · 포트폴리오 워크숍</dd></div>
-                  <div><dt class="cs-caption">전시</dt><dd><a class="diaf" href="https://diaf-homepage.vercel.app" target="_blank" rel="noopener" aria-label="디지털아트페스티벌 DIAF 홈페이지 (새 창)"><b>DIAF</b><span>디지털아트페스티벌</span><i aria-hidden="true">↗</i></a></dd></div>
-                </dl>
-                <p class="cs-caption demo">옆의 로고 — 흩어졌던 픽셀이 다시 하나로</p>
+              <div class="panel st" data-s="4">
+                <div class="glass pane reveal" style="--i:0" data-glass="frost">
+                  <p class="mono num">04 / 04 · Studio</p>
+                  <h3 class="h3">창작 스튜디오</h3>
+                  <p class="body">세 분야에서 배운 것을 한 작품으로 묶습니다. 한 해의 작업은 디지털아트페스티벌(DIAF)에서 전시합니다.</p>
+                  <dl class="facts">
+                    <div><dt>수업</dt><dd>디지털아트 창작실습 I·II · 산학 프로젝트 스튜디오 · 포트폴리오 워크숍</dd></div>
+                    <div><dt>전시</dt><dd><a class="diaf" href="https://diaf-homepage.vercel.app" target="_blank" rel="noopener" aria-label="디지털아트페스티벌 DIAF 홈페이지 (새 창)"><b>DIAF</b><span>디지털아트페스티벌</span><i aria-hidden="true">↗</i></a></dd></div>
+                  </dl>
+                  <p class="demo">옆의 로고 — 흩어졌던 픽셀이 다시 하나로</p>
+                </div>
               </div>
             </div>
             <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
-            <p class="cs-caption hintline">수업 이름은 교육과정에 따라 바뀔 수 있습니다.</p>
           </div>
         </div>
       </div>
@@ -124,41 +143,67 @@
     </div>
   </section>
 
-  <!-- 02 · 진로: 스크롤 한 번에 한 진로 (직업명 크게, 하는 일 한 줄, 일하는 곳). 아래 픽셀 필드는 잔잔하게 -->
-  <section class="chapter left steps" id="c2" data-mode="paper" data-step="0">
+  <!-- 02 · 커리큘럼 (무대): 조형물은 왼쪽으로 물러나 옆으로 돌아서고(시안 B 의 둘째 화면), 오른쪽에 학년 셋 · 학기 여섯.
+       「2026 대학생활안내」 교육과정표 그대로 — 역량 둘(확장 미디어 · 테크)로 걸러 보기, 과목을 고르면 설명 -->
+  <section class="chapter info" id="cu" data-mode="ink">
+    <div class="shell">
+      <div class="lbox" data-logo></div>
+      <div class="stack">
+        <div class="cu-head">
+          <div class="reveal" style="--i:0"><p class="mono kicker">02 — Curriculum</p><h2 class="h2">커리큘럼</h2></div>
+          <div class="trk reveal" style="--i:1" role="group" aria-label="역량별로 보기">
+            <button type="button" class="chip on" data-trk="all" aria-pressed="true">전체</button>
+            <button type="button" class="chip" data-trk="e" aria-pressed="false"><i class="mk e"></i>확장 미디어 크리에이션</button>
+            <button type="button" class="chip" data-trk="t" aria-pressed="false"><i class="mk t"></i>테크 크리에이션</button>
+          </div>
+        </div>
+        <ol class="sems stg reveal" style="--i:2" data-f="all"><li class="yr"><header class="yr-h"><b>1학년</b><span>기초</span><em>개념 · 도구 · 코드</em></header><ol class="yr-s"><li class="sem"><header><b>1-1</b><span class="cs-caption">1학년 1학기</span></header><ul><li><button type="button" class="crs" data-t="b" data-en="Introduction to Digital Arts" data-meta="전공필수 · 이론 · 3학점" data-d="디지털아트의 개념과 역사, 예술과 기술이 만난 사례를 이론으로 살피는 입문 과목입니다." data-n="디지털아트개론"><i class="mk e"></i><i class="mk t"></i><span>디지털아트개론</span><em>필수</em></button></li><li><button type="button" class="crs" data-t="t" data-en="Creative Computing" data-meta="전공선택 · 실습 · 3학점" data-d="프로그래밍을 ‘다른 매체를 만들어 내는 매체’로 보고 그 기본 성질을 익힙니다." data-n="크리에이티브 컴퓨팅"><i class="mk t"></i><span>크리에이티브 컴퓨팅</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Computer Graphics Technology" data-meta="전공선택 · 실습 · 3학점" data-d="영상 그래픽에 필요한 컴퓨터 그래픽스 개념을 배우고 예제로 고품질 그래픽을 만듭니다." data-n="컴퓨터 그래픽스 테크놀로지"><i class="mk e"></i><i class="mk t"></i><span>컴퓨터 그래픽스 테크놀로지</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Digital Image &amp; Imagination" data-meta="전공선택 · 실습 · 3학점" data-d="그래픽 툴과 AI 이미지 생성 기법을 함께 써서 컨셉을 시각으로 옮기는 표현력을 기릅니다." data-n="디지털 이미지와 상상력"><i class="mk e"></i><span>디지털 이미지와 상상력</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Understanding Cultural Technology Creation" data-meta="전공선택 · 실습 · 3학점" data-d="실감형 미디어와 생성형 AI로 텍스트·이미지·영상·3D를 직접 만들어 보며 문화기술을 체험합니다." data-n="문화기술 창작의 이해"><i class="mk t"></i><span>문화기술 창작의 이해</span></button></li><li><button type="button" class="crs" data-t="e" data-en="AI and Creative Thinking" data-meta="전공선택 · 실습 · 3학점" data-d="아젠다 구상에서 스토리텔링 구조까지, AI 방법론을 활용한 아이디어 발상법을 배웁니다." data-n="인공지능과 크리에이티브 씽킹"><i class="mk e"></i><span>인공지능과 크리에이티브 씽킹</span></button></li><li><button type="button" class="crs" data-t="e" data-en="3D Technique I" data-meta="전공선택 · 실습 · 3학점" data-d="Maya로 모델링·UV·텍스처·라이팅·렌더링의 기초를 익히고 후반에는 Blender도 다룹니다." data-n="3D 테크닉 I"><i class="mk e"></i><span>3D 테크닉 I</span></button></li></ul></li><li class="sem"><header><b>1-2</b><span class="cs-caption">1학년 2학기</span></header><ul><li><button type="button" class="crs" data-t="e" data-en="Creative Thinking for Digital Contents" data-meta="전공선택 · 실습 · 3학점" data-d="사용자 경험과 플랫폼을 분석해 전시·공연·게임 같은 디지털 콘텐츠를 설계하는 기획 실무입니다." data-n="디지털 콘텐츠 기획"><i class="mk e"></i><span>디지털 콘텐츠 기획</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Physical Computing" data-meta="전공선택 · 실습 · 3학점" data-d="아두이노 같은 마이크로컨트롤러와 LED·센서·모터로 반응하는 장치의 기초를 만듭니다." data-n="피지컬 컴퓨팅"><i class="mk t"></i><span>피지컬 컴퓨팅</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Digital Arts Programming" data-meta="전공선택 · 실습 · 3학점" data-d="그래픽·애니메이션·데이터 시각화를 코드로 만들고 생성형 AI API를 작품에 써 봅니다." data-n="디지털아트 프로그래밍"><i class="mk t"></i><span>디지털아트 프로그래밍</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Visual Effects" data-meta="전공선택 · 실습 · 3학점" data-d="디지털 영상합성의 원리를 배우고 컨셉 구상부터 완성까지 시각효과 제작 과정을 경험합니다." data-n="비주얼 이펙트"><i class="mk e"></i><span>비주얼 이펙트</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Digital Installation" data-meta="전공선택 · 실습 · 3학점" data-d="센서·카메라 같은 입력을 빛·소리·움직임 출력과 이어 미디어 설치 작품을 만듭니다." data-n="디지털 기반의 인스톨레이션"><i class="mk t"></i><span>디지털 기반의 인스톨레이션</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Interactive Storytelling" data-meta="전공선택 · 이론 · 3학점" data-d="게임에서 인터랙티브 아트까지, 상호작용이 있는 매체의 스토리텔링 기법을 배웁니다." data-n="인터랙티브 스토리텔링"><i class="mk e"></i><span>인터랙티브 스토리텔링</span></button></li><li><button type="button" class="crs" data-t="e" data-en="3D Technique II" data-meta="전공선택 · 실습 · 3학점" data-d="애니메이션·카메라 워킹·기초 합성까지 넓혀 10~15초 3D 애니메이션 클립을 완성합니다." data-n="3D 테크닉 II"><i class="mk e"></i><span>3D 테크닉 II</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Game Engine Technology I" data-meta="전공선택 · 실습 · 3학점" data-d="언리얼 엔진으로 상호작용하는 3D 콘텐츠를 만드는 기초를 익힙니다." data-n="게임엔진 테크놀로지 I"><i class="mk e"></i><i class="mk t"></i><span>게임엔진 테크놀로지 I</span></button></li></ul></li></ol></li><li class="yr"><header class="yr-h"><b>2학년</b><span>확장</span><em>공간 · 가상현실 · 협업</em></header><ol class="yr-s"><li class="sem"><header><b>2-1</b><span class="cs-caption">2학년 1학기</span></header><ul><li><button type="button" class="crs" data-t="b" data-en="Digital Arts Production I" data-meta="전공필수 · 실습 · 6학점 · 캡스톤디자인" data-d="그동안 배운 것을 묶어 팀으로 새로운 형식의 작품을 만드는 협동 창작 수업입니다." data-n="디지털아트 창작실습 I"><i class="mk e"></i><i class="mk t"></i><span>디지털아트 창작실습 I</span><em>캡스톤</em></button></li><li><button type="button" class="crs" data-t="t" data-en="New Media" data-meta="전공선택 · 실습 · 3학점" data-d="빛·모터·바람·센서·사운드를 사례로 매체를 탐구해 조형 작품을 만듭니다." data-n="뉴미디어와 조형예술 실습"><i class="mk t"></i><span>뉴미디어와 조형예술 실습</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Virtual Reality Content Creation Basics" data-meta="전공선택 · 실습 · 3학점" data-d="AR/VR 도구로 컨셉·스토리·공간·UI를 기획하고 가상현실 콘텐츠를 만듭니다." data-n="가상현실 콘텐츠 제작 기초"><i class="mk e"></i><i class="mk t"></i><span>가상현실 콘텐츠 제작 기초</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Character Animation" data-meta="전공선택 · 실습 · 3학점" data-d="타이밍·스페이싱·포즈 원리로 캐릭터의 움직임과 감정을 표현하는 3D 애니메이션 중급 과정입니다." data-n="캐릭터 애니메이션"><i class="mk e"></i><span>캐릭터 애니메이션</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Game Engine Technology II" data-meta="전공선택 · 실습 · 3학점" data-d="언리얼 블루프린트를 중심으로 게임 메커니즘을 설계하고 구현합니다." data-n="게임엔진 테크놀로지 II"><i class="mk e"></i><i class="mk t"></i><span>게임엔진 테크놀로지 II</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Game Storytelling" data-meta="전공선택 · 실습 · 3학점" data-d="세계관·맵·캐릭터·난이도까지, 게임 전체 디자인에 스토리텔링을 적용합니다." data-n="게임 스토리텔링"><i class="mk e"></i><span>게임 스토리텔링</span></button></li><li><button type="button" class="crs" data-t="-" data-en="Audio-Visual I" data-meta="전공선택 · 이론 · 3학점 · 실용음악 연계 교과" data-d="서로 반응하며 실시간으로 생성되는 음악과 영상을 코딩과 사운드디자인으로 만듭니다." data-n="오디오 비주얼 I"><i class="mk n"></i><span>오디오 비주얼 I</span></button></li><li><button type="button" class="crs" data-t="-" data-en="Field Practice" data-meta="전공선택 · 실습 · 3학점 (2학년)" data-d="학교 밖 현장에서 실습하는 교과입니다." data-n="현장실습"><i class="mk n"></i><span>현장실습</span></button></li></ul></li><li class="sem"><header><b>2-2</b><span class="cs-caption">2학년 2학기</span></header><ul><li><button type="button" class="crs" data-t="b" data-en="Directing Media and Space" data-meta="전공선택 · 실습 · 3학점" data-d="터치디자이너·AI·센서와 하드웨어로 전시·무대·공간을 연출합니다." data-n="미디어와 공간연출"><i class="mk e"></i><i class="mk t"></i><span>미디어와 공간연출</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Advanced VR Content &amp; Art Creation" data-meta="전공선택 · 실습 · 3학점" data-d="VR·AR로 상호작용과 사용자 경험을 실험해 전시·공연·설치 작업으로 발전시킵니다." data-n="가상현실 콘텐츠와 예술"><i class="mk e"></i><i class="mk t"></i><span>가상현실 콘텐츠와 예술</span></button></li><li><button type="button" class="crs" data-t="b" data-en="Industry-Academic Cooperation Studio" data-meta="전공선택 · 실습 · 4학점 · 캡스톤디자인" data-d="산업체와 협업하는 프로젝트로 기획–설계–연출–제작–사업화 과정을 경험합니다." data-n="산학 프로젝트 스튜디오"><i class="mk e"></i><i class="mk t"></i><span>산학 프로젝트 스튜디오</span><em>캡스톤</em></button></li><li><button type="button" class="crs" data-t="e" data-en="Motion-Based Media Art" data-meta="전공선택 · 실습 · 3학점" data-d="2D·3D 애니메이션부터 대형 미디어 스크린 사례까지, 모션으로 만드는 미디어아트를 다룹니다." data-n="모션 기반 미디어아트"><i class="mk e"></i><span>모션 기반 미디어아트</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Physical System Design" data-meta="전공선택 · 실습 · 3학점" data-d="전자회로·MCU 보드·확장 모듈로 완성도 있는 인터랙션 장치를 설계합니다." data-n="피지컬 시스템 디자인"><i class="mk t"></i><span>피지컬 시스템 디자인</span></button></li><li><button type="button" class="crs" data-t="-" data-en="Field Practice" data-meta="전공선택 · 실습 · 3학점 (2학년)" data-d="학교 밖 현장에서 실습하는 교과입니다." data-n="현장실습"><i class="mk n"></i><span>현장실습</span></button></li></ul></li></ol></li><li class="yr"><header class="yr-h"><b>3학년</b><span>창작</span><em>작품 · 포트폴리오</em></header><ol class="yr-s"><li class="sem"><header><b>3-1</b><span class="cs-caption">3학년 1학기</span></header><ul><li><button type="button" class="crs" data-t="b" data-en="Digital Arts Production II" data-meta="전공필수 · 실습 · 6학점 · 캡스톤디자인" data-d="스스로 팀을 꾸려 기획·제작·시연·전시까지 해내는 창작 수업입니다. 결과물은 포트폴리오가 됩니다." data-n="디지털아트 창작실습 II"><i class="mk e"></i><i class="mk t"></i><span>디지털아트 창작실습 II</span><em>캡스톤</em></button></li><li><button type="button" class="crs" data-t="b" data-en="Media Performance &amp; Expression" data-meta="전공선택 · 실습 · 3학점" data-d="퍼포머의 움직임에 영상이 반응하는 공연을 컨셉부터 운영까지 다룹니다." data-n="미디어 퍼포먼스 &amp; 익스프레션"><i class="mk e"></i><i class="mk t"></i><span>미디어 퍼포먼스 &amp; 익스프레션</span></button></li><li><button type="button" class="crs" data-t="t" data-en="New Media Programming" data-meta="전공선택 · 실습 · 3학점" data-d="파이썬으로 알고리즘을 이해하고 데이터 처리·시각화 프로젝트를 만듭니다." data-n="뉴미디어 프로그래밍"><i class="mk t"></i><span>뉴미디어 프로그래밍</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Generative AI-Based Unity Programming" data-meta="전공선택 · 실습 · 3학점" data-d="실시간 3D 플랫폼에서 오브젝트·물리·애니메이션을 코드로 제어하고, 생성형 AI를 개발 파트너로 씁니다." data-n="생성형 AI 기반 유니티 프로그래밍"><i class="mk t"></i><span>생성형 AI 기반 유니티 프로그래밍</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Real-time Video Production" data-meta="전공선택 · 실습 · 3학점" data-d="언리얼 엔진의 실시간 렌더링으로 씬·라이팅·카메라를 연출해 영상 클립을 완성합니다." data-n="리얼타임 영상 제작"><i class="mk e"></i><span>리얼타임 영상 제작</span></button></li></ul></li><li class="sem"><header><b>3-2</b><span class="cs-caption">3학년 2학기</span></header><ul><li><button type="button" class="crs" data-t="b" data-en="Digital Arts Portfolio and Workshop" data-meta="전공필수 · 실습 · 4학점 · 캡스톤디자인" data-d="진학·유학·취업·창업 목표에 맞춰 자신의 이야기가 담긴 포트폴리오를 만듭니다." data-n="디지털아트 포트폴리오 및 워크숍"><i class="mk e"></i><i class="mk t"></i><span>디지털아트 포트폴리오 및 워크숍</span><em>캡스톤</em></button></li><li><button type="button" class="crs" data-t="e" data-en="Digital Material" data-meta="전공선택 · 실습 · 3학점" data-d="셰이딩과 렌더링 이론을 배우고 Substance 3D 도구로 재질을 만듭니다." data-n="디지털 머티리얼"><i class="mk e"></i><span>디지털 머티리얼</span></button></li><li><button type="button" class="crs" data-t="t" data-en="Data Analysis and AI Application" data-meta="전공선택 · 실습 · 3학점" data-d="데이터 수집·시각화·머신러닝 기초를 배워 예술 창작에 데이터를 씁니다." data-n="데이터 분석 및 인공지능 활용"><i class="mk t"></i><span>데이터 분석 및 인공지능 활용</span></button></li><li><button type="button" class="crs" data-t="e" data-en="Entrepreneurship and AI Business" data-meta="전공선택 · 실습 · 3학점" data-d="시장 조사부터 비즈니스 모델 설계까지, 콘텐츠 IP로 창업하는 실무 과정을 익힙니다." data-n="창업과 인공지능 비즈니스"><i class="mk e"></i><span>창업과 인공지능 비즈니스</span></button></li></ul></li></ol></li></ol>
+        <div class="crs-detail reveal" style="--i:3" aria-live="polite">
+          <p class="cd-name"><b>과목을 골라 보세요</b><span class="mono">Pick a course</span></p>
+          <div><p class="cd-desc">과목에 커서를 올리거나 누르면 그 수업에서 무엇을 배우는지 보여 줍니다.</p><p class="cd-meta">「2026 대학생활안내」 교육과정표 기준 · 교과목은 학년도에 따라 바뀔 수 있습니다</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · 진로 (유리): 스크롤 한 번에 한 진로 — 왼쪽 유리판에 직업명·하는 일·일하는 곳, 오른쪽은 그 일을 하는 로고 -->
+  <section class="chapter steps" id="c2" data-mode="paper" data-step="0" style="--n:4">
     <div class="track">
       <div class="stage">
         <div class="shell">
+          <div class="lbox" data-logo></div>
           <div class="stack">
-            <p class="kicker cs-caption reveal" style="--i:0">Careers</p>
-            <h2 class="h2 reveal" style="--i:1">우리가 만드는 세계가<br>누군가의 현실로</h2>
-            <div class="panels reveal" style="--i:2">
-              <div class="panel" data-s="0">
-                <p class="cs-caption num">01 / 04 · 기획 · 연출</p>
-                <h3 class="h3 big">융복합 콘텐츠 기획자<br>실감미디어 디렉터</h3>
-                <p class="body">전시·공연·브랜드 공간의 미디어 경험을 기획하고 연출합니다.</p>
-                <p class="cs-caption where">미디어 전시 · 공연 · 브랜드 공간</p>
+            <div class="glass pane" data-glass="frost">
+              <p class="mono kicker reveal" style="--i:0">03 — Careers</p>
+              <h2 class="h2 reveal" style="--i:1">우리가 만드는 세계가<br>누군가의 현실로</h2>
+              <div class="panels reveal" style="--i:2">
+                <div class="panel" data-s="0">
+                  <p class="num">01 / 04 · 기획 · 연출</p>
+                  <h3 class="h3">융복합 콘텐츠 기획자<br>실감미디어 디렉터</h3>
+                  <p class="body">전시·공연·브랜드 공간의 미디어 경험을 기획하고 연출합니다.</p>
+                  <p class="where">미디어 전시 · 공연 · 브랜드 공간</p>
+                </div>
+                <div class="panel" data-s="1">
+                  <p class="num">02 / 04 · 그래픽 · 영상</p>
+                  <h3 class="h3">컴퓨터 그래픽 아티스트<br>모션그래픽 · VFX 아티스트</h3>
+                  <p class="body">영화·광고·방송·게임에 들어가는 그래픽과 영상을 만듭니다.</p>
+                  <p class="where">영화 · 광고 · 방송 · 게임</p>
+                </div>
+                <div class="panel" data-s="2">
+                  <p class="num">03 / 04 · 인터랙션 · 테크</p>
+                  <h3 class="h3">인터랙션 프로그래머<br>테크니컬 아티스트 · XR 개발자</h3>
+                  <p class="body">센서와 게임엔진, 코드로 반응하는 작품과 서비스를 만듭니다.</p>
+                  <p class="where">게임 · XR · 인터랙티브 서비스</p>
+                </div>
+                <div class="panel" data-s="3">
+                  <p class="num">04 / 04 · 미디어아트</p>
+                  <h3 class="h3">미디어 아티스트<br>오디오비주얼 · 설치 작가</h3>
+                  <p class="body">전시와 페스티벌, 레지던시에서 작품을 발표합니다.</p>
+                  <p class="where">전시 · 페스티벌 · 레지던시</p>
+                </div>
               </div>
-              <div class="panel" data-s="1">
-                <p class="cs-caption num">02 / 04 · 그래픽 · 영상</p>
-                <h3 class="h3 big">컴퓨터 그래픽 아티스트<br>모션그래픽 · VFX 아티스트</h3>
-                <p class="body">영화·광고·방송·게임에 들어가는 그래픽과 영상을 만듭니다.</p>
-                <p class="cs-caption where">영화 · 광고 · 방송 · 게임</p>
-              </div>
-              <div class="panel" data-s="2">
-                <p class="cs-caption num">03 / 04 · 인터랙션 · 테크</p>
-                <h3 class="h3 big">인터랙션 프로그래머<br>테크니컬 아티스트 · XR 개발자</h3>
-                <p class="body">센서와 게임엔진, 코드로 반응하는 작품과 서비스를 만듭니다.</p>
-                <p class="cs-caption where">게임 · XR · 인터랙티브 서비스</p>
-              </div>
-              <div class="panel" data-s="3">
-                <p class="cs-caption num">04 / 04 · 미디어아트</p>
-                <h3 class="h3 big">미디어 아티스트<br>오디오비주얼 · 설치 작가</h3>
-                <p class="body">전시와 페스티벌, 레지던시에서 작품을 발표합니다.</p>
-                <p class="cs-caption where">전시 · 페스티벌 · 레지던시</p>
-              </div>
+              <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
             </div>
-            <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
           </div>
         </div>
       </div>
@@ -166,36 +211,66 @@
     </div>
   </section>
 
-  <!-- 03 · Students: 학생 작품 아카이브 + 커뮤니티 (2026-09-30 이름 변경, 주소 portfolio 는 그대로) -->
+  <!-- 04 · Students (무대 뒤편): 학생 작품 — 승인·공개된 작품만 (없으면 빈 상태 문구). 아래는 전공 활동 세 줄 -->
   <section class="chapter works" id="c3" data-mode="ink">
     <div class="shell">
+      <div class="lbox" data-logo></div>
       <div class="stack">
-        <div class="reveal rowhead" style="--i:0"><h2 class="h2">Students</h2><a class="btn secondary sm" href="portfolio.html">전체 보기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div>
-        <div class="cards">
-          <a class="card reveal" style="--i:2" href="portfolio.html#/work/work-001"><div class="media"><canvas class="thumb" data-seed="3" aria-hidden="true"></canvas></div><span class="cs-caption">Installation · [연도]</span><span class="title">[작품 제목을 입력하세요]</span><span class="cs-caption">[학생 이름]</span></a>
-          <a class="card reveal" style="--i:3" href="portfolio.html#/work/work-002"><div class="media"><canvas class="thumb" data-seed="11" aria-hidden="true"></canvas></div><span class="cs-caption">Mapping · [연도]</span><span class="title">[작품 제목을 입력하세요]</span><span class="cs-caption">[학생 이름]</span></a>
-          <a class="card reveal" style="--i:4" href="portfolio.html#/work/work-003"><div class="media"><canvas class="thumb" data-seed="27" aria-hidden="true"></canvas></div><span class="cs-caption">Animation · [연도]</span><span class="title">[작품 제목을 입력하세요]</span><span class="cs-caption">[학생 이름]</span></a>
-        </div>
+        <div class="rowhead reveal" style="--i:0"><div><p class="mono kicker">04 — Students</p><h2 class="h2">Students</h2></div><a class="btn ghost" href="portfolio.html">전체 보기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div>
+        <div class="cards" aria-live="polite"></div>
+        <p class="glass works-empty reveal" style="--i:2" data-glass="clear" hidden><span>아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.</span> <a href="submit.html">작품 게시하기 ↗</a></p>
+        <ul class="acts reveal" style="--i:5">
+          <li><b>디지털아트페스티벌</b><span>2004년에 시작한 전공 작품전. 해마다 6월 예술공학센터에서 엽니다. 2026년 주제는 ‘Tipping Point’</span></li>
+          <li><b>기말작품 합동 전시회</b><span>기말 작품을 한자리에 모으는 전시. 2025년 12월 12회</span></li>
+          <li><b>2025년 수상</b><span>청소년 평화·휴머니즘 영상공모제 대상 · 정보통신산업진흥원 공모전 단체 최우수상 · 수도권전문대연합 ESG 창업경진대회 혁신상</span></li>
+        </ul>
       </div>
     </div>
   </section>
 
-  <!-- 04 · 입학안내 + footer -->
-  <section class="chapter center last" id="c4" data-mode="paper">
-    <div class="shell main">
+  <!-- 05 · 교수진 (유리): 조형물 앞에 선 유리 명판 아홉 — 구분 · 이름 · 학력 두 줄 (대학 홈페이지 전공 교수진 그대로) -->
+  <section class="chapter info" id="fa" data-mode="paper">
+    <div class="shell">
       <div class="stack">
-        <p class="kicker cs-caption reveal" style="--i:0">Admission</p>
-        <h2 class="h2 reveal" style="--i:1">새로운 매체, 당신으로부터.</h2>
+        <div class="rowhead">
+          <div class="reveal" style="--i:0"><p class="mono kicker">05 — Faculty</p><h2 class="h2">교수진</h2></div>
+          <p class="lead reveal" style="--i:1">컴퓨터공학, 문화기술, 인터랙티브 미디어, 실험 애니메이션. 기술과 예술 양쪽에서 공부한 교수진이 함께 가르칩니다.</p>
+        </div>
+        <ul class="fac stg" data-logo data-gy="0.3">
+          <li class="glass reveal" style="--i:2" data-glass="frost"><span class="role">전임교수 · 책임교수</span><b>유미</b><p>한국과학기술원 문화기술대학원 공학박사<br>홍익대학교 회화과 · 애니메이션과</p></li>
+          <li class="glass reveal" style="--i:3" data-glass="frost"><span class="role">전임교수</span><b>김재하</b><p>숭실대학교 대학원 컴퓨터공학 박사<br>숭실대학교 대학원 컴퓨터공학 석사</p></li>
+          <li class="glass reveal" style="--i:4" data-glass="frost"><span class="role">전임교수</span><b>허재훈</b><p>연세대학교 대학원 영상디자인 석사 수료<br>시카고예술대학 Art and Technology BFA</p></li>
+          <li class="glass reveal" style="--i:5" data-glass="frost"><span class="role">전임교수</span><b>오준현</b><p>뉴욕대학교 ITP 석사<br>카네기멜런대학교 Communication Design 학사</p></li>
+          <li class="glass reveal" style="--i:6" data-glass="frost"><span class="role">전임교수</span><b>김보슬</b><p>CalArts Experimental Animation MFA<br>홍익대학교 동양화 · 산업디자인</p></li>
+          <li class="glass reveal" style="--i:7" data-glass="frost"><span class="role">초빙교수</span><b>박주혜</b><p>홍익대학교 광고홍보대학원 영상디자인 석사<br>서울대학교 동양화과 학사</p></li>
+          <li class="glass reveal" style="--i:8" data-glass="frost"><span class="role">초빙교수</span><b>김승범</b><p>고려대학교 컴퓨터교육학과 이학석사<br>고려대학교 생명과학부 학사</p></li>
+          <li class="glass reveal" style="--i:9" data-glass="frost"><span class="role">겸임교수</span><b>박민혁</b><p>성균관대학교 예술학협동과정 박사수료<br>연세대학교 정보대학원 UX 석사</p></li>
+          <li class="glass reveal" style="--i:10" data-glass="frost"><span class="role">겸임교수</span><b>김호남</b><p>연세대학교 커뮤니케이션대학원 미디어아트 MFA<br>서울예술대학 디지털아트 전공 졸업</p></li>
+        </ul>
+        <p class="src reveal" style="--i:11">대학 홈페이지 디지털아트전공 교수진 기준(2026년 12월 확인)</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 · 입학 + 꼬리말 (유리): 세로 골 유리판에 조형물이 걸쳐 서 있다 (시안 C 의 첫 화면). 입학 세부 내용은 입학처로 넘긴다 -->
+  <section class="chapter last" id="c4" data-mode="paper">
+    <div class="shell main">
+      <div class="lbox" data-logo></div>
+      <div class="glass flute" data-glass="flute"></div>
+      <div class="stack">
+        <p class="mono kicker reveal" style="--i:0">06 — Admission</p>
+        <h2 class="h2 reveal" style="--i:1">새로운 매체,<br>당신으로부터.</h2>
         <p class="lead reveal" style="--i:2">모집 시기와 전형, 실기 안내는 서울예술대학교 입학처 공지에서 확인하세요.</p>
         <div class="actions reveal" style="--i:3">
-          <a class="btn lg primary" href="https://www.seoularts.ac.kr/web/cop/bbsWeb/selectBoardList.do?bbsId=BBSMSTR_000000000924" target="_blank" rel="noopener">입학처 바로가기 <svg class="i i-20"><use href="#arrow-up-right"/></svg></a>
+          <a class="btn solid lg" href="https://www.seoularts.ac.kr/web/cop/bbsWeb/selectBoardList.do?bbsId=BBSMSTR_000000000924" target="_blank" rel="noopener">입학처 바로가기 <svg class="i"><use href="#arrow-up-right"/></svg></a>
         </div>
       </div>
+      <p class="giant reveal" style="--i:4" aria-hidden="true">Digital<br><span>Arts</span></p>
     </div>
     <footer class="shell foot" role="contentinfo">
       <div class="row">
-        <span class="cs-caption">© 2026 Seoul Institute of the Arts, Digital Arts</span>
-        <span class="links"><a class="cs-caption" href="credits.html">Credits</a><a class="cs-caption" href="https://www.instagram.com/seoularts_digitalarts/" target="_blank" rel="noopener">Instagram</a><a class="cs-caption" href="https://www.youtube.com/@sia_digitalarts" target="_blank" rel="noopener">YouTube</a><a class="cs-caption" href="https://www.seoularts.ac.kr/web/main/mainPage.do" target="_blank" rel="noopener">대학 홈페이지</a><a class="cs-caption" href="#c0">Top <svg class="i"><use href="#arrow-up"/></svg></a></span>
+        <span class="mono">© 2026 Seoul Institute of the Arts, Digital Arts</span>
+        <span class="links"><a href="credits.html">Credits</a><a href="https://www.instagram.com/seoularts_digitalarts/" target="_blank" rel="noopener">Instagram</a><a href="https://www.youtube.com/@sia_digitalarts" target="_blank" rel="noopener">YouTube</a><a href="https://www.seoularts.ac.kr/web/main/mainPage.do" target="_blank" rel="noopener">대학 홈페이지</a><a href="#c0">Top <svg class="i"><use href="#arrow-up"/></svg></a></span>
       </div>
     </footer>
   </section>
