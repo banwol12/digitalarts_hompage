@@ -1635,41 +1635,6 @@
 
   loadFeaturedWorks();
 
-  /* 교육과정 로드맵: 역량으로 걸러 보기 · 과목에 커서를 올리거나 누르면 설명. 글은 한국어 원문(data-*)으로 넣고 영어 화면은 i18n 이 옮긴다 */
-  (function(){
-    var cu = document.getElementById('cu'); if (!cu) return;
-    var sems = cu.querySelector('.sems'), det = cu.querySelector('.crs-detail'), nm = det.querySelector('.cd-name b'), en = det.querySelector('.cd-name span'), ds = det.querySelector('.cd-desc'), mt = det.querySelector('.cd-meta'), cur = null;
-    var TRK = { e: '확장 미디어 크리에이션', t: '테크 크리에이션', b: '확장 미디어 크리에이션 + 테크 크리에이션' };
-    var JOBS = {
-      all: ['두 역량이 함께 가는 곳', '디지털 콘텐츠 기획자 · 미디어아트 전시 기획자 · 실감미디어 콘텐츠 디렉터 · 미디어퍼포먼스 디렉터 · 뉴미디어 아티스트 · 오디오비주얼 아티스트', '공통 직업 · 과목을 고르면 수업 설명이 나옵니다'],
-      e: ['확장 미디어 크리에이션', '애니메이션 디렉터 · 모션그래픽 아티스트 · 3D 그래픽 아티스트 · VFX 아티스트 · 인공지능 크리에이터', '이 역량으로 이어지는 직업 · 흐린 과목은 다른 역량'],
-      t: ['테크 크리에이션', '인터랙티브 콘텐츠 프로그래머 · 시스템 엔지니어 · 데이터 프로그래머 · 테크니컬 아티스트 · VFX 테크니컬 디렉터 · XR 테크니컬 디렉터', '이 역량으로 이어지는 직업 · 흐린 과목은 다른 역량']
-    };
-    function show(b){
-      if (!b || b === cur) return;
-      if (cur) cur.classList.remove('on');
-      cur = b; b.classList.add('on');
-      nm.textContent = b.getAttribute('data-n'); en.textContent = b.getAttribute('data-en'); ds.textContent = b.getAttribute('data-d');
-      var trk = TRK[b.getAttribute('data-t')];
-      mt.textContent = ''; mt.appendChild(document.createTextNode(b.getAttribute('data-meta')));   /* 글자 노드를 나눠 둔다: 사전이 조각마다 옮긴다 */
-      if (trk) { mt.appendChild(document.createTextNode(' · ')); mt.appendChild(document.createTextNode(trk)); }
-      if (det.animate && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) det.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' });
-    }
-    var pickOf = function(e){ return e.target.closest && e.target.closest('.crs'); };
-    sems.addEventListener('pointerover', function(e){ if (e.pointerType === 'mouse') show(pickOf(e)); });
-    sems.addEventListener('focusin', function(e){ show(pickOf(e)); });
-    sems.addEventListener('click', function(e){ show(pickOf(e)); });
-    var chips = cu.querySelectorAll('.chip');
-    cu.querySelector('.trk').addEventListener('click', function(e){
-      var c = e.target.closest && e.target.closest('.chip'); if (!c) return;
-      var f = c.getAttribute('data-trk'), J = JOBS[f];
-      sems.setAttribute('data-f', f);
-      chips.forEach(function(x){ x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
-      if (cur) { cur.classList.remove('on'); cur = null; }                              /* 역량을 고르면 그 역량이 이어지는 직업을 보여 준다 (「2026 대학생활안내」 공통직업 · 역량별직업) */
-      nm.textContent = J[0]; en.textContent = ''; ds.textContent = J[1]; mt.textContent = J[2];
-    });
-  })();
-
   /* 한글이 든 라벨·버튼·캡션에 .ko — 본문 서체 · 좁은 자간 (home.css). 언어를 바꾸거나 작품 카드처럼 글이 새로 그려지면 다음 프레임에 다시 (10-26 글꼴 정리) */
   var KO_SEL = '.cs-label,.cs-caption,.site-nav a,.subnav a,.btn,.tag', HG = /[가-힣]/, koQ = 0;
   function tagKo(){ koQ = 0; document.querySelectorAll(KO_SEL).forEach(function(el){ el.classList.toggle('ko', HG.test(el.textContent)); }); }
