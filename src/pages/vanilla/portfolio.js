@@ -61,62 +61,118 @@
       '</div><div class="bottom micro"><span>© seoul institute of the arts · digital arts ' + new Date().getFullYear() + '</span><div style="display:flex;gap:18px"><a class="micro" href="credits.html">credits</a><a class="micro" href="index.html">back to main site</a></div></div></footer>';
   }
 
-  /* ── 홈: cipher.tv 첫 화면 — 대표 이미지·GIF·영상이 기울어진 타원 궤도(별자리)를 천천히 돌고, 휠·터치가 회전 속도와 방향을 바꾼다.
-     궤도 형태는 화면 녹화본에서 잰 값: 가로:세로 = 1:0.7, 오른쪽이 살짝 올라간 −14° 기울기, 왼쪽 아래가 가장 가깝다(크고 앞에 온다). */
-  var spin = { vel: 0, ang: 0, last: 0, dir: -1 };                                /* dir: 손대지 않을 때의 회전 방향 (−1 = 반시계, 녹화본과 같음) */
+  /* ── 홈: 전시장 (2026-12-27 — 사용자: 첫 입장 화면의 느낌은 살리되, 3D 갤러리처럼 작품이 걸려 있게)
+     검은 원형 전시장. 둥근 벽에 작품이 줄로 걸려 있고, 바닥에 비치고, 바닥에는 로고와 Students 가 누워 있다 (홈 첫 화면의 무대와 같은 문법).
+     벽은 예전 궤도처럼 천천히 흐르고, 휠·터치가 속도와 방향을 바꾼다 (조작은 그대로). 좌우 화살표는 한 칸씩, 탭으로 고른 작품은 가운데로 온다.
+     실제 원근(CSS 3D)으로 그린다. 방은 열두 모 기둥이고 칸(bay) 하나가 벽 조각 한 장이다. 세로 벽이 수평 바닥에 비친 상은 같은 면을 바닥 아래로 이어 붙인 것이므로,
+     칸마다 벽 조각을 뒤집은 사본(.g-mirror)을 바로 아래에 붙여 비친 상으로 쓴다. 프레임마다 바뀌는 값은 보이는 칸의 회전(transform)뿐이라 합성 단계에서만 움직인다 */
+  var TAU = Math.PI * 2;
+  var spin = { vel: 0, ang: 0, last: 0, dir: 1, to: null, step: 0, per: TAU };    /* ang: 벽이 흐른 각 (+ = 왼쪽으로 흐른다 = 다음 작품이 오른쪽에서 들어온다). dir: 손대지 않을 때 흐르는 방향. to: 가운데로 데려올 목표 각. step: 칸 사이 각. per: 작품이 한 번씩 다 지나가는 각 */
   var SCRAMBLE = '0123456789/·—ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  var relayout = null, homeShown = false;                                                            /* 창 크기가 바뀌면 전시장 치수를 다시 잰다 (홈 화면일 때만) */
+  function nearAng(t){ var p = spin.per, d = (t - spin.ang) % p; if (d > p / 2) d -= p; if (d < -p / 2) d += p; return spin.ang + d; }   /* 같은 자리를 가리키는 각 중 지금 각에서 가장 가까운 값 */
+  /* 바닥에 비칠 사본: 그림은 같은 주소를 한 번 더 쓰고, 자리표시 캔버스는 베껴 그리고, 영상은 작은 캔버스에 프레임을 옮겨 그린다 (영상을 두 번 틀지 않는다) */
+  function mirrorOf(m, ar){
+    if (m.tagName === 'IMG') { var im = document.createElement('img'); im.src = m.src; im.alt = ''; im.decoding = 'async'; return im; }
+    var c = document.createElement('canvas');
+    if (m.tagName === 'CANVAS') { c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); return c; }
+    c.width = 256; c.height = Math.max(2, Math.round(256 / ar)); c._v = m; return c;
+  }
   function Home(){
     cancelAnimationFrame(raf);
     document.body.classList.add('is-home');
-    app.innerHTML = '<section class="home" id="home"><div class="orbit" id="orbit"></div><div class="mark" aria-hidden="true"><svg><use href="#logo"/></svg></div>' +
+    app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
+      '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
       '<div class="foot micro"><span class="l" id="tagline"></span><span class="c">' + esc(D.strapline || '') + '</span><span class="r">seoul institute of the arts · digital arts</span></div></section>';
-    var orbit = document.getElementById('orbit'), home = document.getElementById('home'), tagEl = document.getElementById('tagline');
+    var home = document.getElementById('home'), ring = document.getElementById('gring'), tagEl = document.getElementById('tagline');
+    var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
+    var STEP = TAU / 12;                                                    /* 칸 사이 각. 방은 늘 열두 모 기둥이고, 작품은 그 벽을 따라 흐른다 — 작품이 몇 점이든 같은 구도 */
     var works = D.works.slice(0, 15), real = works.length;
-    while (real && works.length < 12) works = works.concat(D.works.slice(0, Math.min(real, 12 - works.length)));   /* 작품이 12개보다 적으면 있는 작품을 반복해 궤도를 채운다 (사용자 2026-09-28: DB 작품 3개뿐이라 궤도가 휑했다) */
-    var N = works.length, tiles = [];
-    var ratios = [[16, 10], [4, 5], [3, 2], [1, 1], [16, 9], [4, 5], [16, 10], [5, 4]];   /* 작품마다 다른 화면비 (data의 ratio:[w,h] 로 덮어쓸 수 있음) */
+    if (real && real < 6) { var one = works, rep = Math.ceil(6 / real); works = []; while (rep--) works = works.concat(one); }   /* 작품이 적으면 되풀이해 보이는 벽을 채운다 (사용자 2026-09-28: DB 작품이 3개뿐이라 휑했다) */
+    var N = works.length, PER = N * STEP, bays = [];                                   /* PER: 작품이 한 번씩 다 지나가는 각. 화면 밖(옆·뒤)에서 이어 붙으므로 한 바퀴(360°)와 달라도 된다 */
+    var ratios = [[16, 10], [4, 5], [3, 2], [1, 1], [16, 9], [4, 5], [16, 10], [5, 4]];   /* 작품마다 다른 화면비 (data 의 ratio:[w,h] 로 덮어쓸 수 있음) */
+    spin.step = STEP; spin.per = PER || TAU; spin.to = null;
     works.forEach(function(w, i){
       var r = (w.ratio && w.ratio.length === 2) ? w.ratio : ratios[i % ratios.length], ar = r[0] / r[1];
-      var t = document.createElement('a'); t.className = 'tile'; t.href = '#/work/' + w.slug; t.setAttribute('aria-label', w.title); if (i >= real) { t.setAttribute('aria-hidden', 'true'); t.tabIndex = -1; }   /* 반복 타일은 화면 읽기·탭 이동에서 뺀다 */
-      t.appendChild(media(w, 480, Math.round(480 / ar)));
-      if (AN() && !reduce) t.style.opacity = '0';                                   /* 궤도가 펼쳐지며 켜질 타일은 처음부터 꺼 둔다 (한 프레임 다 보였다가 꺼지던 깜빡임) */
-      var tl = { el: t, ar: ar, kw: ar >= 1.4 ? 0.72 : ar >= 1 ? 0.55 : 0.46, a: (i / N) * Math.PI * 2, j: (((i * 7) % 5) - 2) * 0.035, hs: 1, hot: false };
-      t.addEventListener('mouseenter', function(){ home.classList.add('is-hot'); t.classList.add('hot'); tl.hot = true; });
-      t.addEventListener('mouseleave', function(){ home.classList.remove('is-hot'); t.classList.remove('hot'); tl.hot = false; });
-      orbit.appendChild(t); tiles.push(tl);
+      var m = media(w, 560, Math.round(560 / ar)); if (m.tagName === 'IMG') m.loading = 'eager';   /* 아직 안 보이는 칸의 그림도 미리 받아 둔다 — 흘러 들어올 때 비어 있지 않게 */
+      var bay = document.createElement('div'); bay.className = 'g-bay';
+      bay.innerHTML = '<div class="g-wall"><i class="g-wash"></i><a class="g-work" href="#/work/' + esc(w.slug) + '"><span class="g-pic"></span><span class="g-label"><b>' + esc(w.n || '') + '</b><span>' + esc(w.title || '') + '</span>' + (w.student ? '<i>' + esc(w.student) + '</i>' : '') + '</span></a></div>' +
+        '<div class="g-mirror" aria-hidden="true"><i class="g-wash"></i><span class="g-work"><span class="g-pic"></span></span></div>';
+      var a = bay.querySelector('a.g-work'), mm = mirrorOf(m, ar);
+      a.setAttribute('aria-label', w.title + (w.student ? ' — ' + w.student : '')); if (i >= real) { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; }   /* 되풀이한 칸은 화면 읽기·탭 이동에서 뺀다 */
+      a.querySelector('.g-pic').appendChild(m); bay.querySelector('.g-mirror .g-pic').appendChild(mm);
+      var b = { el: bay, a: a, ma: bay.querySelector('.g-mirror .g-work'), ar: ar, kw: ar >= 1.4 ? 0.8 : ar >= 1 ? 0.62 : 0.52, i: i, v: m.tagName === 'VIDEO' ? m : null, mc: mm._v ? mm : null, on: null, tr: '', op: '' };
+      a.addEventListener('mouseenter', function(){ home.classList.add('is-hot'); bay.classList.add('hot'); });
+      a.addEventListener('mouseleave', function(){ home.classList.remove('is-hot'); bay.classList.remove('hot'); });
+      a.addEventListener('focus', function(){ if (a.matches && a.matches(':focus-visible')) { spin.to = nearAng(i * STEP); spin.vel = 0; } });   /* 탭으로 옮겨 가면 그 작품이 가운데로 온다 */
+      ring.appendChild(bay); bays.push(b);
     });
+    /* 치수: 화면 px 로 정하고 맞은편 벽의 배율(S0)로 나눠 세계 px 로 바꾼다. 눈은 방 가운데에서 DC 만큼 물러서 맞은편 벽을 본다 */
+    var G = {};
+    function layout(){
+      var W = window.innerWidth, H = window.innerHeight, small = W < 768;
+      var S0 = 0.8, P = H * (small ? 1.05 : 1.2);                                      /* S0: 맞은편(가장 먼) 칸이 그려지는 배율 — 그림에는 영향이 없고 층의 해상도만 정한다 (가까운 옆 칸이 흐려지지 않을 만큼만 크게). P: 원근 거리 — 작을수록 광각 */
+      var sbw = small ? W * 0.84 : Math.max(300, Math.min(W * 0.29, H * 0.52));   /* 맞은편 칸의 화면상 너비 */
+      var bw = sbw / S0, Rr = bw / (2 * Math.tan(STEP / 2)), DC = P / S0 - Rr, ks = small ? 1.12 : 1;      /* ks: 좁은 화면에서는 작품이 칸을 더 채운다 (옆 작품이 화면 끝에 살짝 걸리게) */
+      var hcap = Math.min(H * (small ? 0.36 : 0.31), sbw * 0.65), gap = small ? 34 : 40;   /* 맞은편 벽에서 잰 값(화면 px): 작품 높이의 한도 · 작품 아래 이름표가 들어갈 틈 */
+      var yc = H * (small ? 0.39 : 0.44), yf = yc + hcap / 2 + gap;                    /* 작품 가운데 · 바닥선이 화면에 놓이는 자리 */
+      var hc = (yf - yc) / S0, E = hc / 0.97, y0 = yc - (E - hc) * S0, wallH = (yf - H * 0.04) / S0;   /* hc: 작품 가운데 높이. E: 눈높이 (작품 가운데보다 살짝 위). y0: 화면에서 눈높이가 놓이는 자리. wallH: 벽 높이 (화면 위 끝까지) */
+      G = { W: W, H: H, P: P, R: Rr, D: DC, Rc: Rr / Math.cos(STEP / 2), tz: ') translateZ(' + (-Rr).toFixed(1) + 'px)' };
+      stage.style.perspective = P.toFixed(1) + 'px'; stage.style.perspectiveOrigin = '50% ' + y0.toFixed(1) + 'px';
+      cams.forEach(function(c){ c.style.top = y0.toFixed(1) + 'px'; c.style.transform = 'translateZ(' + (P - DC).toFixed(1) + 'px)'; });
+      ring.style.transform = 'translateY(' + E.toFixed(1) + 'px)';                     /* 벽과 비친 상이 만나는 줄 = 바닥 */
+      home.style.setProperty('--lf', (12 / S0).toFixed(2) + 'px');                     /* 벽에 붙은 글자: 맞은편 벽에서 12px 로 보이게 */
+      bays.forEach(function(b){
+        var wh = Math.min(bw * Math.min(0.92, b.kw * ks) / b.ar, hcap / S0), ww = wh * b.ar, top = wallH - hc - wh / 2;
+        b.el.style.left = (-bw / 2).toFixed(1) + 'px'; b.el.style.top = (-wallH).toFixed(1) + 'px'; b.el.style.width = bw.toFixed(1) + 'px'; b.el.style.height = (wallH * 2).toFixed(1) + 'px';
+        b.el.style.setProperty('--wy', (top + wh * 0.36).toFixed(1) + 'px'); b.el.style.setProperty('--wire', top.toFixed(1) + 'px');
+        [b.a, b.ma].forEach(function(el){ el.style.width = ww.toFixed(1) + 'px'; el.style.marginLeft = (-ww / 2).toFixed(1) + 'px'; el.style.top = top.toFixed(1) + 'px'; el.firstChild.style.height = wh.toFixed(1) + 'px'; });
+        b.on = null; b.tr = '';
+      });
+      /* 바닥 글자 (홈 첫 화면의 눕힌 전공명과 같은 문법): 객석 쪽 끝이 화면 아래 yn 자리에 오고, 그 끝의 화면상 너비가 wn 이 되게 눕힌다 */
+      var yn = H * (small ? 0.86 : 0.905), wn = small ? W * 0.62 : Math.min(W * 0.44, H * 0.74), zn = E * P / (yn - y0);
+      floor.style.fontSize = '100px'; var nat = floor.offsetWidth || 620, FK = 2.4;         /* FK: 바닥 글자는 눈에 가까워 확대되어 보이므로, 그만큼 크게 그려 두고 줄여 놓는다 (확대되어 흐려지지 않게) */
+      floor.style.fontSize = (100 * FK * (wn * zn / P) / nat).toFixed(2) + 'px';
+      floor.style.transform = 'translate3d(0,' + E.toFixed(1) + 'px,' + (DC - zn).toFixed(1) + 'px) rotateX(90deg) scale(' + (1 / FK).toFixed(4) + ') translate(-50%,-100%)';
+    }
+    layout(); relayout = layout;
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (relayout === layout) layout(); });   /* 글꼴이 늦게 오면 바닥 글자의 너비가 달라진다 */
     var tags = (D.taglines || []).map(function(t){ return String(t).toLowerCase(); }), tagI = -1, tagT = -1e9;
     if (!tags.length) tags = [String(D.strapline || '').toLowerCase()];
     spin.last = performance.now();
-    if (STATIC) { spin.ang = parseFloat(Q.get('ang') || '0') || 0; var hi = parseInt(Q.get('hot') || '-1', 10); if (tiles[hi]) { tiles[hi].hot = true; tiles[hi].hs = 1.25; tiles[hi].el.classList.add('hot'); home.classList.add('is-hot'); } }
-    var ROT = -14 * Math.PI / 180, NEAR = 110 * Math.PI / 180, cr = Math.cos(ROT), sr = Math.sin(ROT);
-    var ent = { k: 1 }, A0 = AN();
-    if (A0 && !reduce) { ent.k = 0; A0.animate(ent, { k: 1, duration: 1900, ease: 'out(4)', delay: fresh ? 1500 : 120 }); }
+    if (STATIC) { spin.ang = parseFloat(Q.get('ang') || '0') || 0; var hi = parseInt(Q.get('hot') || '-1', 10); if (bays[hi]) { bays[hi].el.classList.add('hot'); home.classList.add('is-hot'); } }
+    /* 첫 등장: 조명이 맞은편 가운데부터 양옆으로 켜지고(lit), 벽이 조금 흘러 들어와 멈춘다(k) */
+    var ent = { k: 1, lit: 1 }, A0 = AN(), tick = 0;
+    if (A0 && !reduce) {
+      ent.k = 0; ent.lit = 0; floor.style.opacity = '0';
+      var wait = fresh && !homeShown ? 1500 : 120;                                    /* 이번 세션 첫 방문이면 진입 화면이 걷힐 때에 맞춘다 */
+      A0.animate(ent, { k: 1, duration: 2400, ease: 'out(4)', delay: wait });
+      A0.animate(ent, { lit: 1, duration: 1900, ease: 'linear', delay: wait });
+    }
+    homeShown = true;
     function frameFn(now){
-      var W = window.innerWidth, H = window.innerHeight, small = W < 768;
-      var dt = Math.min(0.05, (now - spin.last) / 1000); spin.last = now;
-      var base = (reduce || STATIC) ? 0 : (Math.PI * 2 / 90) * spin.dir;                        /* 손대지 않으면 90초에 한 바퀴 */
-      spin.ang += (base + spin.vel) * dt;
-      spin.vel *= Math.pow(0.25, dt);                                                 /* 휠·터치로 얻은 속도는 2초쯤에 걸쳐 사라진다 */
-      var A = small ? W * 0.40 : Math.min(W * 0.31, H * 0.40), B = A * (small ? 1.15 : 0.70);
-      var cx = W / 2, cy = H * (small ? 0.47 : 0.5);
-      B = Math.min(B, cy - 64 - A * 0.2);                                            /* 좁고 긴 창: 맨 위 타일이 헤더를 덮지 않게 */
-      var ek = ent.k, spread = 0.5 + 0.5 * ek, Af = A; A *= spread; B *= spread;     /* 첫 등장: 안쪽에서 돌며 궤도가 펼쳐진다 */
-      tiles.forEach(function(tl, idx){
-        var ang = tl.a + spin.ang - (1 - ek) * 1.1;
-        if (ek < 1) tl.el.style.opacity = Math.max(0, Math.min(1, ek * 2.4 - idx / N * 1.4)).toFixed(3); else if (tl.el.style.opacity) tl.el.style.opacity = '';
-        var d = Math.cos(ang - NEAR);                                                 /* 1 = 가장 가까움(왼쪽 아래), −1 = 가장 멂(오른쪽 위) */
-        var s = 0.85 + 0.15 * d, p = 0.92 + 0.08 * d;                                 /* 앞은 크고 바깥으로, 뒤는 작고 안쪽으로 */
-        var x0 = Math.cos(ang) * A, y0 = Math.sin(ang) * B + tl.j * B;
-        var x = cx + (x0 * cr - y0 * sr) * p, y = cy + (x0 * sr + y0 * cr) * p;
-        tl.hs += ((tl.hot ? 1.25 : 1) - tl.hs) * Math.min(1, dt * 9);
-        /* 크기는 transform 의 scale 로만 바꾼다 — 폭·높이를 매 프레임 바꾸면 타일 15개를 매번 다시 배치·다시 그려 폰·절전 모드에서 끊겼다.
-           기준 크기는 가장 클 때(다 펼쳐짐·맨 앞·마우스 올림 1.25배)로 잡아 늘 줄여서만 그린다 (늘리면 흐려진다) */
-        var bw = Af * tl.kw * (small ? 1.18 : 1) * 1.25, bh = bw / tl.ar;
-        if (tl.bw !== bw) { tl.bw = bw; tl.el.style.width = bw.toFixed(1) + 'px'; tl.el.style.height = bh.toFixed(1) + 'px'; }
-        tl.el.style.transform = 'translate3d(' + (x - bw / 2).toFixed(1) + 'px,' + (y - bh / 2).toFixed(1) + 'px,0) scale(' + (spread * s * tl.hs / 1.25).toFixed(4) + ')';
-        var zi = tl.hot ? '55' : String(1 + Math.round((d + 1) * 25)); if (tl.zi !== zi) { tl.zi = zi; tl.el.style.zIndex = zi; }   /* 1–51: 헤더(100)·진입 화면(200)보다 항상 아래 */
+      var dt = Math.min(0.05, (now - spin.last) / 1000); spin.last = now; tick++;
+      var base = (reduce || STATIC) ? 0 : (TAU / 150) * spin.dir;                       /* 손대지 않으면 12.5초에 한 칸 */
+      if (spin.to !== null) { var dd = spin.to - spin.ang; spin.ang += dd * Math.min(1, dt * 5); spin.vel = 0; if (Math.abs(dd) < 0.0008) { spin.ang = spin.to; spin.to = null; } }
+      else { spin.ang += (base + spin.vel) * dt; spin.vel *= Math.pow(0.25, dt); }    /* 휠·터치로 얻은 속도는 2초쯤에 걸쳐 사라진다 */
+      var ang = spin.ang - (1 - ent.k) * 0.55 * spin.dir, lt = ent.lit * 1.9, hw = G.W / 2 + 4, near = G.P * 0.08;
+      bays.forEach(function(b){
+        var a = ang - b.i * STEP; a -= PER * Math.round(a / PER);                       /* 이 칸이 맞은편 가운데에서 얼마나 돌아가 있는지 (−PER/2 … PER/2). + 는 왼쪽 */
+        /* 이 칸의 두 모서리가 화면 어디에 떨어지는지 — 눈앞에 있고 화면에 걸치는 칸만 켠다. 안 보이는 칸의 영상은 멈춘다 */
+        var z1 = G.D + G.Rc * Math.cos(a - STEP / 2), z2 = G.D + G.Rc * Math.cos(a + STEP / 2);
+        var vis = Math.abs(a) < 2.2 && z1 > near && z2 > near && G.R + G.D * Math.cos(a) > 0;
+        if (vis) { var x1 = -G.Rc * Math.sin(a - STEP / 2) * G.P / z1, x2 = -G.Rc * Math.sin(a + STEP / 2) * G.P / z2; vis = Math.min(x1, x2) < hw && Math.max(x1, x2) > -hw; }
+        if (vis !== b.on) {
+          b.on = vis; b.el.style.visibility = vis ? 'visible' : 'hidden';
+          if (b.v) { if (vis) { var pr0 = b.v.play(); if (pr0 && pr0.catch) pr0.catch(function(){}); } else b.v.pause(); }
+        }
+        if (!vis) return;
+        var tr = 'rotateY(' + a.toFixed(5) + 'rad' + G.tz; if (tr !== b.tr) { b.tr = tr; b.el.style.transform = tr; }
+        var op = ''; if (ent.lit < 1) { var o = Math.max(0, Math.min(1, (lt - 0.24 * Math.abs(a) / STEP) / 0.75)); op = (o * o * (3 - 2 * o)).toFixed(3); }
+        if (op !== b.op) { b.op = op; b.el.style.opacity = op; }
+        if (b.mc && tick % 3 === 0 && b.v.readyState >= 2) { try { b.mc.getContext('2d').drawImage(b.v, 0, 0, b.mc.width, b.mc.height); } catch (e) {} }
       });
+      if (ent.lit < 1) floor.style.opacity = Math.max(0, Math.min(1, (lt - 0.6) / 1.1)).toFixed(3); else if (floor.style.opacity) floor.style.opacity = '';
       /* 왼쪽 아래 태그라인: 6초마다 다음 문장으로, 글자가 흩어졌다가 자리 잡는다 */
       if (now - tagT > 6000) { tagI = (tagI + 1) % tags.length; tagT = now; }
       var txt = tags[tagI], pr = (reduce || STATIC) ? 1 : Math.min(1, (now - tagT) / 900), n = Math.floor(pr * txt.length), out = '';
@@ -126,13 +182,19 @@
     }
     if (STATIC) frameFn(spin.last + 16); else raf = requestAnimationFrame(frameFn);
   }
-  /* 휠: 아래로 굴리면 시계 방향으로 빨라지고, 위로 굴리면 반대로 돈다. 터치: 쓸어 넘긴 방향으로. 마지막으로 민 방향이 그 뒤의 느린 회전 방향이 된다 */
-  function push(v){ spin.vel = Math.max(-2.6, Math.min(2.6, spin.vel + v)); if (Math.abs(v) > 0.003) spin.dir = v > 0 ? 1 : -1; }
-  window.addEventListener('wheel', function(e){ if (!document.body.classList.contains('is-home')) return; e.preventDefault(); push((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0028); }, { passive: false });
+  window.addEventListener('resize', function(){ if (relayout && document.body.classList.contains('is-home')) relayout(); });
+  /* 휠: 아래로 굴리면 벽이 왼쪽으로 흐르고(다음 작품이 들어온다), 위로 굴리면 반대로. 터치: 쓸어 넘긴 방향으로. 마지막으로 민 방향이 그 뒤의 느린 흐름 방향이 된다 */
+  function push(v){ spin.to = null; spin.vel = Math.max(-1.6, Math.min(1.6, spin.vel + v)); if (Math.abs(v) > 0.003) spin.dir = v > 0 ? 1 : -1; }
+  window.addEventListener('wheel', function(e){ if (!document.body.classList.contains('is-home')) return; e.preventDefault(); push((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0016); }, { passive: false });
   var tY = null, tX = null;
   window.addEventListener('touchstart', function(e){ var t = e.touches[0]; tY = t.clientY; tX = t.clientX; }, { passive: true });
-  window.addEventListener('touchmove', function(e){ if (!document.body.classList.contains('is-home') || tY === null) return; var t = e.touches[0]; var dy = tY - t.clientY, dx = tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault(); push((dy + dx) * 0.014); }, { passive: false });
+  window.addEventListener('touchmove', function(e){ if (!document.body.classList.contains('is-home') || tY === null) return; var t = e.touches[0]; var dy = tY - t.clientY, dx = tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault(); push((dy + dx) * 0.008); }, { passive: false });
   window.addEventListener('touchend', function(){ tY = null; }, { passive: true });
+  /* 좌우 화살표: 한 칸씩 (오른쪽 = 다음 작품) */
+  window.addEventListener('keydown', function(e){
+    if (!document.body.classList.contains('is-home') || !spin.step || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    spin.to = (Math.round((spin.to !== null ? spin.to : spin.ang) / spin.step) + (e.key === 'ArrowRight' ? 1 : -1)) * spin.step; spin.vel = 0; e.preventDefault();
+  });
 
   /* ── works: 큰 프레임 세로 스택 ── */
   /* works: 재학생 | 졸업생 두 구역 (사용자 2026-09-30). 주소 #/works/<current|alumni>/<분야> — 예전 #/works/<분야> 는 재학생으로 */
@@ -208,10 +270,8 @@
   function enterPage(){
     var A = AN(); if (!A || reduce) return;
     var lines = all(app, '.page .ln > span'), rows = all(app, '.row-item'), wells = all(app, '#hero .well, .preview .well'), fades = all(app, '.page > .micro, .filters, .back, .work-head .label');
-    A.utils.set(lines, { y: '108%' });
-    A.animate(lines, { y: '0%', duration: 1100, ease: 'out(4)', delay: A.stagger(90, { start: 60 }) });
-    A.utils.set(fades, { opacity: 0, y: 8 });
-    A.animate(fades, { opacity: 1, y: 0, duration: 700, ease: 'out(3)', delay: A.stagger(60, { start: 200 }) });
+    if (lines.length) { A.utils.set(lines, { y: '108%' }); A.animate(lines, { y: '0%', duration: 1100, ease: 'out(4)', delay: A.stagger(90, { start: 60 }) }); }   /* 전시장(홈)에는 이런 줄이 없다 — 빈 대상으로 부르면 anime 가 경고를 낸다 */
+    if (fades.length) { A.utils.set(fades, { opacity: 0, y: 8 }); A.animate(fades, { opacity: 1, y: 0, duration: 700, ease: 'out(3)', delay: A.stagger(60, { start: 200 }) }); }
     rows.forEach(function(r, k){                                                        /* 끝나면 인라인 값을 모두 지워 CSS 의 .78·hover 가 다시 먹게 (cleanInlineStyles 는 시작 전 값으로 되돌려서 못 씀) */
       r.style.transition = 'none'; A.utils.set(r, { opacity: 0, y: 10, '--rule': 0 });
       A.animate(r, { opacity: 0.78, y: 0, '--rule': 1, duration: 800, ease: 'out(3)', delay: 260 + 35 * k, onComplete: function(){ r.removeAttribute('style'); } });
