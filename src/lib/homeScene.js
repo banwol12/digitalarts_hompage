@@ -432,6 +432,7 @@ uniform vec3 uFN, uSN;
 uniform vec2 uYaw;
 uniform float uK, uWordK, uReflK, uFar;
 uniform vec4 uArc;     /* 휜 벽 (01 ① 공간): x 반지름(칸, 0 = 평평) · y 휜 축의 z · z 벽 아래 끝의 y · w 바닥 영상이 벽에서 뻗어 나오는 거리(칸) */
+uniform float uArcL;   /* 휜 벽의 반너비 (펼친 길이, 칸) */
 uniform mat3 uMI;      /* 세계 → 조형물 좌표 */
 varying vec3 vW;
 varying vec2 vF;
@@ -461,7 +462,8 @@ void main(){
       vec2 fw = fwidth(g); float cell = (1.0 - smoothstep(0.42, 0.42 + max(fw.x, 0.03), f.x)) * (1.0 - smoothstep(0.42, 0.42 + max(fw.y, 0.03), f.y));
       cell = mix(cell, 0.7, smoothstep(0.35, 0.9, max(fw.x, fw.y)));
       float v = d > 0.0 ? silk(vec2(atan(c.x, -c.y) * uArc.x / uMed.z, uArc.z / uMed.z - d / uMed.z)) : 0.0;
-      col += vec3(pow(0.05 + 0.5 * v * v * v, 2.2)) * cell * uMed.w * smoothstep(0.0, 1.2, d) * exp(-d * d / (uArc.w * uArc.w));
+      float ea = uArcL / uArc.x, e = abs(atan(c.x, -c.y)) < ea ? d : length(vec2(abs(c.x), c.y) - uArc.x * vec2(sin(ea), -cos(ea)));   /* 벽까지의 거리 — 벽의 양 끝을 지난 앞쪽 바닥은 벽 끝에서 잰다 (멀수록 옅게) */
+      col += vec3(pow(0.05 + 0.5 * v * v * v, 2.2)) * cell * uMed.w * smoothstep(0.0, 1.2, d) * exp(-e * e / (uArc.w * uArc.w));
     }
   }
   if (tz > 0.0 && uReflK > 0.0) {
@@ -717,7 +719,7 @@ export function createHomeScene({ canvas, cells, small }){
   fGeo.setAttribute('position', new BufferAttribute(new Float32Array([-600, -800, 0, 600, -800, 0, 600, 66, 0, -600, 66, 0]), 3)); fGeo.setIndex([0, 1, 2, 0, 2, 3]);
   const wordTex = { value: null }; let wordAsp = 8, grab = null;
   const floorMat = new ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, defines: { NR: [4, 6, 10][tier], NB: SQ[2], NP: SQ[3] }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide,
-    uniforms: { ...common, tWord: wordTex, tScene: { value: null }, uVP: { value: new Matrix4() }, uFO: { value: new Vector3() }, uFT: { value: new Vector2(CT, ST) }, uFN: { value: new Vector3(0, CT, ST) }, uSN: { value: new Vector3(0, 0, 1) }, uArc: { value: new Vector4() },
+    uniforms: { ...common, tWord: wordTex, tScene: { value: null }, uVP: { value: new Matrix4() }, uFO: { value: new Vector3() }, uFT: { value: new Vector2(CT, ST) }, uFN: { value: new Vector3(0, CT, ST) }, uSN: { value: new Vector3(0, 0, 1) }, uArc: { value: new Vector4() }, uArcL: { value: 1 },
       uWord: { value: new Vector4(0, 0, 1, 1) }, uPool: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(1, 1, 0.8, 0) }, uYaw: { value: new Vector2(1, 0) },
       uK: { value: 0 }, uWordK: { value: 0 }, uReflK: { value: 1 }, uFar: { value: 30 } } });
   const floor = new Mesh(fGeo, floorMat); floor.frustumCulled = false;
@@ -851,7 +853,7 @@ export function createHomeScene({ canvas, cells, small }){
         fu.uPool.value.set(m(0, uc), m(9 * st.s, v1 - wd * 0.5), m(30 * st.s, wu * 0.62), m(17 * st.s, Math.max(wd * 1.7, 14 * st.s)));
         fu.uBlob.value.set(18 * st.s, 6 * st.s, 0.8, 0); fu.uYaw.value.set(Math.cos(st.yaw), -Math.sin(st.yaw));
         fu.uSN.value.set(0, 0, 1).transformDirection(model);
-        if (st.arc) fu.uArc.value.fromArray(st.arc); else fu.uArc.value.set(0, 0, 0, 1);
+        if (st.arc) { fu.uArc.value.fromArray(st.arc); fu.uArcL.value = st.arc[4]; } else fu.uArc.value.set(0, 0, 0, 1);
         fu.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       }
       if (gn > 0) {

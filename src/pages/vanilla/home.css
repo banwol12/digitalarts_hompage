@@ -229,7 +229,8 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 .yr-h{display:grid;gap:clamp(9px,1.4vh,14px);padding-bottom:clamp(14px,2.2vh,22px);border-bottom:1px solid var(--fg)}
 .yr-h span{font:600 12.5px/1 var(--font-core);color:var(--fg2)}
 .yr-h span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--line);transition:background .4s var(--ease)}   /* 조형물에 그 학년 덩이가 쌓이면 켜진다 (home.js) */
-.yr.on .yr-h span::before,.no-glass .yr-h span::before{background:var(--fg)}
+.yr.on .yr-h span::before,.no-glass .yr-h span::before{background:var(--yr)}
+.yr{--yr:#6e6e6e} .yr:nth-child(2){--yr:#a7a7a7} .yr:nth-child(3){--yr:var(--fg)}                       /* 조형물 세 단의 밝기 = 이 네모의 밝기 */
 .yr-h b{font:700 clamp(26px,2.9vw,46px)/1 var(--font-core);letter-spacing:-.03em}
 .yr-h em{font:500 12.5px/1.4 var(--font-core);font-style:normal;color:var(--fg3)}
 .yr li{padding:clamp(8px,1.4vh,13px) 0;border-bottom:1px solid var(--line);font:500 clamp(13px,1.04vw,15.5px)/1.4 var(--font-core);color:var(--fg2)}

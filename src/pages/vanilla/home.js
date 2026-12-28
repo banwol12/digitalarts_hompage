@@ -357,7 +357,7 @@
       boxes.forEach(function(b){ b.lv = lv[b.r]; });
     })();
     /* 글과 조형물을 잇는다: 학년 · 진로에 커서를 올리면(폰은 누르면) 조형물이 그 상태를 보여 주고, 저절로 넘어갈 때는 지금 것에 .on 이 붙는다 (home.css). pointerenter 가 아니라 pointermove: 화면이 넘어가며 멈춘 커서 밑을 스쳐 가는 항목에 반응하지 않게 */
-    var PICK = { cu: -1, c2: -1 }, LISTS = { cu: [], c2: [] }, CAST = { now: -1, was: -1, t: -1e3, f: 60 }, ON = [1, 1, 1];
+    var PICK = { cu: -1, c2: -1 }, LISTS = { cu: [], c2: [] }, CAST = { now: -1, was: -1, t: -1e3, f: 60 }, ON = [1, 1, 1], YEAR = [-0.58, -0.28, 0.14];
     ['cu', 'c2'].forEach(function(id){ var sec = document.getElementById(id); LISTS[id] = sec ? Array.prototype.slice.call(sec.querySelectorAll('.yr, .jobs li')) : [];
       LISTS[id].forEach(function(el, k){ el.addEventListener('pointermove', function(){ if (PICK[id] !== k) { PICK[id] = k; el.parentNode.classList.add('pick'); } }); el.addEventListener('pointerleave', function(){ PICK[id] = -1; el.parentNode.classList.remove('pick'); }); }); });
     function mark(id, a, b){ LISTS[id].forEach(function(el, k){ var v = k >= a && k <= b; if (el.classList.contains('on') !== v) el.classList.toggle('on', v); }); }
@@ -587,7 +587,7 @@
     function hs(x){ x = Math.sin(x * 12.9898) * 43758.5453; return x - Math.floor(x); }
     var SFX = new Float32Array(N * 4), SVF = new Float32Array(N * 4), SCM = new Float32Array(N * 2), SVM = new Float32Array(N * 2), SZ = new Float32Array(N), SVZ = new Float32Array(N);   /* 스프링으로 따라가는 칸 값 */
     function sstep(a, b, x){ x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-    var WR = [0, 60, 3, 0.35], MD = [0, 99, 1, 0], ARC = [0, 0, 0, 14], SLAB = [SCOLS * SPITCH / 2 - 0.12, SROWS * SPITCH / 2 - 0.12, -0.5, 0], PT = [0, 0, 0, 0], CR = new Float32Array(N * 4), SR = new Float32Array(N * 4), SVR = new Float32Array(N * 4);   /* 선 그림 → 땅 [–, 경계 자리(칸), 경계 폭, 기운 정도] · 영상 [흐른 시간, 로고가 켜진 높이, 칸 간격, 바닥 세기] · 휜 벽 [반지름, 축 z, 아래 끝, 바닥 영상이 뻗는 거리 — 폰은 글과 겹치지 않게 짧게] · 판의 뒤판 · 빛나는 픽셀 · 칸 기울기와 땅 — homeScene.js */
+    var WR = [0, 60, 3, 0.35], MD = [0, 99, 1, 0], ARC = [0, 0, 0, 1, SCOLS * SPITCH / 2], SLAB = [SCOLS * SPITCH / 2 - 0.12, SROWS * SPITCH / 2 - 0.12, -0.5, 0], PT = [0, 0, 0, 0], CR = new Float32Array(N * 4), SR = new Float32Array(N * 4), SVR = new Float32Array(N * 4);   /* 선 그림 → 땅 [–, 경계 자리(칸), 경계 폭, 기운 정도] · 영상 [흐른 시간, 로고가 켜진 높이, 칸 간격, 바닥 세기] · 휜 벽 [반지름, 축 z, 아래 끝, 바닥 영상이 뻗는 거리 — 폰은 글과 겹치지 않게 짧게, 벽의 반너비] · 판의 뒤판 · 빛나는 픽셀 · 칸 기울기와 땅 — homeScene.js */
     function unproj(x, y, yaw, pitch, F, D, S, OX, OY){                              /* 화면 좌표 → 조형물 평면(z = 0) 위의 로고 좌표 (투영의 역산) */
       var hcy = Math.cos(yaw), hsy = Math.sin(yaw), hcp = Math.cos(pitch), hsp = Math.sin(pitch), ha = (x - OX) / F, hb = (y - OY) / F;
       var h11 = hcy + ha * hsy * hcp, h12 = -ha * hsp, h21 = hsy * hsp + hb * hsy * hcp, h22 = hcp - hb * hsp, hdet = h11 * h22 - h12 * h21;
@@ -629,7 +629,7 @@
           q = PART[b.grp]; dx = q.x * apart; dy = q.y * apart; dz = q.z * apart;
           if (b.grp === 0) ld = Math.max(ld, pak); else if (b.grp === 1) md = pak; else ti = Math.max(ti, pak);
         }
-        if (grk > 0.001) { q = (1 - ON[b.lv]) * grk; dy -= q * b.lv * 2.3; tn -= q * 0.8; }                  /* 02: 아직 오지 않은 학년은 어둠 속에 떠 있다 */
+        if (grk > 0.001) { q = (1 - ON[b.lv]) * grk; dy -= q * b.lv * 2.3 + b.lv * 0.32 * grk; tn += (YEAR[b.lv] - q * (0.8 + YEAR[b.lv])) * grk; }   /* 02: 아직 오지 않은 학년은 어둠 속에 떠 있다. 쌓인 뒤에도 학년마다 밝기가 달라 세 단으로 읽힌다 (제목 옆 네모와 같은 밝기 — home.css .yr) */
         if (cak > 0.001) {                                                            /* 03: 경계(CAST.f)가 지나간 칸은 새 모습, 아직이면 앞의 모습 */
           q = b.gx + 1.6 * Math.sin(b.gy * 0.45) < CAST.f ? CAST.now : CAST.was; if (q === 3) q = b.grp === 0 ? 1 : b.grp === 1 ? 0 : 2;
           if (q === 0) md = Math.max(md, cak); else if (q === 1) ld = Math.max(ld, cak); else if (q === 2) ti = Math.max(ti, cak);
@@ -690,7 +690,7 @@
       STG.k = g.floor * stIn; STG.word = WORD.ok ? g.word : 0; STG.y = g.fy; STG.refl = active === I1 && MOBILE() ? 1.1 : 2.2; STG.wx = WORD.x; STG.wy = WORD.y; STG.ww = WORD.w * WORD.kw;
       glassCollect(t);
       MD[0] = reduce ? 2.4 : t % 1200; MD[1] = -10 + Math.max(0, lt - 0.6) * 10; MD[2] = shk > 0.5 ? SPITCH : 1; MD[3] = mdk * sstep(0.5, 1.8, lt); if ((pak > 0.02 || cak > 0.02) && mdk < 0.02) MD[1] = -99;
-      if (AR) { ARC[0] = AR.R; ARC[1] = AR.zc; ARC[2] = -SROWS * SPITCH / 2; ARC[3] = MOBILE() ? 6.5 : 14; }
+      if (AR) { ARC[0] = AR.R; ARC[1] = AR.zc; ARC[2] = -SROWS * SPITCH / 2; ARC[3] = MOBILE() ? 7 : 22; }
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ; PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT,
         cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: g.spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.2 * Math.max(pak, cak) });
