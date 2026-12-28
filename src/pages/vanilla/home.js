@@ -92,17 +92,21 @@
     logo:  function(b){ return { x: b.gx, y: b.gy, z: 0 }; },
     sheet: function(b){ return b.sl < 0 ? { x: b.gx, y: b.gy, z: 0, hide: true } : { x: (b.sl % SCOLS - (SCOLS - 1) / 2) * SPITCH, y: (Math.floor(b.sl / SCOLS) - (SROWS - 1) / 2) * SPITCH, z: 0 }; }
   };
+  /* 픽셀 판이 휘어 미디어 월이 된다: 판의 x 를 원호 위로 옮긴다 (k 0 평평 – 1 = 양 끝이 63°씩 관객 쪽으로). z 는 옛 좌표(음수 = 객석 쪽), 벽의 깊이 가운데가 0 근처에 오게 */
+  function arcAt(x, k){ var A = 1.1 * k, R = SCOLS * SPITCH / 2 / Math.max(A, 1e-3), a = x / R, z0 = R * (1 - Math.cos(A)) * 0.42; return { x: R * Math.sin(a), z: z0 - R * (1 - Math.cos(a)), a: a, R: R, zc: R - z0 }; }
   /* 챕터별 회전·동작 설정 (리뉴얼 12-25 · 로고 플레이 12-28). 위치와 크기는 frameFor() 가 그 챕터의 [data-logo] 상자를 재서 맞춘다.
      floor 무대 바닥(빛 웅덩이 · 비친 상) · word 바닥 글자 · turn 옆으로 돌아선 각(정면 ±20° 제한과 따로 더한다) · alpha 글 뒤로 물러난 세기 · ma 폰에서의 세기.
-     로고 플레이의 상태 (01 의 단계마다 하나 — 아래 C1_STEPS): sheet 픽셀 판 · gobo 빛 띠 · wire 선 그림 ↔ 입체 · react 커서에 반응하는 물결 */
+     spin 제자리에서 돌린 각 · fy 바닥까지의 거리(칸, 기본 20).
+     로고 플레이의 상태 (01 의 단계마다 하나 — 아래 C1_STEPS): sheet 픽셀 판 · swell 판 위의 너울 · bend 판이 휘어 관객을 감싸는 정도 · media 영상 · land 선 그림이 솟아 된 땅 · tiles 커서를 바라보는 조각 · parts 세 조각이 하나로.
+     02 부터: grow 학년마다 한 덩이씩 쌓인다 · cast 진로마다 분야의 모습으로 · seed 마지막 픽셀 하나 */
   var LOOK = {
     c0: { form: 'logo',  yaw: 0,    pitch: -0.08, sway: 0,    live: 1,   sMax: 1.0,  sMin: 0.2,  fit: 0.92, wall: -5.5, head: 1, floor: 1, word: 1 },   /* sway 0: 첫 챕터는 카메라가 전혀 돌지 않는다 (인트로 끝에 흔들림이 시작되는 게 회전처럼 보였다) */
-    c1: { form: 'sheet', yaw: -0.28, pitch: -0.03, sway: 0.03, live: 0,  sMax: 1.1,  sMin: 0.2,  fit: 0.98, wall: -1.8, sheet: 1 },   /* 전공소개 첫 화면: 조형물이 풀려 픽셀 판이 된다 — 재료 */
-    cu: { form: 'logo',  yaw: 0,    pitch: -0.06, sway: 0.04, live: 0.6, sMax: 1.0,  sMin: 0.2,  fit: 0.94, wall: -5.5, head: 1, floor: 1, turn: 0.62, ma: 0.28 },   /* 커리큘럼: 조형물이 왼쪽으로 물러나 옆으로 돌아선다 (시안 B) */
-    c2: { form: 'logo',  yaw: -0.3, pitch: -0.06, sway: 0.05, live: 0,   sMax: 2.0,  sMin: 0.2,  fit: 1,    wall: -4, ma: 0.3 },   /* 진로: 화면 오른쪽에 크게 다가선 조형물 — 화면 밖으로 잘려 나간다 */
+    c1: { form: 'sheet', yaw: -0.28, pitch: -0.03, sway: 0.03, live: 0,  sMax: 1.1,  sMin: 0.2,  fit: 0.98, wall: -1.8, sheet: 1, swell: 1 },   /* 전공소개 첫 화면: 조형물이 풀려 픽셀 판이 된다 — 재료 */
+    cu: { form: 'logo',  yaw: 0,    pitch: -0.06, sway: 0.04, live: 0.6, sMax: 1.0,  sMin: 0.2,  fit: 0.94, wall: -5.5, head: 1, floor: 1, turn: 0.62, ma: 0.28, grow: 1 },   /* 커리큘럼: 조형물이 왼쪽으로 물러나 옆으로 돌아선다 (시안 B). 기초 → 확장 → 창작 세 덩이가 아래에서 위로 쌓인다 */
+    c2: { form: 'logo',  yaw: -0.3, pitch: -0.06, sway: 0.05, live: 0,   sMax: 2.0,  sMin: 0.2,  fit: 1,    wall: -4, ma: 0.24, cast: 1 },   /* 진로: 화면 오른쪽에 크게 다가선 조형물 — 화면 밖으로 잘려 나간다. 진로마다 그 바탕이 되는 분야의 모습으로 갈아입는다 */
     c3: { form: 'logo',  yaw: 0.1,  pitch: -0.1,  sway: 0.15, live: 0.4, sMax: 1.0,  sMin: 0.18, fit: 0.92, wall: -5.5, head: 1, floor: 0.7, alpha: 0.26, ma: 0.2 },   /* Students: 무대 뒤편 — 조형물은 작품 뒤로 어둑하게 */
     fa: { form: 'logo',  yaw: 0.08, pitch: -0.08, sway: 0.12, live: 0.4, sMax: 1.7,  sMin: 0.18, fit: 1,    wall: -5.5, alpha: 0.8,  ma: 0.5 },   /* 교수진: 유리 명판 아홉 뒤에 선 조형물 */
-    c4: { form: 'logo',  yaw: 0,    pitch: -0.05, sway: 0.18, live: 0.6, sMax: 1.0,  sMin: 0.18, fit: 0.9,  wall: -5.5 }   /* 입학: 세로 골 유리판에 걸쳐 선다 */
+    c4: { form: 'logo',  yaw: 0,    pitch: -0.05, sway: 0.18, live: 0.6, sMax: 1.0,  sMin: 0.18, fit: 0.9,  wall: -5.5, seed: 1 }   /* 입학: 세로 골 유리판에 걸쳐 선다. 마지막 픽셀 하나(= 당신)가 날아와 박히고, 거기서부터 물결이 번진다 */
   };
   var CHAPTERS = chapters.map(function(el){ return LOOK[el.id] || LOOK.c3; });
   var VW = function(){ return document.documentElement.clientWidth || window.innerWidth; };
@@ -187,15 +191,20 @@
     resize();                                                                   /* 창 크기 변경은 아래 한 곳에서 (resize + 배치 다시) */
 
     /* 포메이션을 주어진 회전·크기로 투영했을 때의 화면상 경계 상자 (중심 0,0 기준 px) */
-    function projectBBox(form, sc, yaw, pitch){
-      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-      var F = Math.min(W, H) * 1.45, D = 72, fn = FORM[form];
+    function projectBBox(c, sc){
+      var yaw = c.yaw + (c.turn || 0), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), cz = Math.cos(c.spin || 0), sz = Math.sin(c.spin || 0);
+      var F = Math.min(W, H) * 1.45, D = 72, fn = FORM[c.form];
       var minx = 1e9, maxx = -1e9, miny = 1e9, maxy = -1e9;
       for (var k = 0; k < N; k++) {
-        var t = fn(boxes[k], k); if (t.hide) continue; var px = t.x * sc, py = t.y * sc, pz = t.z * sc;
-        var ax = px * cy + pz * sy, az = -px * sy + pz * cy, ay = py * cp - az * sp, az2 = py * sp + az * cp;
-        var s2 = F / (az2 + D), X = ax * s2, Y = ay * s2, r = HS * sc * s2 * 1.8;
-        if (X - r < minx) minx = X - r; if (X + r > maxx) maxx = X + r; if (Y - r < miny) miny = Y - r; if (Y + r > maxy) maxy = Y + r;
+        var t = fn(boxes[k], k); if (t.hide) continue; var bx = t.x, by = t.y, bz = t.z, ar = c.bend ? arcAt(bx, c.bend) : null, pq = c.parts ? PART[boxes[k].grp] : null;
+        if (pq) { bx += pq.x * 0.6; by += pq.y * 0.6; }                                    /* 벌어졌을 때도 화면 안에 */
+        if (ar) { bx = ar.x; bz = ar.z; }
+        for (var top = 0; top < (c.land ? 2 : 1); top++) {
+          var hz = bz - top * 4.2 * (boxes[k].h - 0.5), px = (bx * cz + by * sz) * sc, py = (by * cz - bx * sz) * sc, pz = hz * sc;
+          var ax = px * cy + pz * sy, az = -px * sy + pz * cy, ay = py * cp - az * sp, az2 = py * sp + az * cp;
+          var s2 = F / (az2 + D), X = ax * s2, Y = ay * s2, r = HS * sc * s2 * 1.8;
+          if (X - r < minx) minx = X - r; if (X + r > maxx) maxx = X + r; if (Y - r < miny) miny = Y - r; if (Y + r > maxy) maxy = Y + r;
+        }
       }
       return { x0: minx, x1: maxx, y0: miny, y1: maxy };
     }
@@ -231,15 +240,15 @@
       var c = CHAPTERS[i] || CHAPTERS[0], sec = chapters[i], hd = HDR();
       if (sec.classList.contains('steps')) fitText(sec, hd);
       var box = logoBox(sec) || { x0: 0, x1: W, y0: hd, y1: H };
-      var sMax = MOBILE() ? Math.min(1.4, c.sMax * 1.6) : c.sMax, fit = MOBILE() ? Math.min(1, c.fit + 0.06) : c.fit, yw = c.yaw + (c.turn || 0);
+      var sMax = MOBILE() ? Math.min(1.4, c.sMax * 1.6) : c.sMax, fit = MOBILE() ? Math.min(1, c.fit + 0.06) : c.fit;
       var bw = Math.max(40, box.x1 - box.x0), bh = Math.max(40, box.y1 - box.y0), sc = sMax;
-      for (var it = 0; it < 2; it++) { var bb = projectBBox(c.form, sc, yw, c.pitch); var k2 = Math.min(bw * fit / (bb.x1 - bb.x0), bh * fit / (bb.y1 - bb.y0)); sc = Math.max(c.sMin, Math.min(sMax, sc * k2)); }
-      var bbF = projectBBox(c.form, sc, yw, c.pitch);
+      for (var it = 0; it < 2; it++) { var bb = projectBBox(c, sc); var k2 = Math.min(bw * fit / (bb.x1 - bb.x0), bh * fit / (bb.y1 - bb.y0)); sc = Math.max(c.sMin, Math.min(sMax, sc * k2)); }
+      var bbF = projectBBox(c, sc);
       return { s: sc, cx: (box.x0 + box.x1) / 2 - (bbF.x0 + bbF.x1) / 2, cy: (box.y0 + box.y1) / 2 - (bbF.y0 + bbF.y1) / 2 };
     }
 
     var f0 = frameFor(0), c0 = CHAPTERS[0];
-    var g = { cx: f0.cx, cy: f0.cy, s: f0.s, yaw: c0.yaw, pitch: c0.pitch, sway: c0.sway, mode: 1, live: c0.live, alpha: 1, flat: 0, wall: c0.wall, head: c0.head || 0, floor: c0.floor || 0, word: c0.word || 0, turn: 0, gobo: 0, wire: 0, react: 0, sheet: 0 };
+    var g = { cx: f0.cx, cy: f0.cy, s: f0.s, yaw: c0.yaw, pitch: c0.pitch, sway: c0.sway, mode: 1, live: c0.live, alpha: 1, flat: 0, wall: c0.wall, head: c0.head || 0, floor: c0.floor || 0, word: c0.word || 0, turn: 0, spin: 0, fy: 20, sheet: 0, swell: 0, bend: 0, media: 0, land: 0, tiles: 0, parts: 0, grow: 0, cast: 0, seed: 0 };
     var gFrom = null, gTo = null, gT0 = 0, gDur = 0.9;
     var active = 0, start = performance.now();
 
@@ -317,7 +326,7 @@
         if (b.tl + 0.5 * PACE > flightEnd) flightEnd = b.tl + 0.5 * PACE;
       }
       gFrom = {}; for (var gk0 in g) gFrom[gk0] = g[gk0];
-      gTo = { cx: fr.cx, cy: fr.cy, s: fr.s, yaw: c.yaw, pitch: c.pitch, sway: c.sway, mode: chapters[i].getAttribute('data-mode') === 'ink' ? 1 : 0, live: c.live || 0, alpha: MOBILE() && c.ma !== undefined ? c.ma : c.alpha === undefined ? 1 : c.alpha, flat: c.flat || 0, wall: c.wall, head: c.head || 0, floor: c.floor || 0, word: c.word || 0, turn: c.turn || 0, gobo: c.gobo || 0, wire: c.wire || 0, react: c.react || 0, sheet: c.sheet || 0 };
+      gTo = { cx: fr.cx, cy: fr.cy, s: fr.s, yaw: c.yaw, pitch: c.pitch, sway: c.sway, mode: chapters[i].getAttribute('data-mode') === 'ink' ? 1 : 0, live: c.live || 0, alpha: MOBILE() && c.ma !== undefined ? c.ma : c.alpha === undefined ? 1 : c.alpha, flat: c.flat || 0, wall: c.wall, head: c.head || 0, floor: c.floor || 0, word: c.word || 0, turn: c.turn || 0, spin: c.spin || 0, fy: c.fy || 20, sheet: c.sheet || 0, swell: c.swell || 0, bend: c.bend || 0, media: c.media || 0, land: c.land || 0, tiles: c.tiles || 0, parts: c.parts || 0, grow: c.grow || 0, cast: c.cast || 0, seed: c.seed || 0 };
       var dyaw = gTo.yaw - gFrom.yaw; dyaw = Math.atan2(Math.sin(dyaw), Math.cos(dyaw)); gFrom.yaw = gTo.yaw - dyaw;
       gT0 = now; gDur = (initial || reduce || instant) ? 0.01 : 0.8 * PACE;                     /* 카메라(위치·크기·각도): 스크롤과 함께 바로 출발 */
       if (initial && !introReduce) { gFrom.yaw = c.yaw; gFrom.pitch = c.pitch; gFrom.sway = 0; gFrom.s = fr.s; gT0 = now + 0.6 * IK; gDur = 1.2 * IK; }   /* 카메라 회전 없음 (사용자 요청): 처음부터 정면, 흔들림만 서서히 */
@@ -333,31 +342,34 @@
       }
     }
     var introDone = false, INTRO_T = 1.55 * IK, sceneT = 0, introAt = 0, extT = 1e9;   /* extT: 첫 화면 로고가 납작한 2D 에서 입체로 솟기 시작하는 시각 (그 전엔 로딩 로고와 똑같은 2D) */
-    /* ── 01 ③ 반응 (로고 플레이 12-28): 조형물 표면이 수면처럼 반응한다 — 로고 격자(둘레 두 칸 여유)의 높이장을 파동 방정식으로 푼다 (1/60초 걸음).
-       커서가 올라간 자리는 볼록 솟아 따라오고, 움직이면 물결이 뒤따르고, 누르면 고리가 퍼진다. 커서가 조형물 밖이거나 터치 기기면 물방울이 가끔 떨어진다.
-       높이만큼 칸의 앞면이 나오고(뒤는 제자리 — 기둥처럼 늘어난다) 살짝 밝아진다 (renderSC). 동작 줄이기에서는 멈춘 한 장면 ── */
-    var WW = 36, WH = 38, WU = new Float32Array(WW * WH), WV = new Float32Array(WW * WH), wv = { on: false, acc: 0, next: 0, n: 0, tap: -1 };
-    function waveDrop(x, y, imp){
-      for (var yy = Math.max(1, Math.round(y) - 5); yy < Math.min(WH - 1, Math.round(y) + 6); yy++) for (var xx = Math.max(1, Math.round(x) - 5); xx < Math.min(WW - 1, Math.round(x) + 6); xx++) WV[yy * WW + xx] += imp * Math.exp(-((xx - x) * (xx - x) + (yy - y) * (yy - y)) / 4.5);
-    }
-    function waveStep(h, sx, sy, on){
-      var x, y, i, f, d2, w;
-      for (y = 1; y < WH - 1; y++) for (x = 1; x < WW - 1; x++) {
-        i = y * WW + x; f = 60 * (WU[i - 1] + WU[i + 1] + WU[i - WW] + WU[i + WW] - 4 * WU[i]) - 5 * WU[i] - 2.4 * WV[i];   /* 퍼지는 힘 · 제자리로 돌아가는 힘 · 잦아듦 (물결이 한두 번 일고 가라앉게) */
-        if (on) { d2 = (x - sx) * (x - sx) + (y - sy) * (y - sy); if (d2 < 52) { w = Math.exp(-d2 / 9.5); f += (3.4 * w - WU[i]) * 90 * w; } }   /* 커서 아래: 볼록한 모양으로 끌어 올린다 */
-        WV[i] += f * h;
-      }
-      for (i = 0; i < WU.length; i++) WU[i] += WV[i] * h;
-    }
-    function waveStill(){ for (var y = 0; y < WH; y++) for (var x = 0; x < WW; x++) { var d = Math.sqrt((x - 23) * (x - 23) + (y - 15) * (y - 15)); WU[y * WW + x] = 2.9 * Math.exp(-d * d / 9) + 0.7 * Math.cos(d * 0.85 - 1.2) * Math.exp(-d / 6) * Math.min(1, d / 3); } }
-    function waveRun(t, dt, pt){                                                     /* pt: 커서가 가리키는 로고 좌표 (조형물 위가 아니면 null) */
-      if (!wv.on) { wv.on = true; wv.acc = 0; wv.next = t + 0.5; wv.tap = t; if (reduce) waveStill(); }
-      if (reduce) return;
-      var sx = pt ? pt.x + 18.5 : 0, sy = pt ? pt.y + 18.5 : 0, n, k;
-      if (!pt && t >= wv.next) { var b = boxes[Math.floor(hs(++wv.n * 1.618 + 0.37) * N)]; waveDrop(b.c + 2, b.r + 2, 19); wv.next = t + 1.9 + hs(wv.n * 2.31) * 1.2; }   /* 물방울: 로고의 아무 칸에 1.9–3.1초마다 — 커서가 없을 때도 살아 있다는 것만 알리게 잔잔히 */
-      if (pt) wv.next = t + 1.6;
-      wv.acc += dt; n = Math.min(4, Math.floor(wv.acc * 60)); wv.acc -= n / 60; if (wv.acc > 0.05) wv.acc = 0;
-      for (k = 0; k < n; k++) waveStep(1 / 60, sx, sy, !!pt);
+    /* ── 01 의 로고 플레이 (12-28): 단계에 들어선 때(lookT)부터 흐르는 시간으로 움직인다. 검수: ?ph=초 로 멈춘 시각을 고른다 ── */
+    var lookT = -1e3, PH = (/[?&]ph=([\d.]+)/.exec(location.search) || [])[1];
+    /* ④ 작품: 로고를 같은 칸 수의 세 조각으로 나눈다 (경계는 물결 모양 — 맞물리는 자리가 보이게). grp 0 세계(솟은 땅) · 1 공간(영상) · 2 반응(커서를 바라보는 조각) */
+    (function(){
+      var u = boxes.map(function(b, i){ return [b.gx + 2.1 * Math.sin(b.gy * 0.38 + 0.6), i]; }).sort(function(a, b){ return a[0] - b[0]; });
+      u.forEach(function(e, j){ boxes[e[1]].grp = Math.min(2, Math.floor(j * 3 / N)); });
+    })();
+    var PART = [{ x: -4.8, y: 1.6, z: -3 }, { x: 0.2, y: -3.2, z: 2 }, { x: 4.6, y: 2.2, z: -1 }];
+    /* 커리큘럼: 로고를 아래에서 위로 세 덩이로 (칸 수가 비슷하게, 가로줄은 끊지 않는다). lv 0 기초 · 1 확장 · 2 창작 */
+    (function(){
+      var cnt = {}, lv = {}, acc = 0; boxes.forEach(function(b){ cnt[b.r] = (cnt[b.r] || 0) + 1; });
+      Object.keys(cnt).map(Number).sort(function(a, b){ return b - a; }).forEach(function(r){ lv[r] = Math.min(2, Math.floor((acc + cnt[r] / 2) * 3 / N)); acc += cnt[r]; });
+      boxes.forEach(function(b){ b.lv = lv[b.r]; });
+    })();
+    /* 글과 조형물을 잇는다: 학년 · 진로에 커서를 올리면(폰은 누르면) 조형물이 그 상태를 보여 주고, 저절로 넘어갈 때는 지금 것에 .on 이 붙는다 (home.css). pointerenter 가 아니라 pointermove: 화면이 넘어가며 멈춘 커서 밑을 스쳐 가는 항목에 반응하지 않게 */
+    var PICK = { cu: -1, c2: -1 }, LISTS = { cu: [], c2: [] }, CAST = { now: -1, was: -1, t: -1e3, f: 60 }, ON = [1, 1, 1];
+    ['cu', 'c2'].forEach(function(id){ var sec = document.getElementById(id); LISTS[id] = sec ? Array.prototype.slice.call(sec.querySelectorAll('.yr, .jobs li')) : [];
+      LISTS[id].forEach(function(el, k){ el.addEventListener('pointermove', function(){ if (PICK[id] !== k) { PICK[id] = k; el.parentNode.classList.add('pick'); } }); el.addEventListener('pointerleave', function(){ PICK[id] = -1; el.parentNode.classList.remove('pick'); }); }); });
+    function mark(id, a, b){ LISTS[id].forEach(function(el, k){ var v = k >= a && k <= b; if (el.classList.contains('on') !== v) el.classList.toggle('on', v); }); }
+    /* 픽셀 하나 (01 ③ 에서는 관객, 06 에서는 당신): 자리는 로고 윤곽의 왼쪽 끝 모서리 — 이 하나가 채워져야 윤곽이 완성된다 (넓은 면 가운데에 두면 눈처럼 보였다). PZ = ③ 에서 로고 앞에 떠 있는 거리(칸) */
+    var PZ = 8.5, PIX = (function(){ var b0 = 0; boxes.forEach(function(b, i){ var c = boxes[b0]; if (b.gx < c.gx || (b.gx === c.gx && b.gy < c.gy)) b0 = i; }); return b0; })();
+    /* ③ 반응: 조각들이 바라보는 곳. 커서를 부드럽게 따라가고, 커서가 없으면 저 혼자 천천히 둘러본다 */
+    var eye = { x: 0, y: 0 };
+    function eyeRun(t, dt, pt){
+      if (pt && (Math.abs(pt.x) > 23 || Math.abs(pt.y) > 22)) pt = null;                 /* 커서가 조형물에서 멀면(글을 읽는 중) 없는 것으로 친다 — 조각들이 한쪽으로 바짝 누워 로고가 사라져 보인다 */
+      var tx = pt ? pt.x : 11 * Math.sin(t * 0.62) + 2.5 * Math.sin(t * 1.31 + 1), ty = pt ? pt.y : 8.5 * Math.sin(t * 0.87 + 0.8), k = reduce ? 1 : 1 - Math.exp(-dt * (pt ? 8 : 2.6));
+      if (reduce && !pt) { tx = 5; ty = -5; }
+      eye.x += (tx - eye.x) * k; eye.y += (ty - eye.y) * k;
     }
     /* ── 무대 바닥 글자 (리뉴얼 12-25 · 시안 B): 전공명 락업(작은 SEOUL INSTITUTE OF THE ARTS + 큰 DIGITAL ARTS, 두 줄 — 한 줄로 합치지 않는다)을 캔버스에 그려 3D 바닥에 눕힌다.
        자리와 크기는 첫 화면의 .wordmark(3D 가 그릴 땐 보이지 않는 자리 표시)를 따른다: 가운데 x · 아래 끝 y(= 객석 쪽 끝) · 큰 글자 너비. 좁은 화면에서는 DIGITAL / ARTS 로 나눈다 ── */
@@ -433,11 +445,6 @@
       var yaw = g.yaw + Math.sin(t * 0.22) * g.sway;
       yaw = Math.max(-0.35, Math.min(0.35, yaw)) + g.turn;            /* 정면 기준 ±20° 를 넘지 않는다 · 커리큘럼(무대)에서만 옆으로 돌아선다 (turn) */
       var pitch = g.pitch + Math.sin(t * 0.17) * g.sway * 0.35;
-      if (g.react > 0.01 && (!reduce || ptr.qa)) {                                   /* 01 ③ 반응: 조형물이 커서 쪽으로 아주 조금 고개를 돌린다 (부드럽게 따라온다) */
-        var lon = introDone && ptr.m && !ptr.out, lU = S * F / D * 22, lk = reduce ? 1 : 1 - Math.exp(-Math.min(0.05, Math.max(0, t - (lastFrameT || t))) * 3.5);
-        lean.x += ((lon ? Math.max(-1, Math.min(1, (ptr.x - OX) / lU)) : 0) - lean.x) * lk; lean.y += ((lon ? Math.max(-1, Math.min(1, (ptr.y - OY) / lU)) : 0) - lean.y) * lk;
-        yaw += lean.x * 0.13 * g.react; pitch -= lean.y * 0.08 * g.react;
-      }
       var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
       /* 광원이 아주 천천히 돌고, 부드러운 빛 띠가 표면을 스친다 */
       var lx0 = -0.42 + Math.sin(t * 0.21) * 0.28, ly0 = -0.62 + Math.cos(t * 0.17) * 0.12, lz0 = -0.66; var lnorm = Math.sqrt(lx0*lx0 + ly0*ly0 + lz0*lz0); L = [lx0 / lnorm, ly0 / lnorm, lz0 / lnorm];
@@ -571,83 +578,122 @@
       if (!introDone && t > INTRO_T) introFinish();
       requestAnimationFrame(render);
     }
-    /* 커서·누른 곳 (00 무대: 커서 아래 픽셀이 밀려 나온다 · 01 ③ 반응: 물결) */
-    var ptr = { x: -1e4, y: -1e4, t: -1e9, m: false, out: true, qa: false }, taps = [];
+    /* 커서·누른 곳 (00 무대: 커서 아래 픽셀이 밀려 나온다 · 01 ③ 반응: 조각들이 커서를 바라본다) */
+    var ptr = { x: -1e4, y: -1e4, t: -1e9, m: false, out: true, qa: false };
     window.addEventListener('pointermove', function(e){ ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); ptr.m = e.pointerType === 'mouse'; ptr.out = false; }, { passive: true });
     document.documentElement.addEventListener('pointerleave', function(){ ptr.out = true; });   /* 마우스가 창 밖으로 나가면 밀려 나온 픽셀이 돌아간다 */
     window.addEventListener('blur', function(){ ptr.out = true; });
-    window.addEventListener('pointerdown', function(e){ ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); taps.push({ x: e.clientX, y: e.clientY, t: sceneT }); if (taps.length > 4) taps.shift(); }, { passive: true });
+    window.addEventListener('pointerdown', function(e){ ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); }, { passive: true });
     function hs(x){ x = Math.sin(x * 12.9898) * 43758.5453; return x - Math.floor(x); }
     var SFX = new Float32Array(N * 4), SVF = new Float32Array(N * 4), SCM = new Float32Array(N * 2), SVM = new Float32Array(N * 2), SZ = new Float32Array(N), SVZ = new Float32Array(N);   /* 스프링으로 따라가는 칸 값 */
     function sstep(a, b, x){ x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }
-    var GB = [0, 0, 9, 0.06, 0.32], WR = [0, 0, 2.2, 0.25], lean = { x: 0, y: 0 };   /* 빛 띠 [세기, 흘러간 거리, 한 벌 너비(칸), 가장자리 번짐, 기운 각] · 선 그림 [세기, 경계 자리(칸), 경계 폭, 기운 정도] — homeScene.js */
+    var WR = [0, 60, 3, 0.35], MD = [0, 99, 1, 0], ARC = [0, 0, 0, 14], SLAB = [SCOLS * SPITCH / 2 - 0.12, SROWS * SPITCH / 2 - 0.12, -0.5, 0], PT = [0, 0, 0, 0], CR = new Float32Array(N * 4), SR = new Float32Array(N * 4), SVR = new Float32Array(N * 4);   /* 선 그림 → 땅 [–, 경계 자리(칸), 경계 폭, 기운 정도] · 영상 [흐른 시간, 로고가 켜진 높이, 칸 간격, 바닥 세기] · 휜 벽 [반지름, 축 z, 아래 끝, 바닥 영상이 뻗는 거리 — 폰은 글과 겹치지 않게 짧게] · 판의 뒤판 · 빛나는 픽셀 · 칸 기울기와 땅 — homeScene.js */
     function unproj(x, y, yaw, pitch, F, D, S, OX, OY){                              /* 화면 좌표 → 조형물 평면(z = 0) 위의 로고 좌표 (투영의 역산) */
       var hcy = Math.cos(yaw), hsy = Math.sin(yaw), hcp = Math.cos(pitch), hsp = Math.sin(pitch), ha = (x - OX) / F, hb = (y - OY) / F;
       var h11 = hcy + ha * hsy * hcp, h12 = -ha * hsp, h21 = hsy * hsp + hb * hsy * hcp, h22 = hcp - hb * hsp, hdet = h11 * h22 - h12 * h21;
       return Math.abs(hdet) > 1e-4 ? { x: (ha * h22 - h12 * hb) * D / hdet / S, y: (h11 * hb - h21 * ha) * D / hdet / S } : null;
     }
-    /* 3D 한 장 그리기. 칸마다 값 넷 — 앞으로 나온 거리(dz, 음수 = 객석 쪽) · 작아짐(shr) · 밝기(tn) · 높이 늘이기(zs: 앞면은 두고 뒤로) — 을 정해 스프링에 태워 넘긴다.
-       로고 플레이 (12-28): 조형물 하나가 상태만 바꾼다 — 장식 글씨 · 폭발 · 코드 글자 없이, 화면마다 움직임 하나 (사용자 12-28: AI 티 나고 촌스럽다 → 세련되고 심플하게) */
+    /* 3D 한 장 그리기. 칸마다 값 — 옮긴 거리(dx·dy·dz, dz 음수 = 객석 쪽) · 영상(md) · 작아짐(shr) · 밝기(tn) · 높이 늘이기(zs: 앞면은 두고 뒤로) · 기울기(rx·ry) · 땅(ld) — 을 정해 스프링에 태워 넘긴다.
+       로고 플레이 (12-28): 같은 칸 526개가 분야마다 다른 것이 된다 — 휜 미디어 월(공간) · 솟아난 땅(세계) · 커서를 바라보는 조각(반응) · 맞물리는 세 조각(작품).
+       장식 글씨 · 폭발 · 계기판 없이 모양과 움직임만으로 읽히게 (사용자 12-28: 심플한 로고 플레이를 보고 무엇을 하려는지 알 수 있게) */
     function renderSC(t, yaw, pitch, F, D, S, OX, OY){
       var FRONT = 1.35, sdt = Math.min(0.05, Math.max(0, t - (lastFrameT || t)));       /* FRONT: 앞면이 놓이는 깊이 (칸 반두께의 평균쯤) */
-      var shk = g.sheet, wrk = g.wire, rk = g.react, gbk = g.gobo, over = introDone && (ptr.m ? !ptr.out : performance.now() - ptr.t < 2500), hov = null, i, k, d, q, u;
+      var shk = g.sheet, swk = g.swell, bnk = g.bend, mdk = g.media, ldk = g.land, tik = g.tiles, pak = g.parts, grk = g.grow, cak = g.cast, sdk = g.seed, over = introDone && (ptr.m ? !ptr.out : performance.now() - ptr.t < 2500), hov = null, i, k, d, q;
       if (active === 0 && over && (!reduce || ptr.qa)) hov = unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY);   /* 00 무대 (시안 B): 커서가 가리키는 로고 칸. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
-      if (rk > 0.01) {                                                                /* ③ 반응: 커서가 조형물 위에 있으면 그 자리, 누른 곳엔 고리 */
-        var pt = over && ptr.m ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null; if (pt && (Math.abs(pt.x) > 19 || Math.abs(pt.y) > 20)) pt = null;
-        if (!wv.on) waveRun(t, 0, null);
-        for (k = 0; k < taps.length; k++) if (taps[k].t > wv.tap) { wv.tap = taps[k].t; var tp = unproj(taps[k].x, taps[k].y, yaw, pitch, F, D, S, OX, OY); if (tp && !reduce) { waveDrop(tp.x + 18.5, tp.y + 18.5, -55); wv.next = t + 1.6; } }
-        waveRun(t, sdt, pt);
-      } else if (wv.on) { WU.fill(0); WV.fill(0); wv.on = false; }
-      var split = reduce ? -1 : Math.sin(t * 0.3) * 11 - 1;                             /* ② 형태: 선 그림과 입체의 경계가 천천히 오간다 */
+      if (active === 0 && !reduce && introDone && !(hov && Math.abs(hov.x) < 24 && Math.abs(hov.y) < 24)) hov = { x: 9 * Math.sin(t * 0.41), y: 9 * Math.sin(t * 0.57 + 1.2), k: 0.62 * sstep(1.2, 3.2, t - introAt) };   /* 커서가 없으면: 같은 밀림이 저 혼자 천천히 로고 위를 옮겨 다닌다 — 멈춰 있지 않은 로고 */
+      var lt = PH !== undefined ? +PH : reduce ? 1e3 : t - lookT;                      /* 이 장면에 들어선 뒤 흐른 시간 */
+      var still = reduce && PH === undefined;                                          /* 움직임 줄이기: 다 이루어진 모습으로 멈춘다 */
+      if (tik > 0.01 || pak > 0.01 || cak > 0.01) eyeRun(t, sdt, over && (!reduce || ptr.qa) ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null);
+      /* ② 세계: 처음엔 선 그림뿐 → 왼쪽부터 땅이 솟아오른다 → 그 뒤로는 오른쪽 일부가 천천히 선으로 돌아갔다 다시 솟는다 */
+      if (ldk > 0.02) WR[1] = still ? 5 : lt < 3.4 ? -24 + 48 * sstep(0.25, 3.4, lt) : 24 - 19 * (0.5 - 0.5 * Math.cos(Math.max(0, lt - 6) * 0.42)); else if (pak > 0.02 || cak > 0.02) WR[1] = 60;
+      /* ④ 작품: 벌어진 세 조각이 잠깐 떠 있다가 맞물린다. 12초마다 되풀이 */
+      var pt4 = lt % 12, apart = pak * (still ? 0 : (1 - sstep(1.7, 3.2, pt4)) + (lt > 9 ? sstep(10.7, 12, pt4) : 0));
+      /* 02 커리큘럼: 1학년 덩이가 먼저 켜지고, 2 · 3학년 덩이가 차례로 내려와 쌓인다. 11초마다 되풀이 */
+      if (grk > 0.01) {
+        for (k = 0; k < 3; k++) ON[k] = PICK.cu >= 0 ? (k <= PICK.cu ? 1 : 0) : still ? 1 : k === 0 ? sstep(0.2, 0.8, lt) : sstep(0.1 + k * 1.25, 0.8 + k * 1.25, lt % 11) * (1 - sstep(10.2, 11, lt % 11));
+        if (active === IX.cu) mark('cu', 0, ON[2] > 0.5 ? 2 : ON[1] > 0.5 ? 1 : ON[0] > 0.5 ? 0 : -1);
+      }
+      /* 03 진로: 기획·연출 → 공간(영상) · 그래픽 → 세계(솟은 땅) · 인터랙션 → 반응 · 미디어아트 → 셋이 모인 작품. 4.8초마다 왼쪽부터 갈아입는다 */
+      if (cak > 0.01) {
+        q = active !== IX.c2 ? CAST.now : PICK.c2 >= 0 ? PICK.c2 : still ? 3 : lt < 0.35 ? -1 : Math.floor((lt - 0.35) / 4.8) % 4;
+        if (q !== CAST.now) { CAST.was = CAST.now; CAST.now = q; CAST.t = t; if (LISTS.c2.length) LISTS.c2[0].parentNode.classList.toggle('run', !still); mark('c2', still ? -1 : q, still ? -1 : q); }
+        CAST.f = reduce ? 60 : -22 + 44 * sstep(0, 1.4, t - CAST.t);
+      } else if (CAST.now !== -1) { CAST.now = CAST.was = -1; mark('c2', -1, -1); }
+      /* 06 입학: 마지막 픽셀이 객석에서 날아와 빈자리에 박힌다 → 거기서부터 물결이 번진다 (4.6초마다) */
+      var sdp = still ? 1 : easeInOut(Math.max(0, Math.min(1, (lt - 0.5) / 2.1))), rip = still ? 1e3 : lt < 2.6 ? -1e3 : ((lt - 2.6) % 4.6) * 15;
+      var AR = bnk > 0.002 ? arcAt(0, bnk) : null;
       for (i = 0; i < N; i++) {
-        var b = boxes[i], p = Math.max(0, Math.min(1, (t - b.t0) / b.dur)), dz = 0, tn = 0, shr = 0, zs = 0;
+        var b = boxes[i], p = Math.max(0, Math.min(1, (t - b.t0) / b.dur)), dx = 0, dy = 0, dz = 0, tn = 0, shr = 0, zs = 0, md = 0, rx = 0, ry = 0, ld = ldk, ti = tik;
         if (b.from && b.to) { var e = easeOut4(p), arc = Math.sin(Math.PI * e); b.cur.x = b.from.x + (b.to.x - b.from.x) * e + b.ax * arc; b.cur.y = b.from.y + (b.to.y - b.from.y) * e + b.ay * arc; b.cur.z = b.from.z + (b.to.z - b.from.z) * e + b.az * arc; }
+        if (pak > 0.001) {                                                            /* ④ 조각마다 앞의 세 장면을 하나씩 품은 채 맞물린다: 솟은 땅 · 영상 · 커서를 바라보는 조각 */
+          q = PART[b.grp]; dx = q.x * apart; dy = q.y * apart; dz = q.z * apart;
+          if (b.grp === 0) ld = Math.max(ld, pak); else if (b.grp === 1) md = pak; else ti = Math.max(ti, pak);
+        }
+        if (grk > 0.001) { q = (1 - ON[b.lv]) * grk; dy -= q * b.lv * 2.3; tn -= q * 0.8; }                  /* 02: 아직 오지 않은 학년은 어둠 속에 떠 있다 */
+        if (cak > 0.001) {                                                            /* 03: 경계(CAST.f)가 지나간 칸은 새 모습, 아직이면 앞의 모습 */
+          q = b.gx + 1.6 * Math.sin(b.gy * 0.45) < CAST.f ? CAST.now : CAST.was; if (q === 3) q = b.grp === 0 ? 1 : b.grp === 1 ? 0 : 2;
+          if (q === 0) md = Math.max(md, cak); else if (q === 1) ld = Math.max(ld, cak); else if (q === 2) ti = Math.max(ti, cak);
+        }
         /* 앞면은 한 평면으로 맞춘다: 칸 두께(가운데가 두꺼운 돔)만큼 앞면이 조금씩 어긋나 있으면, 이웃 칸 사이 단차가 1px 도 안 되는 토막 선으로 보여 면이 자글자글하다
-           (실제 그래픽 카드로 확인, 12-28). 두께 차이는 뒤쪽에만 남아 가장자리는 얇고 가운데는 두껍다. ② 는 종이 위에 세우므로 두께까지 하나로(2 × FRONT) 맞춰 뒤가 종이에 닿게 한다 */
-        dz = (b.h - FRONT) * (1 + wrk) * (1 - shk); zs = (FRONT / b.h - 1) * wrk * (1 - shk);
-        if (shk > 0.001) {                                                            /* 재료 — 픽셀 판: 칸 두께를 하나로 맞춘 판(앞면 0.5 · 두께 1) 위로 너울 하나가 비스듬히 지나간다. 남는 칸은 꺼진다 */
+           (실제 그래픽 카드로 확인, 12-28). 두께 차이는 뒤쪽에만 남아 가장자리는 얇고 가운데는 두껍다. 땅은 z = 0(종이) 에서 솟는다 */
+        dz += (b.h - FRONT) * (1 - ld) * (1 - shk);
+        if (shk > 0.001) {                                                            /* 재료 — 픽셀 판: 칸 두께를 하나로 맞춘 판(앞면 0.5 · 두께 1). 너울 하나가 비스듬히 지나간다. 남는 칸은 꺼진다 */
           if (b.sl < 0) shr = shk;
-          else { q = 0.5 + 0.5 * Math.sin((b.sl % SCOLS) * 0.3 + Math.floor(b.sl / SCOLS) * 0.2 - t * 0.85); q = 1.8 * q * q * q; dz += (b.h - 0.5 - q) * shk; zs += ((1 + q) / (2 * b.h) - 1) * shk; tn += 0.03 * q * shk; }
+          else {
+            q = 0.5 + 0.5 * Math.sin((b.sl % SCOLS) * 0.3 + Math.floor(b.sl / SCOLS) * 0.2 - t * 0.85); q = 1.8 * q * q * q * swk; dz += (b.h - 0.5 - q) * shk; zs += ((1 + q) / (2 * b.h) - 1) * shk; tn += 0.03 * q * shk;
+            d = (b.sl % SCOLS - (SCOLS - 1) / 2) * SPITCH;
+            if (AR) { q = d / AR.R; dx += AR.R * Math.sin(q) - d; dz += (AR.R - AR.zc) - AR.R * (1 - Math.cos(q)); ry = -q; }   /* ① 공간: 판이 관객을 감싸듯 휜다 */
+            if (mdk > 0.001) md = mdk * sstep(0, 5, (lt - 0.2) * 30 - Math.abs(d));    /* 화면은 가운데부터 양옆으로 켜진다 */
+          }
         }
-        if (wrk > 0.001) {                                                            /* ② 형태: 막 입체가 된 자리(경계 바로 왼쪽)가 조금 더 솟았다 가라앉는다 — 솟는 순간이 보이게 */
-          d = split - b.gx + WR[3] * b.gy - 3.2; q = 1.1 * Math.exp(-d * d / 7) * wrk; dz -= q; zs += q / (2 * b.h); tn += 0.05 * q;
+        if (ti > 0.001) {                                                             /* ③ 반응: 얇은 조각이 되어 저마다 커서를 바라본다. 가까울수록 밝다 */
+          var vx = eye.x - b.gx, vy = b.gy - eye.y, vz; d = vx * vx + vy * vy; vz = PZ + 0.3 * Math.sqrt(d);
+          ry = Math.atan2(vx, vz) * ti; rx = -Math.atan2(vy, Math.sqrt(vx * vx + vz * vz)) * ti;
+          shr = 0.1 * ti; q = 0.2 / (0.9 * b.h) - 1; zs += (q - zs) * ti; dz += (b.h * 0.9 - 0.2 - (b.h - FRONT)) * ti;
+          tn += (-0.6 + 0.82 * Math.exp(-d / 120)) * ti * (0.35 + 0.65 * g.mode);
         }
-        if (rk > 0.001) {                                                             /* ③ 반응: 물결 높이만큼 */
-          u = WU[(b.r + 2) * WW + b.c + 2] * rk; u = u > 0.07 ? u - 0.07 : u < -0.07 ? u + 0.07 : 0;   /* 잔물결은 버린다 — 칸마다 미세하게 어긋나면 면 가득 가는 줄이 진다 */
-          if (u > 4.5) u = 4.5; if (u < -1.5 * b.h) u = -1.5 * b.h;
-          dz -= u; zs += u / (2 * b.h); tn += Math.max(-0.08, Math.min(0.16, u * 0.035));
+        if (sdk > 0.001) {                                                            /* 06: 물결은 마지막 픽셀에서 시작해 멀어질수록 잦아든다 */
+          if (i === PIX) { q = (1 - sdp) * sdk; dx -= 15 * q; dy += 8 * q; dz -= 44 * q + 0.5 * sdk; }
+          else { d = Math.sqrt((b.gx - boxes[PIX].gx) * (b.gx - boxes[PIX].gx) + (b.gy - boxes[PIX].gy) * (b.gy - boxes[PIX].gy)); q = (d - rip) / 2.8; q = q * q < 9 ? Math.exp(-q * q - d / 24) * sdk : 0; dz -= 1.9 * q; zs += 0.95 * q / b.h; tn += 0.34 * q; }
         }
         if (hov) {                                                                    /* 00 무대: 커서 아래 픽셀이 객석 쪽으로 밀려 나온다 — 앞면만 나오고 뒤는 제자리 (기둥처럼 늘어난다). 스프링이 받아 부드럽게 따라온다 */
           d = (b.gx - hov.x) * (b.gx - hov.x) + (b.gy - hov.y) * (b.gy - hov.y);
-          if (d < 72) { q = 1 - d / 72; q = 5 * q * q; dz -= q; zs += q / (2 * b.h); tn += 0.045 * q; }
+          if (d < 72) { q = 1 - d / 72; q = 5 * q * q * (hov.k === undefined ? 1 : hov.k); dz -= q; zs += q / (2 * b.h); tn += 0.045 * q; }
         }
-        CFX[i * 4] = 0; CFX[i * 4 + 1] = 0; CFX[i * 4 + 2] = dz; CFX[i * 4 + 3] = 0;
-        CM[i * 2] = shr; CM[i * 2 + 1] = tn; CZ[i] = zs;
+        if (i === PIX && tik > 0.001) {                                               /* 로고에서 빠져나온 픽셀 하나 = 관객. 스스로 빛나며 커서를 따라다니고, 나머지는 모두 이 픽셀을 바라본다 */
+          dx += (eye.x - b.gx - dx) * tik; dy += (eye.y - b.gy - dy) * tik; dz += (-PZ - dz) * tik; rx = ry = 0; shr = -0.3 * tik; zs = 0.5 / b.h - 1; tn = 0;
+        }
+        CFX[i * 4] = dx; CFX[i * 4 + 1] = dy; CFX[i * 4 + 2] = dz; CFX[i * 4 + 3] = md;
+        CM[i * 2] = shr; CM[i * 2 + 1] = tn; CZ[i] = zs; CR[i * 4] = rx; CR[i * 4 + 1] = ry; CR[i * 4 + 2] = ld; CR[i * 4 + 3] = i === PIX ? Math.max(tik, sdk) : 0;
       }
-      /* 빛 (옛 좌표 → three: y·z 뒤집기): 평소엔 왼쪽 위에서 천천히 돈다 · 00 은 카메라에 달린 조명(g.head) · 빛 띠는 왼쪽 위 앞의 프로젝터에서 ·
-         선 그림과 픽셀 판은 더 비스듬히 — 솟은 높이가 그림자로 읽힌다 */
+      /* 빛 (옛 좌표 → three: y·z 뒤집기): 평소엔 왼쪽 위에서 천천히 돈다 · 00 과 ③ 은 카메라에 달린 조명(g.head) · 픽셀 판은 비스듬히 — 솟은 높이가 그림자로 읽힌다 ·
+         ② 땅에는 해가 뜬다: 땅을 기준으로 낮게 떠서 왼쪽 뒤에서 오른쪽으로 천천히 옮겨 가며 긴 그림자를 쓸고 간다 */
       var hd = g.head;
       LV[0] = L[0]; LV[1] = -L[1]; LV[2] = -L[2];
       LV[0] += (-0.27 - LV[0]) * hd; LV[1] += (0.38 - LV[1]) * hd; LV[2] += (0.88 - LV[2]) * hd;   /* 카메라에 달린 조명: 렌즈 약간 위·왼쪽 */
-      LV[0] += (-0.58 - LV[0]) * gbk; LV[1] += (0.42 - LV[1]) * gbk; LV[2] += (0.7 - LV[2]) * gbk;
-      LV[0] += (-0.56 - LV[0]) * wrk; LV[1] += (0.6 - LV[1]) * wrk; LV[2] += (0.57 - LV[2]) * wrk;
       LV[0] += (-0.4 - LV[0]) * shk; LV[1] += (0.5 - LV[1]) * shk; LV[2] += (0.77 - LV[2]) * shk;
+      if (ldk > 0.001) {
+        var az = -1.3 + 0.4 * Math.sin((reduce && PH === undefined ? 0 : t) * 0.23), el = 0.52, sx = Math.cos(el) * Math.sin(az), sv = Math.cos(el) * Math.cos(az), sn = Math.sin(el), lc = Math.cos(pitch), ls = Math.sin(pitch);
+        LV[0] += (sx - LV[0]) * ldk; LV[1] += (sv * lc - sn * ls - LV[1]) * ldk; LV[2] += (sv * ls + sn * lc - LV[2]) * ldk;
+      }
       /* 칸 연출 값은 스프링으로 따라간다 (사용자 10-26: 단계가 바뀔 때 뚝뚝 끊김) — 목표가 갑자기 바뀌어도 속도를 이어 받아 부드럽게, 위치·크기는 살짝 넘쳤다 자리 잡는다(ζ 0.8) */
-      if (reduce || !sdt) { SFX.set(CFX); SCM.set(CM); SZ.set(CZ); } else for (var sst = Math.ceil(sdt * 60 - 1e-3), sk = 0, sdt0 = sdt; sk < sst; sk++) {   /* 1/60초 이하로 쪼개서: 느린 기기(한 장 30ms 넘게)에선 한 번에 계산하면 스프링이 불안정해져 값이 튀고 화면이 검게 변했다 */
+      if (reduce || !sdt) { SFX.set(CFX); SCM.set(CM); SZ.set(CZ); SR.set(CR); } else for (var sst = Math.ceil(sdt * 60 - 1e-3), sk = 0, sdt0 = sdt; sk < sst; sk++) {   /* 1/60초 이하로 쪼개서: 느린 기기(한 장 30ms 넘게)에선 한 번에 계산하면 스프링이 불안정해져 값이 튀고 화면이 검게 변했다 */
         sdt = sdt0 / sst;
-        var w1 = 19, w2 = 30, a1 = w1 * w1 * sdt, b1 = 2 * 0.8 * w1 * sdt, a2 = w2 * w2 * sdt, b2 = 2 * w2 * sdt;
-        for (var si = 0; si < N * 4; si++) { SVF[si] += a1 * (CFX[si] - SFX[si]) - b1 * SVF[si]; SFX[si] += SVF[si] * sdt; }
+        var w1 = 19, w2 = 30, a1 = w1 * w1 * sdt, b1 = 2 * 0.8 * w1 * sdt, a2 = w2 * w2 * sdt, b2 = 2 * w2 * sdt, a3 = 13 * 13 * sdt, b3 = 2 * 0.72 * 13 * sdt;
+        for (var si = 0; si < N * 4; si++) { SVF[si] += a1 * (CFX[si] - SFX[si]) - b1 * SVF[si]; SFX[si] += SVF[si] * sdt; SVR[si] += a3 * (CR[si] - SR[si]) - b3 * SVR[si]; SR[si] += SVR[si] * sdt; }
         for (var sz = 0; sz < N; sz++) { SVZ[sz] += a1 * (CZ[sz] - SZ[sz]) - b1 * SVZ[sz]; SZ[sz] = Math.max(-0.97, SZ[sz] + SVZ[sz] * sdt); }   /* 높이 늘이기도 같은 스프링 (-1 아래로 가면 칸이 뒤집힌다) */
-        for (var sj = 0; sj < N * 2; sj++) { var ws = sj & 1; SVM[sj] += (ws ? a2 : a1) * (CM[sj] - SCM[sj]) - (ws ? b2 : b1) * SVM[sj]; SCM[sj] += SVM[sj] * sdt; if (!ws) SCM[sj] = Math.min(1, Math.max(0, SCM[sj])); }   /* 밝기는 넘치지 않게 더 빠르게 · 크기는 0–1 안에서만 (넘치면 큐브가 뒤집힌다) */
+        for (var sj = 0; sj < N * 2; sj++) { var ws = sj & 1; SVM[sj] += (ws ? a2 : a1) * (CM[sj] - SCM[sj]) - (ws ? b2 : b1) * SVM[sj]; SCM[sj] += SVM[sj] * sdt; if (!ws) SCM[sj] = Math.min(1, Math.max(-0.4, SCM[sj])); }   /* 밝기는 넘치지 않게 더 빠르게 · 크기는 0–1 안에서만 (넘치면 큐브가 뒤집힌다) */
       }
       /* 무대 바닥은 입장이 끝나며 서서히 켜지고(조명이 들어오듯), 빛 알갱이는 검정 위에선 흰빛 · 흰 바탕에선 먹. 유리판 자리는 지금 화면에서 읽는다 */
       var stIn = !introDone ? 0 : reduce ? 1 : sstep(0, 1.3, t - introAt);
-      KEYV[0] = KEYV[1] = KEYV[2] = 0.03 + 0.97 * g.mode;
-      STG.k = g.floor * stIn; STG.word = WORD.ok ? g.word : 0; STG.wx = WORD.x; STG.wy = WORD.y; STG.ww = WORD.w * WORD.kw;
+      KEYV[0] = KEYV[1] = KEYV[2] = 0.004 + 0.996 * g.mode;
+      STG.k = g.floor * stIn; STG.word = WORD.ok ? g.word : 0; STG.y = g.fy; STG.refl = active === I1 && MOBILE() ? 1.1 : 2.2; STG.wx = WORD.x; STG.wy = WORD.y; STG.ww = WORD.w * WORD.kw;
       glassCollect(t);
-      GB[0] = gbk; GB[1] = reduce ? 3.3 : (t * 1.9) % (64 * GB[2]); WR[0] = wrk; WR[1] = split;
+      MD[0] = reduce ? 2.4 : t % 1200; MD[1] = -10 + Math.max(0, lt - 0.6) * 10; MD[2] = shk > 0.5 ? SPITCH : 1; MD[3] = mdk * sstep(0.5, 1.8, lt); if ((pak > 0.02 || cak > 0.02) && mdk < 0.02) MD[1] = -99;
+      if (AR) { ARC[0] = AR.R; ARC[1] = AR.zc; ARC[2] = -SROWS * SPITCH / 2; ARC[3] = MOBILE() ? 6.5 : 14; }
+      SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ; PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT,
-        cellFx: SFX, cellM: SCM, cellZ: SZ, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, gobo: gbk > 0.002 ? GB : null, wire: wrk > 0.002 ? WR : null });
+        cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: g.spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.2 * Math.max(pak, cak) });
       lastFrameT = t;
     }
     /* 첫 입장 둘레 (사용자 10-26: 디지털 픽셀 모션처럼): 누른 자리에서 칸이 차오르는 동안 헤더(브랜드 → 메뉴 → 버튼) · 오른쪽 번호 줄 · 가운데 제목이
@@ -719,7 +765,7 @@
     /* ── 모션 (anime.js 4.5): 제목은 줄마다 마스크 안에서 밀려 올라오고, 목록의 선은 왼쪽에서 그어지고, 나머지 글은 조용히 자리를 잡는다.
        아래로 갈 땐 아래에서, 되돌아갈 땐 위에서 들어온다. 떠나는 챕터는 0.24초 만에 사라진다.
        anime.js 를 못 불러오면(차단·오프라인) 예전 CSS 전환이 그대로 쓰인다 ── */
-    var AM = function(){ var A = STATIC ? null : window.anime; if (A) { document.documentElement.classList.add('am'); A.engine.speed = 1 / PACE; } return A; };   /* .am: CSS 전환을 끄고 anime.js 가 맡는다 */
+    function AM(){ var A = STATIC ? null : window.anime; if (A) { document.documentElement.classList.add('am'); A.engine.speed = 1 / PACE; } return A; }   /* .am: CSS 전환을 끄고 anime.js 가 맡는다. 선언식으로 둔다 — 위의 begin 이 그 자리에서 바로 돌면(다른 페이지에서 돌아올 때 등) 이 줄보다 먼저 불린다 */
     function all(root, sel){ return Array.prototype.slice.call(root.querySelectorAll(sel)); }
     function ordOf(el){ var r = el.closest('.reveal') || el; return parseFloat(r.style.getPropertyValue('--i')) || 0; }
     function motionExit(i){
@@ -816,7 +862,7 @@
     function activate(i){
       if (i === active && chapters[i].classList.contains('is-active')) return;
       var prev = active;
-      active = i;
+      active = i; lookT = sceneT;
       if (i === chapters.length - 1) seenEnd = true; else if (i > prev || i === 0) seenEnd = false;   /* 끝까지 봤는지 */
       chapters.forEach(function(s, k){ s.classList.toggle('is-active', k === i); if (PAGED) s.inert = k !== i; });
       syncLinks(); railOn();
@@ -841,15 +887,15 @@
     }
     window.addEventListener('scroll', function(){ if (!ticking) { ticking = true; requestAnimationFrame(pick); } }, { passive: true });
 
-    /* ── 스크롤 단계: 01 전공소개 — 한 화면 스크롤마다 글 패널 하나, 조형물은 그 단계의 상태로 (로고 플레이 12-28: 하나의 조형물, 네 가지 상태).
-       재료(픽셀 판) → ① 빛: 어두운 무대, 빛 띠가 조형물과 바닥을 훑는다 → ② 형태: 종이 위의 선 그림이 입체로 솟는다 → ③ 반응: 커서를 따라 물결친다 → ④ 작품: 무대에 놓인 조형물 (빛과 반응을 함께).
+    /* ── 스크롤 단계: 01 전공소개 — 한 화면 스크롤마다 글 패널 하나, 조형물은 그 분야의 모습으로 (로고 플레이 12-28: 같은 픽셀이 분야마다 다른 것이 된다).
+       재료(픽셀 판) → ① 공간: 판이 휘어 미디어 월이 되고 로고가 영상으로 뜬다 → ② 세계: 종이 위의 선 그림이 산맥으로 솟는다 → ③ 반응: 조각마다 커서를 바라본다 → ④ 작품: 세 조각이 맞물려 로고 하나가 된다.
        ink = 그 단계만 검은 무대 (챕터의 data-mode 를 단계마다 바꾼다 — 글 색 · 바탕 · 머리줄이 따라 바뀐다). 새 패널의 글은 한 줄씩 짧게 들어온다 (anime.js) ── */
     var C1 = CHAPTERS[I1], c1El = chapters[I1], c1step = -1;
     var C1_STEPS = [C1,
-      { form: 'logo', yaw: -0.2,  pitch: -0.05, sway: 0.03, live: 0,   sMax: 1.0, sMin: 0.2, fit: 0.98, wall: -5.5, floor: 1, gobo: 1, ink: 1 },
-      { form: 'logo', yaw: -0.33, pitch: -0.3,  sway: 0.04, live: 0,   sMax: 1.0, sMin: 0.2, fit: 0.9,  wall: 0, wire: 1 },
-      { form: 'logo', yaw: 0,     pitch: -0.04, sway: 0,    live: 0,   sMax: 1.0, sMin: 0.2, fit: 0.9,  wall: -3.2, react: 1 },
-      { form: 'logo', yaw: 0.14,  pitch: -0.06, sway: 0.05, live: 0,   sMax: 1.0, sMin: 0.2, fit: 0.98, wall: -5.5, floor: 1, gobo: 0.35, react: 0.6, ink: 1 }];
+      { form: 'sheet', yaw: -0.16, pitch: 0.2,   sway: 0.02, live: 0, sMax: 1.3, sMin: 0.2, fit: 1,    wall: -5.5, sheet: 1, bend: 1, media: 1, floor: 1, fy: 10.1, ink: 1 },   /* 공간: 판이 휘어 미디어 월이 되고 영상이 바닥까지 이어진다. pitch = 바닥이 기운 각 (벽이 바닥에 곧게 선다) */
+      { form: 'logo',  yaw: 0,     pitch: -0.86, sway: 0,    live: 0, sMax: 1.2, sMin: 0.2, fit: 1,    wall: 0, land: 1, spin: 0.3 },                                       /* 세계: 종이에 그린 로고가 땅으로 솟는다 — 비스듬히 내려다본다 */
+      { form: 'logo',  yaw: 0,     pitch: -0.02, sway: 0,    live: 0, sMax: 1.0, sMin: 0.2, fit: 0.94, wall: -5.5, tiles: 1, floor: 1, ink: 1 },                            /* 반응: 조각 하나하나가 커서를 바라본다 */
+      { form: 'logo',  yaw: -0.24, pitch: -0.06, sway: 0.05, live: 0, sMax: 1.1, sMin: 0.2, fit: 0.98, wall: -4, parts: 1 }];                                             /* 작품: 세 조각이 맞물려 하나가 된다 */
     function stepper(i, looks, onStep){
       var el = chapters[i], ps = el.querySelectorAll('.panel'), ds = el.querySelectorAll('.dots li'), n = ps.length, cur = -1;
       function set(k){
@@ -859,6 +905,7 @@
         Array.prototype.forEach.call(ds, function(d, j){ d.classList.toggle('on', j === k); });
         if (A && active === i) { var kids = Array.prototype.slice.call(ps[k].children); A.utils.remove(kids); A.utils.set(kids, { opacity: 0, y: 14 * dir }); A.animate(kids, { opacity: 1, y: 0, duration: 520, ease: 'out(3)', delay: A.stagger(45, { start: 60 }) }); }
         if (onStep) onStep(k);
+        lookT = sceneT;
         if (looks) { CHAPTERS[i] = looks[k]; if (active === i && introDone) setFormation(i, false); }
       }
       function pickS(){

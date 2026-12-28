@@ -173,7 +173,10 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 
 /* ── 01 · 전공소개 — 로고 플레이: 조형물 하나가 화면마다 상태를 바꾼다 (재료 → 빛 → 형태 → 반응 → 작품). 글은 왼쪽, 조형물은 오른쪽 ── */
 #c1 .dots{position:absolute;left:var(--pad);bottom:clamp(12px,2.4vh,24px)}
-#c1[data-step="1"] .lbox,#c1[data-step="4"] .lbox{bottom:21%}    /* 무대 단계(① 빛 · ④ 작품): 조형물 아래로 바닥과 비친 상이 보일 자리 */
+#c1[data-step="1"] .lbox{left:38%;right:-7%;top:4%;bottom:25%}   /* ① 공간: 미디어 월이 화면 오른쪽 끝을 넘어 관객을 감싼다. 아래는 영상이 이어지는 바닥 */
+#c1[data-step="2"] .lbox{left:44%;right:1%}                       /* ② 세계: 비스듬히 누운 땅이라 넓게 */
+#c1[data-step="3"] .lbox{bottom:19%}                              /* ③ 반응: 조형물 아래로 바닥과 비친 상이 보일 자리 */
+#c1[data-step="4"] .lbox{left:46%;right:3%}                       /* ④ 작품: 세 조각이 벌어질 자리까지 */
 .ov .lead{margin-top:clamp(14px,2.2vh,22px);max-width:40ch}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
 .idx{margin-top:clamp(22px,4vh,44px);border-top:1px solid var(--fg)}
@@ -207,7 +210,12 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 #c2 .lbox{position:absolute;left:58%;right:-9%;top:5%;bottom:-24%}
 #c2 .stack{position:relative;width:min(54%,740px);padding:clamp(8px,2vh,24px) 0}
 .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4.6vh,50px) clamp(20px,2.6vw,44px);margin-top:clamp(26px,5.6vh,64px)}
-.jobs li{padding-top:clamp(12px,1.9vh,18px);border-top:1px solid var(--fg)}
+.jobs li{position:relative;padding-top:clamp(12px,1.9vh,18px);border-top:1px solid var(--fg)}
+/* 조형물이 진로마다 분야의 모습으로 갈아입는 동안(.run): 지금 보이는 진로(.on)의 윗줄이 왼쪽부터 차오른다. 커서를 올린 진로는 바로 찬다 */
+.jobs li::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:0 0}
+.jobs.run li{border-top-color:var(--line)}
+.jobs.run li.on::before{transform:none;transition:transform 4.8s linear}
+.jobs.run.pick li.on::before{transition:transform .4s var(--ease)}
 .jobs .jk{display:block;font:600 12.5px/1 var(--font-core);color:var(--fg3)}
 .jobs b{display:block;margin-top:clamp(10px,1.6vh,15px);font:700 clamp(16px,1.42vw,22px)/1.32 var(--font-core);letter-spacing:-.02em}
 .jobs p{margin-top:clamp(8px,1.2vh,12px);font:500 clamp(13px,.98vw,15px)/1.65 var(--font-core);color:var(--fg2);max-width:30ch}
@@ -220,6 +228,8 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 .yrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,40px)}
 .yr-h{display:grid;gap:clamp(9px,1.4vh,14px);padding-bottom:clamp(14px,2.2vh,22px);border-bottom:1px solid var(--fg)}
 .yr-h span{font:600 12.5px/1 var(--font-core);color:var(--fg2)}
+.yr-h span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--line);transition:background .4s var(--ease)}   /* 조형물에 그 학년 덩이가 쌓이면 켜진다 (home.js) */
+.yr.on .yr-h span::before,.no-glass .yr-h span::before{background:var(--fg)}
 .yr-h b{font:700 clamp(26px,2.9vw,46px)/1 var(--font-core);letter-spacing:-.03em}
 .yr-h em{font:500 12.5px/1.4 var(--font-core);font-style:normal;color:var(--fg3)}
 .yr li{padding:clamp(8px,1.4vh,13px) 0;border-bottom:1px solid var(--line);font:500 clamp(13px,1.04vw,15.5px)/1.4 var(--font-core);color:var(--fg2)}
@@ -289,7 +299,8 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 
   .steps .stage>.shell{justify-content:flex-end;padding-bottom:clamp(14px,2.4svh,22px)}
   .steps .lbox{position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;flex:1;min-height:0;margin:6px 0 10px}
-  #c1[data-step="1"] .lbox,#c1[data-step="4"] .lbox{bottom:auto;margin-bottom:7svh}   /* 무대 단계: 조형물 아래 바닥이 보일 만큼 띄운다 */
+  #c1[data-step] .lbox{left:auto;right:auto;top:auto;bottom:auto}
+  #c1[data-step="1"] .lbox,#c1[data-step="3"] .lbox{margin-bottom:9svh}   /* 무대 단계: 조형물 아래 바닥이 보일 만큼 띄운다 */
   .steps .panels{position:relative;width:100%}
   .panel:not(.on){position:absolute;left:0;right:0;bottom:0}      /* 지금 단계 글만 높이를 차지 — 남는 높이는 조형물 자리로 */
   .body{font-size:13px;line-height:1.65}

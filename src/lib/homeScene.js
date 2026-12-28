@@ -18,15 +18,16 @@
             (비친 모습은 바닥에서 튕긴 시선이 조형물 평면에 닿는 자리를 방금 그린 화면에서 읽는다 — 거울처럼 뒤집힌 상, 멀수록 흐리게).
      유리 — DOM 의 유리판 자리(css px)를 받아, 방금 그린 화면을 유리 모양대로 꺾어 다시 그린다. 시선이 유리 앞면에서 꺾여 들어가(스넬 법칙, 굴절률 1.5)
             두께를 지나 뒷면에서 다시 꺾여 나와 조형물 평면에 닿는 자리를 읽는다. 맑은 유리판은 살짝 볼록한 두꺼운 판, 세로 골 유리는 골마다 둥근 기둥 렌즈.
-   · 로고 플레이 다시 만들기 (2026-12-28): 폭발·연기·불꽃을 걷어내고, 조형물 하나가 빛 · 형태 · 반응 · 작품 네 가지 상태로만 바뀐다 (연출은 home.js).
-     빛 띠 (uGobo) — 키 라이트가 굵기가 제각각인 띠무늬를 비춘다. 빛에서 본 자리로 셈해 띠가 조형물의 높낮이를 따라 어긋나고 큐브의 그림자가 띠 위에 진다. 바닥에도 같은 띠.
-     선 그림 (uWire) — 경계 한쪽의 칸은 종이 위의 납작한 선 그림(칸 격자는 옅게, 로고 윤곽은 굵게), 다른 쪽은 제 높이만큼 솟은 입체. 경계가 지나가며 그림이 형태가 된다.
+   · 로고 플레이 다시 만들기 (2026-12-28): 폭발·연기·불꽃을 걷어내고, 같은 픽셀 526칸이 화면마다 다른 것이 된다 (연출은 home.js 의 renderSC). 여기서 맡는 것:
+     영상 (MEDIA · screen) — 픽셀이 스스로 빛나는 화면이 된다. 흐르는 결 위로 로고가 아래에서 타오르고, 휜 벽(uArc)이면 같은 결이 바닥 픽셀까지 이어진다. 바닥의 비친 상도 원기둥에 맞춰 휜다.
+     땅 (buildLand · SHAPE) — 로고 모양의 높이 지도. 앞면 알갱이가 저마다 제 높이의 기둥이 되고, 이웃보다 높은 만큼만 옆면을 그린다. 경계(uWire) 오른쪽은 아직 종이 위의 선 그림.
+     기울기 (tiltOf) — 칸마다 제 가운데를 축으로 돌아선다 (커서를 바라보는 조각 · 휜 벽). 빛나는 픽셀 하나(uPt)가 빛이 되어 나머지를 비춘다.
      겉면만 (aFace) — 내려앉은 알갱이는 칸의 겉으로 드러나는 면만 그린다. 알갱이끼리 맞닿은 속면이 가는 띠로 새어 나와 면마다 자글자글한 줄이 지던 것을 없앤다. */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, BoxGeometry, InstancedBufferGeometry,
   InstancedBufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, DepthTexture, UnsignedIntType,
-  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix4, Euler,
-  BufferGeometry, BufferAttribute, CanvasTexture, DoubleSide
+  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix3, Matrix4, Euler, RedFormat,
+  BufferGeometry, BufferAttribute, CanvasTexture, DoubleSide, CustomBlending, OneFactor
 } from 'three';
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
 
@@ -107,18 +108,7 @@ float pcss(vec3 pW, float bias){
   return lit / float(NP);
 }
 float spot(vec3 pW){ vec3 a = pW - uL * dot(pW, uL); return exp(-dot(a, a) / (uPoolR * uPoolR)); }
-/* 빛 띠 (01 ① 미디어아트 · ④ 작품): 키 라이트가 굵기가 제각각인 띠무늬를 비춘다 — 프로젝터가 조형물과 바닥에 영상을 입히듯.
-   빛에서 본 자리로 셈하므로 띠는 조형물의 높낮이를 따라 어긋나고 큐브의 그림자가 띠 위에 진다 (실제 프로젝션 매핑처럼).
-   uGobo: x 세기 0–1 · y 흘러간 거리(칸) · z 띠 한 벌의 너비(칸) · w 가장자리 번짐(한 벌 너비에 대한 비) / uGoboD: 띠가 늘어선 방향 */
-uniform vec4 uGobo;
-uniform vec2 uGoboD;
 uniform float uScale;
-float gobo(vec3 pW){
-  vec3 ax = normalize(cross(vec3(0.0, 1.0, 0.0), uL)), ay = cross(uL, ax);
-  float x = ((dot(pW, ax) * uGoboD.x + dot(pW, ay) * uGoboD.y) / uScale + uGobo.y) / uGobo.z;
-  float c = floor(x), f = x - c, w = 0.3 + 0.42 * fract(sin(mod(c, 64.0) * 12.9898) * 43758.5453), e = uGobo.w;
-  return smoothstep(0.0, e, f) * (1.0 - smoothstep(w, w + e, f));
-}
 vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 vec3 outColor(vec3 c){ return pow(aces(c * 1.1), vec3(1.0 / 2.2)) + (ign(gl_FragCoord.xy + 17.0) - 0.5) / 255.0; }`;
 
@@ -180,13 +170,30 @@ vec3 pcPose(vec2 id, float front, vec3 gp, float T, float inside, inout vec3 siz
 }
 float cellT(vec2 p){ vec2 c = floor(p) + 0.5; return L_START + L_SPREAD * clamp(0.7 * length(c) / 23.0 + 0.3 * vn2(c * 0.21 + 3.1), 0.0, 1.0); }`;
 
+/* ── 로고 플레이 (12-28): 칸마다 상태를 섞는다 — 영상(C0.w) · 기울기(C2.xy) · 땅(C2.z). 칸 텍스처 세 줄: C0 dx·dy·dz·영상 / C1 작아짐·밝기·높이 늘이기·칸 반깊이 / C2 기울기 x·y축·땅·빛남 ── */
+/* 영상 (01 ① 공간): 벽(픽셀 판)과 바닥을 함께 흐르는 빛의 결. uMed: x 흐른 시간 · y 로고가 켜진 높이(칸 — 아래에서 위로 타오른다. -50 아래면 로고 없이 결만, 더 밝게) · z 칸 간격 · w 바닥 영상 세기 */
+const MEDIA = /* glsl */`
+uniform vec4 uMed;
+float silk(vec2 p){
+  float t = uMed.x; vec2 w = p + 1.7 * vec2(sin(p.y * 0.31 + t * 0.5), sin(p.x * 0.23 - t * 0.37 + 1.0));
+  return 0.5 + 0.5 * sin(w.x * 0.36 + w.y * 0.62 - t * 0.9 + 1.4 * sin(w.y * 0.21 + t * 0.23));
+}`;
+/* 모양: 그림과 그림자가 같은 식을 쓴다. tLand = 로고 모양의 땅 (알갱이마다 높이 — 로고 밖은 0) */
+const SHAPE = /* glsl */`
+uniform sampler2D tLand;
+uniform vec4 uWire;    /* 01 ② 선 그림 → 땅: y 경계 자리(칸 — 그 왼쪽이 솟은 땅) · z 경계 폭(칸) · w 경계가 기운 정도 */
+attribute vec2 aHome;  /* 로고에서 이 알갱이의 자리 (칸, y 위쪽) */
+float landAt(vec2 h){ vec2 uv = vec2((h.x + 17.0) / 32.0, (17.0 - h.y) / 34.0); return uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 ? textureLod(tLand, uv, 0.0).r : 0.0; }
+float lineAt(vec2 h){ return 1.0 - smoothstep(-uWire.z, uWire.z, uWire.y - h.x - uWire.w * h.y); }
+float riseAt(vec2 h){ return floor(landAt(h) * (1.0 - lineAt(h)) * float(GM) + 0.5) / float(GM); }   /* 높이도 알갱이 단위로 끊는다 — 복셀로 쌓은 땅 */
+mat3 tiltOf(vec2 a){ float cx = cos(a.x), sx = sin(a.x), cy = cos(a.y), sy = sin(a.y); return mat3(cy, 0.0, -sy, sy * sx, cx, cy * sx, sy * cx, -sx, cy * cx); }`;
+
 /* 큐브 하나 = 픽셀 하나. 위치는 시뮬레이션, 칸 단위 움직임(숨쉬기·튀어나옴·물결·빛)은 칸 텍스처에서 */
 const CUBE_VS = /* glsl */`
 uniform sampler2D tPos, tVel, tCell;
 uniform mat4 uModel;
 uniform float uScale, uTime, uIT, uCamZ, uTanH, uAsp, uPC, uFlat;
 uniform vec2 uExt;     /* 납작한 로고 → 입체: [시작 초, 칸마다 걸리는 초] (로딩 로고가 걷힌 뒤 가운데부터 솟는다) */
-uniform vec4 uWire;    /* 선 그림 ↔ 입체 (01 ② 3D): x 세기 0–1 · y 경계 자리(칸 — 그 왼쪽이 입체) · z 경계 폭(칸) · w 경계가 기운 정도 */
 attribute vec4 aRef;   /* xy 시뮬레이션 uv · z 칸 u · w 깊이 AO */
 attribute vec4 aSize;  /* xyz 큐브 크기 · w 무작위 */
 attribute vec3 aLoc;   /* 칸 가운데에서 이 알갱이까지 */
@@ -195,19 +202,28 @@ uniform float uPxU;    /* 조형물 자리에서 화면 1px 이 몇 칸인지 */
 attribute float aAppear, aEdge;   /* aEdge: 이 칸의 바깥 변 (왼 1 · 오른 2 · 위 4 · 아래 8) — 선 그림의 윤곽선 */
 varying vec3 vN, vW, vBox, vAx, vAy, vAz;
 varying float vAo, vGlow, vSeed, vRise, vFlash, vBev, vTail, vStr, vFl, vTone, vWire, vEdge;
-varying vec2 vCell;
+varying vec2 vCell, vMed;
 ${FIELD}
+${MEDIA}
+${SHAPE}
+/* 벽에 흐르는 영상 (p: 판 좌표, 칸): 어두운 결 위로 로고가 밝게 타오른다. 로고 픽셀 하나 = 판 반 칸 */
+float screen(vec2 p){
+  float s = silk(p), g = 0.25 / float(GM), on = smoothstep(0.0, 1.6, uMed.y - p.y + 0.9 * sin(p.x * 0.8 + uMed.x * 1.7)), m = 0.0;
+  vec2 h = vec2(p.x * 2.0 - 1.0, p.y * 2.0);
+  if (on > 0.0) m = on * 0.25 * (step(0.01, landAt(h + 2.0 * vec2(g, g))) + step(0.01, landAt(h + 2.0 * vec2(-g, g))) + step(0.01, landAt(h + 2.0 * vec2(g, -g))) + step(0.01, landAt(h - 2.0 * vec2(g, g))));
+  return mix(0.035 + (uMed.y < -50.0 ? 0.62 : 0.36) * s * s * s, 0.68 + 0.32 * silk(p * 1.15 + vec2(9.0, 4.0)), m);
+}
 mat3 rotAxis(vec3 a, float t){ float c = cos(t), s = sin(t), o = 1.0 - c;
   return mat3(c + a.x * a.x * o, a.y * a.x * o + a.z * s, a.z * a.x * o - a.y * s, a.x * a.y * o - a.z * s, c + a.y * a.y * o, a.z * a.y * o + a.x * s, a.x * a.z * o + a.y * s, a.y * a.z * o - a.x * s, c + a.z * a.z * o); }
 void main(){
   vec4 P = texture2D(tPos, aRef.xy), V = texture2D(tVel, aRef.xy);
-  vec4 C0 = texture2D(tCell, vec2(aRef.z, 0.25)), C1 = texture2D(tCell, vec2(aRef.z, 0.75));
+  vec4 C0 = texture2D(tCell, vec2(aRef.z, 0.1667)), C1 = texture2D(tCell, vec2(aRef.z, 0.5)), C2 = texture2D(tCell, vec2(aRef.z, 0.8333));
   float s = aSize.w, tilt = clamp(length(V.xyz) * 0.04, 0.0, 1.0);                    /* 나는 동안만 기울고, 멈추면 반듯하게 */
   float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), lit = step(aAppear, uTime);
   vec3 base = vec3(P.xy, P.z * e) + C0.xyz, size = aSize.xyz * vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * lit * (1.0 - C1.x);   /* C1.x: 칸이 작아짐 (코드 조각으로 바뀌며 사라짐 · 01 ① 하프톤 등) */
   base -= aLoc * C1.x;                                                                    /* 알갱이마다 제자리에서 줄면 사이로 # 모양 틈이 났다 → 칸 가운데로 모이며 줄어 칸 하나가 통째로 작아진다 */
   base.z -= (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z; size.z *= 1.0 + C1.z;                 /* C1.z: 칸 높이 늘이기 — 윗면은 그대로 두고 아래로 (02 ① 벽·기둥이 바닥에서 솟는다) · C1.w = 칸 반깊이 */
-  float bright = smoothstep(0.0, 0.4, u) * lit, flash = 0.0, bev = 0.3, glowV = C0.w;
+  float bright = smoothstep(0.0, 0.4, u) * lit, flash = 0.0, bev = 0.3, glowV = 0.0;
   vec3 tailB = base - V.xyz * 0.008;                                                      /* 꼬리 끝: 챕터 전환 땐 반 프레임 전 자리 (180° 셔터) (멈추면 꼬리 없음), 입장 땐 아래에서 */
   vec3 ax = normalize(vec3(fract(s * 7.13), fract(s * 3.37), fract(s * 5.71)) - 0.5 + 1e-3);
   mat3 R = rotAxis(ax, tilt * ((s - 0.5) * 5.0 + sin(uTime * (1.5 + s * 2.5) + s * 40.0) * 1.2));
@@ -237,26 +253,36 @@ void main(){
       base.z += zo; bev = mix(1.0, 0.3, smoothstep(0.0, 0.25, a)); bright *= smoothstep(0.0, 0.12, p);
     }
   }
-  /* 01 ② 선 그림 ↔ 입체: 경계 오른쪽 칸은 종이 위의 납작한 선 그림, 왼쪽 칸은 종이(z = 0)에서 제 높이만큼 솟은 입체 — 경계가 지나가며 그림이 형태가 된다 */
-  float wk = uWire.x * (1.0 - smoothstep(-uWire.z, uWire.z, uWire.y - (P.x - aLoc.x) - uWire.w * (P.y - aLoc.y)));
-  float fz = mix(1.0, 0.05, max(uFlat, wk)), up = C1.w * uWire.x * (1.0 - wk);
-  base.z = base.z * fz + up; tailB.z = tailB.z * fz + up;                                 /* 2D(납작): 알갱이 층의 깊이 자리도 납작하게 — 두께만 줄이면 앞면이 카메라 쪽으로 나와 원근만큼 커 보인다 */
+  float fm = C2.z, wk = fm > 0.002 ? fm * lineAt(aHome) : 0.0, fz = mix(1.0, 0.05, uFlat);
+  base.z *= fz; tailB.z *= fz;                                                            /* 2D(납작): 알갱이 층의 깊이 자리도 납작하게 — 두께만 줄이면 앞면이 카메라 쪽으로 나와 원근만큼 커 보인다 */
   float xe = clamp((uTime - uExt.x - length(P.xy) * 0.028) / uExt.y, 0.0, 1.0);
-  vFl = max(max(uFlat, wk), 1.0 - xe * xe * (3.0 - 2.0 * xe)); vTone = C1.y;             /* 납작함: 2D 이거나 · 선 그림이거나 · 아직 솟지 않은 입장 로고 */
+  vFl = max(uFlat, 1.0 - xe * xe * (3.0 - 2.0 * xe)); vTone = C1.y;                       /* 납작함: 2D 이거나 · 아직 솟지 않은 입장 로고 */
   size.z *= mix(1.0, 0.05, vFl);
+  vMed = vec2(C0.w, C0.w > 0.002 ? screen((P.xy - aLoc.xy) / uMed.z + aLoc.xy) : 0.0);
   vWire = wk; vEdge = aEdge; vCell = aLoc.xy + position.xy * aSize.xy;
   vec3 lp = R * (position * size);
   float hd = step(0.0, position.z);                                                       /* 앞면 꼭짓점은 지금 자리, 뒷면은 꼬리 끝 → 지나온 길을 덮는 기둥. 회전 전 좌표로 나눠 굴러도 꼭짓점이 앞뒤를 오가지 않는다 (꼬리가 갑자기 뒤집히던 버그) */
   vTail = hd; vStr = clamp(distance(base, tailB) / (3.0 * max(size.x, 1e-3)), 0.0, 0.95);   /* 꼬리 끝일수록 어둡게 = 잔상 */
-  vec4 w = uModel * vec4((mix(tailB, base, hd) + lp) * uScale, 1.0);
-  mat3 MR = mat3(uModel) * R;
+  vec3 pm = mix(tailB, base, hd) + lp; float off = 0.0, ao = aRef.w;
+  /* 01 ② 땅: 앞면 알갱이마다 제 높이의 기둥이 된다. 옆면은 이웃보다 높은 만큼만 그린다 (맞닿은 면은 아예 없다). 경계 오른쪽은 종이 위의 납작한 선 그림 — 경계가 지나가며 선이 땅으로 솟는다 */
+  if (fm > 0.002) {
+    float fr = step(16.0, aFace), top = max(riseAt(aHome), 0.04), nb = normal.z > 0.5 ? 0.0 : riseAt(aHome + normal.xy / float(GM));
+    if (fm > 0.98 && (fr < 0.5 || normal.z < -0.5 || (normal.z < 0.5 && nb > top - 0.01))) off = 1.0;
+    float lz = fr > 0.5 ? mix(nb, top, position.z + 0.5) : 0.0;
+    pm.z = mix(pm.z, C0.z + lz, fm); float hi = 0.25 * (riseAt(aHome + vec2(1.6, 0.0)) + riseAt(aHome - vec2(1.6, 0.0)) + riseAt(aHome + vec2(0.0, 1.6)) + riseAt(aHome - vec2(0.0, 1.6))); ao = mix(ao, (0.45 + 0.55 * smoothstep(0.0, 2.0, lz)) * clamp(1.0 - 0.3 * (hi - lz), 0.45, 1.25), fm); vTone += fm * (1.0 - wk) * mix(-0.2, 0.34, smoothstep(0.6, 6.2, top));   /* 높을수록 밝다 — 눈 덮인 봉우리 */
+  }
+  mat3 Q = tiltOf(C2.xy); vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, (P.z - aLoc.z) * e + C0.z - C1.w * (1.0 - C1.x) * C1.z);   /* 칸이 제 가운데를 축으로 기운다 */
+  pm = pv + Q * (pm - pv);
+  vec4 w = uModel * vec4(pm * uScale, 1.0);
+  mat3 MR = mat3(uModel) * Q * R;
   vW = w.xyz; vN = MR * normal; vBox = position; vAx = MR[0]; vAy = MR[1]; vAz = MR[2];
-  vAo = aRef.w; vGlow = glowV; vSeed = s; vRise = bright; vFlash = flash; vBev = bev;
+  vAo = ao; vGlow = max(glowV, C2.w); vSeed = s; vRise = bright; vFlash = flash; vBev = bev;
   gl_Position = projectionMatrix * viewMatrix * w;
+  if (off > 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   /* 제자리에 내려앉은 알갱이는 칸의 겉면만 그린다. 알갱이끼리 맞닿은 속면은 가려져야 하는데, 화면에서 한 픽셀도 안 되는 가는 띠라
      깊이 보간 오차만큼 이웃 앞면을 뚫고 새어 나와 면마다 자글자글한 세로줄이 생겼다 (옆에서 비추는 빛에서는 그 띠가 그늘이라 더 도드라진다).
      날아다니는 동안은 알갱이가 흩어져 있으니 여섯 면을 다 그린다 */
-  if (length(V.xyz) < 0.05 && u >= 1.0 && (uIT < 0.0 || uIT >= INTRO_END)) {
+  if (fm < 0.002 && length(V.xyz) < 0.05 && u >= 1.0 && (uIT < 0.0 || uIT >= INTRO_END)) {
     float keep = normal.z > 0.5 ? step(16.0, aFace) : normal.x < -0.5 ? mod(aFace, 2.0) : normal.x > 0.5 ? mod(floor(aFace * 0.5), 2.0)
                : normal.y > 0.5 ? mod(floor(aFace * 0.25), 2.0) : normal.y < -0.5 ? mod(floor(aFace * 0.125), 2.0) : 0.0;
     if (keep < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
@@ -272,9 +298,10 @@ const CUBE_FS = /* glsl */`
 uniform vec3 uAlb, uKey;
 uniform float uNOff, uBias, uRef, uAmb, uHead, uCamD, uShK, uFade, uPxR;
 uniform vec3 uHeadOff;
+uniform vec4 uPt;       /* 빛나는 픽셀 하나 (01 ③ 반응): 자리(세계) · 세기 — 조각들이 이 빛을 받는다 */
 varying vec3 vN, vW, vBox, vAx, vAy, vAz;
 varying float vAo, vGlow, vSeed, vRise, vFlash, vBev, vTail, vStr, vFl, vTone, vWire, vEdge;
-varying vec2 vCell;
+varying vec2 vCell, vMed;
 ${LIGHT}
 void main(){
   vec3 q = vBox * 2.0, f = smoothstep(vec3(0.8), vec3(1.0), abs(q)) * sign(q);         /* 베벨: 모서리 쪽으로 법선을 기울여 모서리에 빛이 걸린다 */
@@ -282,18 +309,22 @@ void main(){
   float bvk = vBev * (1.0 - smoothstep(0.28, 0.5, max(qw.x, qw.y)));
   vec3 n = normalize(normalize(vN) + (f.x * vAx + f.y * vAy + f.z * vAz) * 0.55 * bvk);
   vec3 V = normalize(cameraPosition - vW), Lw = normalize(mix(uL, normalize(V + uHeadOff), uHead));   /* uHead: 카메라에 달린 조명 (첫 챕터) */
+  if (uPt.w > 0.002) Lw = normalize(mix(Lw, normalize(uPt.xyz - vW), uPt.w));
   float att = mix(1.0, clamp(pow(uCamD / max(distance(cameraPosition, vW), 1.0), 2.0), 0.0, 1.8), uHead);   /* 헤드라이트: 가까울수록 밝다 */
-  float sh = mix(1.0, pcss(vW + normalize(vN) * uNOff, uBias), uShK), ndl = max(dot(n, Lw), 0.0);
+  float sh = mix(1.0, pcss(vW + normalize(vN) * uNOff, uBias), uShK * (1.0 - uPt.w)), ndl = max(dot(n, Lw), 0.0);
   ndl = mix(ndl, max(ndl, 0.8), vStr);                                                    /* 꼬리 옆면도 앞면만큼 밝게 (움직임 흐림 = 물체 색이 고르게 번진 것) — 끊긴 구슬처럼 보이지 않게 */
-  float gk = uGobo.x, gb = gk > 0.002 ? gobo(vW) : 1.0;                                    /* 빛 띠: 어두운 방에서 띠무늬 빛만 — 둘레 빛은 거의 끈다 */
-  float hemi = uAmb * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * vAo * mix(1.0, 0.28, gk);
-  float shade = (uLI * ndl * sh * spot(vW) * att * mix(1.0, gb * 1.7, gk) + hemi * mix(1.0, min(att, 1.0), uHead)) / uRef * vRise;   /* 빛을 정면으로 받는 앞면 = 1 → 로고 파일 색 그대로 */
+  float hemi = uAmb * (0.6 + 0.4 * (n.y * 0.5 + 0.5)) * vAo;
+  float shade = (uLI * ndl * sh * spot(vW) * att + hemi * mix(1.0, min(att, 1.0), uHead)) / uRef * vRise;   /* 빛을 정면으로 받는 앞면 = 1 → 로고 파일 색 그대로 */
   vec3 H = normalize(Lw + V);
-  float spec = pow(max(dot(n, H), 0.0), 60.0) * (0.08 + 0.25 * bvk) * ndl * sh * mix(1.0, gb, gk);
+  float spec = pow(max(dot(n, H), 0.0), 60.0) * (0.08 + 0.25 * bvk) * ndl * sh;
   vec3 col = (uAlb * uLCol * shade * (0.98 + 0.04 * fract(vSeed * 13.71)) + spec * uLCol) * (1.0 + vFlash * 0.4) * mix(1.0, smoothstep(0.0, 1.0, vTail), vStr);
   col = mix(col, uAlb, vFl * (1.0 - vWire)) * (1.0 + vTone);                              /* 2D: 모든 면을 로고 파일 색 하나로 (#A7A7A7) · vTone 칸 밝기 */
-  col = mix(col, uKey * (1.0 + 0.4 * mix(ndl, 1.0, vFl)), clamp(vGlow, 0.0, 0.85));      /* 빛 알갱이 */
+  col = mix(col, uKey * (1.0 + 0.4 * mix(ndl, 1.0, vFl)), clamp(vGlow, 0.0, 0.92));      /* 스스로 빛나는 픽셀 */
   vec3 c = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)) + (ign(gl_FragCoord.xy + 17.0) - 0.5) / 255.0;
+  if (vMed.x > 0.002) {                                                                   /* 영상을 띄운 픽셀: 앞면이 스스로 빛난다. 알갱이마다 가는 검은 틈 — 발광 소자를 모아 만든 벽 */
+    float gp = 1.0 - smoothstep(0.4, 0.5, max(abs(vBox.x), abs(vBox.y))) * 1.0, gf = 1.0 - smoothstep(0.1, 0.3, max(qw.x, qw.y) * 0.5);
+    c = mix(c, mix(c * 0.35, vec3(vMed.y) * mix(1.0, gp, 0.55 * gf), step(0.49, vBox.z)), min(vMed.x, 1.0));
+  }
   vec4 oc = vec4(c, 1.0);
   vec2 fw = max(fwidth(vCell), vec2(1e-5)) * uPxR;                                        /* 칸 좌표가 css 1px 에 얼마나 변하는지 (선 굵기를 화면 px 로 맞춘다) */
   if (vWire > 0.002) {
@@ -322,10 +353,16 @@ void main(){
 /* 벽: 페이퍼 챕터에서만 그림자를 남기는 투명한 벽 (잉크 챕터는 검정 그대로) — premultiplied */
 const WALL_FS = /* glsl */`
 uniform float uFlat, uBiasW, uFade;
+uniform vec4 uSlab;    /* 픽셀 판의 뒤판: xy 반너비·반높이(칸) · z 뒷면 자리 · w 세기 */
+uniform mat3 uMI;
 varying vec3 vW, vN;
 ${LIGHT}
 void main(){
   float a = (1.0 - pcss(vW, uBiasW)) * 0.3 * (1.0 - uFlat) * (1.0 - uMode) * uFade;   /* 2D 에선 그림자 없음 */
+  if (uSlab.w > 0.002) {                                                                  /* 큐브 사이 틈으로 흰 종이가 비치면 흰 격자 줄로 보인다 (사용자 9-28: 싫다) → 판 뒤는 어둡게 */
+    vec3 o = uMI * cameraPosition / uScale, d = uMI * (vW - cameraPosition); vec2 p = abs(o.xy + d.xy * (uSlab.z - o.z) / d.z);
+    if (p.x < uSlab.x && p.y < uSlab.y) a = max(a, 0.74 * uSlab.w * (1.0 - uMode));
+  }
   if (a < 0.002) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.0, a);
 }`;
@@ -334,23 +371,24 @@ const DEPTH_VS = /* glsl */`
 uniform sampler2D tPos, tVel, tCell;
 uniform mat4 uModel;
 uniform float uScale, uTime, uIT;
-uniform vec4 uWire;
 attribute vec4 aRef;
 attribute vec4 aSize;
 attribute vec3 aLoc;
-attribute float aAppear;
+attribute float aAppear, aFace;
+${SHAPE}
 void main(){
   if (uIT >= 0.0 && uIT < ${INTRO_END.toFixed(2)}) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      /* 입장 중엔 그림자 없음 (끝나면 서서히 드러난다) */
-  vec4 P = texture2D(tPos, aRef.xy), C0 = texture2D(tCell, vec2(aRef.z, 0.25)), C1 = texture2D(tCell, vec2(aRef.z, 0.75));
-  float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u);
+  vec4 P = texture2D(tPos, aRef.xy), C0 = texture2D(tCell, vec2(aRef.z, 0.1667)), C1 = texture2D(tCell, vec2(aRef.z, 0.5)), C2 = texture2D(tCell, vec2(aRef.z, 0.8333));
+  float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), fm = C2.z;
   vec3 grow = vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * step(aAppear, uTime);
-  float wk = uWire.x * (1.0 - smoothstep(-uWire.z, uWire.z, uWire.y - (P.x - aLoc.x) - uWire.w * (P.y - aLoc.y)));
-  if (wk > 0.97) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }                            /* 선 그림인 칸은 그림자를 드리우지 않는다 */
-  float fz = mix(1.0, 0.05, wk);
-  vec3 sz = aSize.xyz * grow * (1.0 - C1.x); sz.z *= (1.0 + C1.z) * fz;
-  vec3 pb = vec3(P.xy, P.z * e) + C0.xyz - aLoc * C1.x - vec3(0.0, 0.0, (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z);
-  pb.z = pb.z * fz + C1.w * uWire.x * (1.0 - wk);
-  gl_Position = projectionMatrix * viewMatrix * uModel * vec4((pb + position * sz) * uScale, 1.0);
+  vec3 sz = aSize.xyz * grow * (1.0 - C1.x); sz.z *= 1.0 + C1.z;
+  vec3 pm = vec3(P.xy, P.z * e) + C0.xyz - aLoc * C1.x - vec3(0.0, 0.0, (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z) + position * sz;
+  if (fm > 0.002) {
+    if (fm > 0.98 && (aFace < 16.0 || lineAt(aHome) > 0.97)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   /* 선 그림인 곳은 그림자를 드리우지 않는다 */
+    pm.z = mix(pm.z, C0.z + (aFace < 16.0 ? 0.0 : (position.z + 0.5) * riseAt(aHome)), fm);
+  }
+  vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, (P.z - aLoc.z) * e + C0.z - C1.w * (1.0 - C1.x) * C1.z);
+  gl_Position = projectionMatrix * viewMatrix * uModel * vec4((pv + tiltOf(C2.xy) * (pm - pv)) * uScale, 1.0);
 }`;
 
 /* 입장 화면 효과 (입장 동안만): 초점 + 빨려 들 때 소실점으로 모이는 방사 블러 + 잔상.
@@ -393,9 +431,12 @@ uniform vec4 uWord, uPool, uBlob;
 uniform vec3 uFN, uSN;
 uniform vec2 uYaw;
 uniform float uK, uWordK, uReflK, uFar;
+uniform vec4 uArc;     /* 휜 벽 (01 ① 공간): x 반지름(칸, 0 = 평평) · y 휜 축의 z · z 벽 아래 끝의 y · w 바닥 영상이 벽에서 뻗어 나오는 거리(칸) */
+uniform mat3 uMI;      /* 세계 → 조형물 좌표 */
 varying vec3 vW;
 varying vec2 vF;
 ${LIGHT}
+${MEDIA}
 void main(){
   vec3 V = normalize(vW - cameraPosition);
   vec2 pd = (vF - uPool.xy) / uPool.zw;
@@ -407,13 +448,22 @@ void main(){
   float wm = (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) ? wt * uWordK : 0.0;
   float lit = 0.05 + 0.95 * pool * shade;
   vec3 col = mix(vec3(0.014), vec3(0.86), wm) * lit;                                     /* 바닥은 거의 검정, 글자는 흰 페인트 */
-  if (uGobo.x > 0.002) {                                                                 /* 빛 띠가 조형물을 지나 바닥으로 흘러내린다 (조형물의 그림자도 함께) — 객석 쪽으로 올수록 옅어진다 */
-    vec2 gp = (vF - vec2(0.0, 2.0 * uScale)) / (vec2(27.0, 25.0) * uScale);
-    col += vec3(0.055) * gobo(vW) * pcss(vW, 0.05 * uScale) * uGobo.x * uGobo.x * exp(-dot(gp, gp));
-  }
   /* 비친 조형물: 바닥에서 튕긴 시선이 조형물 평면(uSN)에 닿는 자리를 화면에서 읽는다. 닿기까지 멀수록(= 조형물의 높은 곳일수록) 흐리고 옅다 */
   vec3 R = reflect(V, uFN);
   float dn = dot(R, uSN), tz = dn < -1e-3 ? -dot(vW, uSN) / dn : -1.0;
+  if (uArc.x > 0.5) {                                                                     /* 휜 벽: 평면 대신 원기둥에 닿는 자리 */
+    vec3 om = uMI * vW / uScale, dm = uMI * R; vec2 oc = om.xz - vec2(0.0, uArc.y), r = oc / uArc.x;
+    float a = dot(dm.xz, dm.xz), b = dot(oc, dm.xz), k = b * b - a * (dot(oc, oc) - uArc.x * uArc.x);
+    tz = k > 0.0 ? (-b + sqrt(k)) / a * uScale : -1.0;
+    /* 바닥까지 이어지는 영상: 벽의 결이 바닥 픽셀(한 칸)을 타고 객석 쪽으로 흘러내린다 */
+    if (uMed.w > 0.002) {
+      vec2 g = om.xz / uMed.z, f = abs(fract(g) - 0.5), c = (floor(g) + 0.5) * uMed.z - vec2(0.0, uArc.y); float rr = length(c), d = uArc.x - rr;
+      vec2 fw = fwidth(g); float cell = (1.0 - smoothstep(0.42, 0.42 + max(fw.x, 0.03), f.x)) * (1.0 - smoothstep(0.42, 0.42 + max(fw.y, 0.03), f.y));
+      cell = mix(cell, 0.7, smoothstep(0.35, 0.9, max(fw.x, fw.y)));
+      float v = d > 0.0 ? silk(vec2(atan(c.x, -c.y) * uArc.x / uMed.z, uArc.z / uMed.z - d / uMed.z)) : 0.0;
+      col += vec3(pow(0.05 + 0.5 * v * v * v, 2.2)) * cell * uMed.w * smoothstep(0.0, 1.2, d) * exp(-d * d / (uArc.w * uArc.w));
+    }
+  }
   if (tz > 0.0 && uReflK > 0.0) {
     float fr = 0.04 + 0.96 * pow(1.0 - max(dot(-V, uFN), 0.0), 5.0), rough = 0.006 + 0.022 * smoothstep(0.0, 60.0, tz), ph = ign(gl_FragCoord.xy) * 6.2832;
     vec3 acc = vec3(0.0);
@@ -533,6 +583,24 @@ void main(){
 
 function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+/* 로고 모양의 땅 (01 ② 형태): 로고가 곧 섬이다 — 물가(로고의 가장자리)에서 멀수록 높고, 결이 진 산등성이가 얹힌다. 알갱이 하나가 한 점 (32M × 34M, 첫 줄이 맨 위) */
+function buildLand(cells, M){
+  const GW = 32 * M, GH = 34 * M, d = new Float32Array(GW * GH), out = new Float32Array(GW * GH);
+  for (const c of cells) { const x0 = Math.round(c.gx + 16.5) * M, y0 = Math.round(c.gy + 16.5) * M; for (let y = 0; y < M; y++) d.fill(1e6, (y0 + y) * GW + x0, (y0 + y) * GW + x0 + M); }
+  const at = (x, y) => x < 0 || y < 0 || x >= GW || y >= GH ? 0 : d[y * GW + x], Q2 = Math.SQRT2;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (d[i]) d[i] = Math.min(d[i], at(x - 1, y) + 1, at(x, y - 1) + 1, at(x - 1, y - 1) + Q2, at(x + 1, y - 1) + Q2); }
+  for (let y = GH - 1; y >= 0; y--) for (let x = GW - 1; x >= 0; x--) { const i = y * GW + x; if (d[i]) d[i] = Math.min(d[i], at(x + 1, y) + 1, at(x, y + 1) + 1, at(x + 1, y + 1) + Q2, at(x - 1, y + 1) + Q2); }
+  const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), e = hash(i + 1, j + 1); return a + (b - a) * f + (c - a) * g + (a - b - c + e) * f * g; };
+  const ridge = (x, y) => { let a = 0.56, s = 0, w = 1; for (let o = 0; o < 5; o++) { let n = 1 - Math.abs(2 * vn(x, y) - 1); n *= n; s += a * n * w; w = Math.min(1, n * 1.7); const u = 1.6 * x + 1.2 * y + 3.1; y = -1.2 * x + 1.6 * y + 7.7; x = u; a *= 0.48; } return s; };
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x; if (!d[i]) continue;
+    const c = (d[i] - 0.5) / M, cx = x / M, cy = y / M, k = 1 - Math.exp(-c / 1.7), wx = vn(cx * 0.21 + 9, cy * 0.21) * 2.2, wy = vn(cx * 0.21, cy * 0.21 + 31) * 2.2;
+    out[i] = Math.max(1 / M, Math.round((0.25 + 0.9 * k + 8.6 * k * k * ridge(cx * 0.115 + wx * 0.12 + 4.2, cy * 0.115 + wy * 0.12 + 1.7)) * M) / M);
+  }
+  const t = new DataTexture(out, GW, GH, RedFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; return t;
+}
+
 export function createHomeScene({ canvas, cells, small }){
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
@@ -577,8 +645,8 @@ export function createHomeScene({ canvas, cells, small }){
   const err = gpu.init();
   if (err) { renderer.dispose(); throw new Error(err); }
 
-  /* 칸 텍스처: 0행 = 움직임(xyz)·빛 패킷, 1행 = 사라짐·반짝임 */
-  const cellData = new Float32Array(N * 2 * 4), tCell = new DataTexture(cellData, N, 2, RGBAFormat, FloatType);
+  /* 칸 텍스처: 0행 = 움직임(xyz)·영상, 1행 = 작아짐·밝기·높이 늘이기·반깊이, 2행 = 기울기(x·y축)·땅·스스로 빛남 */
+  const cellData = new Float32Array(N * 3 * 4), tCell = new DataTexture(cellData, N, 3, RGBAFormat, FloatType);
   tCell.minFilter = tCell.magFilter = NearestFilter; tCell.needsUpdate = true;
 
   const shadowRT = new WebGLRenderTarget(SM, SM, { depthTexture: new DepthTexture(SM, SM, UnsignedIntType) });
@@ -590,9 +658,10 @@ export function createHomeScene({ canvas, cells, small }){
     tShadow: { value: shadowRT.depthTexture }, uLVP: { value: new Matrix4() }, uLRange: { value: 160 }, uSoft: { value: 0.09 }, uShadowW: { value: 80 },
     uTexel: { value: 1 / SM }, uLI: { value: 2.6 }, uPoolR: { value: 30 }, uMode: { value: 1 }, uL: { value: L }, uLCol: { value: new Vector3(1.0, 0.96, 0.9) },
     uModel: { value: model }, uScale: { value: 1 }, uTime: { value: 0 }, uFlat: { value: 0 }, uFade: { value: 1 },
-    uGobo: { value: new Vector4(0, 0, 9, 0.05) }, uGoboD: { value: new Vector2(1, 0) }
+    uMed: { value: new Vector4(0, 99, 1, 0) }, tLand: { value: null }, uMI: { value: new Matrix3() }, uPt: { value: new Vector4() }
   };
-  const uWire = { value: new Vector4(0, 0, 2, 0) };
+  const uWire = { value: new Vector4(0, 60, 2, 0) };
+  common.tLand.value = buildLand(cells, M);
 
   const box = new BoxGeometry(1, 1, 1), geo = new InstancedBufferGeometry();
   geo.index = box.index; geo.setAttribute('position', box.getAttribute('position')); geo.setAttribute('normal', box.getAttribute('normal'));
@@ -602,10 +671,11 @@ export function createHomeScene({ canvas, cells, small }){
   const cellAt = new Set(cells.map((c) => Math.round(c.gx * 2) + ',' + Math.round(c.gy * 2)));
   const openOf = cells.map((c) => { const has = (dx, dy) => cellAt.has(Math.round((c.gx + dx) * 2) + ',' + Math.round((c.gy + dy) * 2)); return (has(-1, 0) ? 0 : 1) + (has(1, 0) ? 0 : 2) + (has(0, -1) ? 0 : 4) + (has(0, 1) ? 0 : 8); });
   geo.setAttribute('aEdge', new InstancedBufferAttribute(Float32Array.from(grains, (g) => openOf[g[0]]), 1));
+  geo.setAttribute('aHome', new InstancedBufferAttribute(Float32Array.from(grains.flatMap((g) => [cells[g[0]].gx + g[1], -cells[g[0]].gy + g[2]])), 2));
   geo.setAttribute('aFace', new InstancedBufferAttribute(Float32Array.from(grains, (g) => g[6]), 1));
   geo.instanceCount = n;
   const cubeMat = new ShaderMaterial({
-    vertexShader: CUBE_VS, fragmentShader: CUBE_FS, defines: { NB: SQ[0], NP: SQ[1] },
+    vertexShader: CUBE_VS, fragmentShader: CUBE_FS, defines: { NB: SQ[0], NP: SQ[1], GM: M },
     uniforms: { ...common, tPos: posTex, tVel: velTex, tCell: { value: tCell }, uNOff: { value: 0.1 }, uBias: { value: 0.03 }, uHead: { value: 0 }, uCamD: { value: 72 }, uShK: { value: 1 }, uHeadOff: { value: new Vector3(-0.3, 0.42, 0) }, uIT: { value: -1 }, uPC: { value: /[?&]intro=pc\b/.test(location.search) ? 1 : 0 }, uCamZ: { value: 72 }, uTanH: { value: 0.35 }, uAsp: { value: 1.6 },
       uAlb: { value: new Vector3(0.3864, 0.3864, 0.3864) }, uRef: { value: 2 }, uAmb: { value: 0.35 },   /* uAlb = #A7A7A7 (선형) — 전공 키컬러 rgb(167,167,167) */
       uKey: { value: new Vector3(1, 1, 1) }, uExt: { value: new Vector2(-1e9, 0.9) }, uWire, uPxR: { value: 1 }, uPxU: { value: 0.05 } }
@@ -613,9 +683,15 @@ export function createHomeScene({ canvas, cells, small }){
   const cubes = new Mesh(geo, cubeMat); cubes.frustumCulled = false;
   const wallMat = new ShaderMaterial({
     vertexShader: WALL_VS, fragmentShader: WALL_FS, defines: { NB: SQ[2], NP: SQ[3] }, transparent: true, premultipliedAlpha: true, depthWrite: false,
-    uniforms: { ...common, uWallZ: { value: -5.5 }, uBiasW: { value: 0.05 } }
+    uniforms: { ...common, uWallZ: { value: -5.5 }, uBiasW: { value: 0.05 }, uSlab: { value: new Vector4() }, uMI: common.uMI }
   });
   const wall = new Mesh(new PlaneGeometry(600, 400), wallMat); wall.frustumCulled = false; wall.renderOrder = -1;
+  /* 빛나는 픽셀의 은은한 둘레 빛 (01 ③ 반응) — 픽셀 뒤에 깔려 더해지는 빛 한 겹 */
+  const haloMat = new ShaderMaterial({ transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false,
+    uniforms: { uPt: common.uPt, uScale: common.uScale, uMode: common.uMode },
+    vertexShader: 'uniform vec4 uPt; uniform float uScale; varying vec2 vP; void main(){ vP = position.xy * 2.0; vec4 v = viewMatrix * vec4(uPt.xyz, 1.0); v.xy += position.xy * 22.0 * uScale; gl_Position = projectionMatrix * v; }',
+    fragmentShader: 'uniform vec4 uPt; uniform float uMode; varying vec2 vP; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); } void main(){ float r = length(vP), a = 0.3 * uPt.w * uMode * exp(-r * r * 9.0) * smoothstep(1.0, 0.6, r); gl_FragColor = vec4(vec3(a + (ign(gl_FragCoord.xy) - 0.5) / 255.0 * step(0.002, a)), 0.0); }' });
+  const halo = new Mesh(new PlaneGeometry(1, 1), haloMat); halo.frustumCulled = false; halo.renderOrder = 2; halo.visible = false;
   const NEUTRAL = new Vector3(1, 1, 1);
   let introS = null, post = null;
   const quadMat = { depthTest: false, depthWrite: false, blending: NoBlending };
@@ -629,9 +705,9 @@ export function createHomeScene({ canvas, cells, small }){
   let ghost = null;
   const ghostMat = new ShaderMaterial({ ...quadMat, vertexShader: QUAD_VS, fragmentShader: 'uniform sampler2D tC; uniform float uDamp; varying vec2 vUv; void main(){ gl_FragColor = max(texture2D(tC, vUv) * uDamp - 1.0 / 255.0, 0.0); }', uniforms: { tC: { value: null }, uDamp: { value: 0 } } });
   function freePost(){ if (post) { [post.scene, ...post.acc].forEach(r => r.dispose()); post = null; } }
-  const scene = new Scene(); scene.add(wall, cubes);
-  const depthMat = new ShaderMaterial({ vertexShader: DEPTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false,
-    uniforms: { tPos: posTex, tVel: velTex, tCell: { value: tCell }, uModel: common.uModel, uScale: common.uScale, uTime: common.uTime, uIT: { value: -1 }, uWire } });
+  const scene = new Scene(); scene.add(wall, cubes, halo);
+  const depthMat = new ShaderMaterial({ vertexShader: DEPTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false, defines: { GM: M },
+    uniforms: { tPos: posTex, tVel: velTex, tCell: { value: tCell }, uModel: common.uModel, uScale: common.uScale, uTime: common.uTime, uIT: { value: -1 }, uWire, tLand: common.tLand } });
   const shadowCubes = new Mesh(geo, depthMat); shadowCubes.frustumCulled = false;
   const shadowScene = new Scene(); shadowScene.add(shadowCubes);
 
@@ -641,7 +717,7 @@ export function createHomeScene({ canvas, cells, small }){
   fGeo.setAttribute('position', new BufferAttribute(new Float32Array([-600, -800, 0, 600, -800, 0, 600, 66, 0, -600, 66, 0]), 3)); fGeo.setIndex([0, 1, 2, 0, 2, 3]);
   const wordTex = { value: null }; let wordAsp = 8, grab = null;
   const floorMat = new ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, defines: { NR: [4, 6, 10][tier], NB: SQ[2], NP: SQ[3] }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide,
-    uniforms: { ...common, tWord: wordTex, tScene: { value: null }, uVP: { value: new Matrix4() }, uFO: { value: new Vector3() }, uFT: { value: new Vector2(CT, ST) }, uFN: { value: new Vector3(0, CT, ST) }, uSN: { value: new Vector3(0, 0, 1) },
+    uniforms: { ...common, tWord: wordTex, tScene: { value: null }, uVP: { value: new Matrix4() }, uFO: { value: new Vector3() }, uFT: { value: new Vector2(CT, ST) }, uFN: { value: new Vector3(0, CT, ST) }, uSN: { value: new Vector3(0, 0, 1) }, uArc: { value: new Vector4() },
       uWord: { value: new Vector4(0, 0, 1, 1) }, uPool: { value: new Vector4(0, 0, 1, 1) }, uBlob: { value: new Vector4(1, 1, 0.8, 0) }, uYaw: { value: new Vector2(1, 0) },
       uK: { value: 0 }, uWordK: { value: 0 }, uReflK: { value: 1 }, uFar: { value: 30 } } });
   const floor = new Mesh(fGeo, floorMat); floor.frustumCulled = false;
@@ -710,20 +786,21 @@ export function createHomeScene({ canvas, cells, small }){
       return { land: t + 2.65 / INTRO_RATE, end: t + INTRO_END / INTRO_RATE };
     },
     /* 매 프레임: st = g (cx·cy·s·yaw·pitch·mode·flat·wall) + 빛 방향, cellFx = 칸마다 [dx,dy,dz,glow] (옛 좌표), cellM = [사라짐, 반짝임], cellZ = 칸 높이 늘이기 (없으면 0)
-       gobo = 빛 띠 · wire = 선 그림 ↔ 입체 (아래 render 첫머리) · 리뉴얼: fade = 조형물 세기 (1 = 그대로) · key = 빛 알갱이 색 [r,g,b] (선형) · stage = { k 바닥 0~1, word 글자 0~1, wx·wy·ww 글자 자리(css px: 가운데 x · 앞쪽 끝 y · 앞쪽 끝 너비), squash, y 바닥까지 칸 수, refl } · glass = { n, rect, par, par2 } (GLASS_VS 주석) */
+       cellR = 칸마다 [기울기 x, 기울기 y, 땅, 스스로 빛남] · wire = 선 그림 → 땅 · media = 영상 · arc = 휜 벽 · slab = 픽셀 판의 뒤판 · pt = 빛나는 픽셀 · amb = 둘레 빛 (값의 뜻은 아래 render 첫머리와 home.js 의 WR · MD · ARC · SLAB · PT) · 리뉴얼: fade = 조형물 세기 (1 = 그대로) · key = 빛 알갱이 색 [r,g,b] (선형) · stage = { k 바닥 0~1, word 글자 0~1, wx·wy·ww 글자 자리(css px: 가운데 x · 앞쪽 끝 y · 앞쪽 끝 너비), squash, y 바닥까지 칸 수, refl } · glass = { n, rect, par, par2 } (GLASS_VS 주석) */
     render(st){
       const t = st.t, dt = Math.min(Math.max(st.dt, 0), 1 / 30);
       const F = st.F, D = st.D;
       camera.fov = 2 * Math.atan(H / 2 / F) * 180 / Math.PI; camera.aspect = W / H;
       camera.setViewOffset(W, H, -(st.cx - W / 2), -(st.cy - H / 2), W, H);
       camera.position.set(0, 0, D); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-      model.makeRotationFromEuler(euler.set(st.pitch, -st.yaw, 0, 'XYZ'));
+      model.makeRotationFromEuler(euler.set(st.pitch, -st.yaw, st.spin || 0, 'XYZ')); common.uMI.value.setFromMatrix4(model).transpose();
       common.uScale.value = st.s; common.uMode.value = st.mode; common.uFlat.value = st.flat; common.uTime.value = t;
       common.uFade.value = st.fade === undefined ? 1 : st.fade; if (st.key) cubeMat.uniforms.uKey.value.fromArray(st.key);
-      const gb = st.gobo, wr = st.wire;                                                       /* 빛 띠 [세기, 흘러간 거리, 한 벌 너비, 번짐, 기운 각] · 선 그림 [세기, 경계 자리, 경계 폭, 기운 정도] */
-      common.uGobo.value.set(gb ? gb[0] : 0, gb ? gb[1] : 0, gb ? gb[2] : 9, gb ? gb[3] : 0.05); if (gb) common.uGoboD.value.set(Math.cos(gb[4] || 0), Math.sin(gb[4] || 0));
-      uWire.value.set(wr ? wr[0] : 0, wr ? wr[1] : 0, wr ? wr[2] : 2, wr ? wr[3] : 0);
-      wallMat.uniforms.uWallZ.value = st.wall;
+      const wr = st.wire, md = st.media;                                                       /* 선 그림 → 땅 [–, 경계 자리, 경계 폭, 기운 정도] · 영상 [흐른 시간, 로고가 켜진 높이, 칸 간격, 바닥 세기] */
+      if (wr) uWire.value.fromArray(wr); if (md) common.uMed.value.fromArray(md);
+      wallMat.uniforms.uWallZ.value = st.wall; if (st.slab) wallMat.uniforms.uSlab.value.fromArray(st.slab); else wallMat.uniforms.uSlab.value.set(0, 0, 0, 0);
+      if (st.pt) { vp.set(st.pt[0], st.pt[1], st.pt[2]).applyMatrix4(model).multiplyScalar(st.s); common.uPt.value.set(vp.x, vp.y, vp.z, st.pt[3]); } else common.uPt.value.w = 0; halo.visible = !!st.pt;   /* 빛나는 픽셀 하나 (01 ③) */
+      cubeMat.uniforms.uAmb.value = st.amb || 0.35;
       common.uPoolR.value = 45 * st.s + 2000 * (1 - st.mode) * (1 - st.mode);
       Lt.set(st.light[0], st.light[1], st.light[2]).normalize();
       common.uLI.value = 2.6; common.uLCol.value.copy(NEUTRAL);
@@ -741,9 +818,10 @@ export function createHomeScene({ canvas, cells, small }){
 
 
       for (let k = 0; k < N; k++) {
-        const fx = st.cellFx, cm = st.cellM, o = k * 4, o2 = (N + k) * 4;
+        const fx = st.cellFx, cm = st.cellM, cr = st.cellR, o = k * 4, o2 = (N + k) * 4, o3 = (2 * N + k) * 4;
         cellData[o] = fx[o]; cellData[o + 1] = -fx[o + 1]; cellData[o + 2] = -fx[o + 2]; cellData[o + 3] = fx[o + 3];
         cellData[o2] = cm[k * 2]; cellData[o2 + 1] = cm[k * 2 + 1]; cellData[o2 + 2] = st.cellZ ? st.cellZ[k] : 0; cellData[o2 + 3] = cells[k].h;
+        cellData[o3] = cr[o]; cellData[o3 + 1] = cr[o + 1]; cellData[o3 + 2] = cr[o + 2]; cellData[o3 + 3] = cr[o + 3];
       }
       tCell.needsUpdate = true;
 
@@ -773,6 +851,7 @@ export function createHomeScene({ canvas, cells, small }){
         fu.uPool.value.set(m(0, uc), m(9 * st.s, v1 - wd * 0.5), m(30 * st.s, wu * 0.62), m(17 * st.s, Math.max(wd * 1.7, 14 * st.s)));
         fu.uBlob.value.set(18 * st.s, 6 * st.s, 0.8, 0); fu.uYaw.value.set(Math.cos(st.yaw), -Math.sin(st.yaw));
         fu.uSN.value.set(0, 0, 1).transformDirection(model);
+        if (st.arc) fu.uArc.value.fromArray(st.arc); else fu.uArc.value.set(0, 0, 0, 1);
         fu.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       }
       if (gn > 0) {
@@ -823,9 +902,9 @@ export function createHomeScene({ canvas, cells, small }){
       post.i = 1 - post.i;
     },
     dispose(){
-      gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); box.dispose(); geo.dispose();
+      gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); common.tLand.value.dispose(); box.dispose(); geo.dispose();
       cubeMat.dispose(); wallMat.dispose(); depthMat.dispose(); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); if (grab) grab.dispose(); if (wordTex.value) wordTex.value.dispose();
-      fGeo.dispose(); floorMat.dispose(); gGeo.dispose(); glassMat.dispose(); if (gmip) gmip.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
+      fGeo.dispose(); floorMat.dispose(); halo.geometry.dispose(); haloMat.dispose(); gGeo.dispose(); glassMat.dispose(); if (gmip) gmip.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
     }
   };
 }
