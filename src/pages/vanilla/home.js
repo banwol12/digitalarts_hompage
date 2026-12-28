@@ -364,7 +364,7 @@
     /* 픽셀 하나 (01 ③ 에서는 관객, 06 에서는 당신): 자리는 로고 윤곽의 왼쪽 끝 모서리 — 이 하나가 채워져야 윤곽이 완성된다 (넓은 면 가운데에 두면 눈처럼 보였다). PZ = ③ 에서 로고 앞에 떠 있는 거리(칸) */
     var PZ = 8.5, PIX = (function(){ var b0 = 0; boxes.forEach(function(b, i){ var c = boxes[b0]; if (b.gx < c.gx || (b.gx === c.gx && b.gy < c.gy)) b0 = i; }); return b0; })();
     /* ③ 반응: 조각들이 바라보는 곳. 커서를 부드럽게 따라가고, 커서가 없으면 저 혼자 천천히 둘러본다 */
-    var eye = { x: 0, y: 0 };
+    var eye = { x: 0, y: 0 }, FLM = 0;
     function eyeRun(t, dt, pt){
       if (pt && (Math.abs(pt.x) > 23 || Math.abs(pt.y) > 22)) pt = null;                 /* 커서가 조형물에서 멀면(글을 읽는 중) 없는 것으로 친다 — 조각들이 한쪽으로 바짝 누워 로고가 사라져 보인다 */
       var tx = pt ? pt.x : 11 * Math.sin(t * 0.62) + 2.5 * Math.sin(t * 1.31 + 1), ty = pt ? pt.y : 8.5 * Math.sin(t * 0.87 + 0.8), k = reduce ? 1 : 1 - Math.exp(-dt * (pt ? 8 : 2.6));
@@ -600,7 +600,8 @@
       var FRONT = 1.35, sdt = Math.min(0.05, Math.max(0, t - (lastFrameT || t)));       /* FRONT: 앞면이 놓이는 깊이 (칸 반두께의 평균쯤) */
       var shk = g.sheet, swk = g.swell, bnk = g.bend, mdk = g.media, ldk = g.land, tik = g.tiles, pak = g.parts, grk = g.grow, cak = g.cast, sdk = g.seed, over = introDone && (ptr.m ? !ptr.out : performance.now() - ptr.t < 2500), hov = null, i, k, d, q;
       if (active === 0 && over && (!reduce || ptr.qa)) hov = unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY);   /* 00 무대 (시안 B): 커서가 가리키는 로고 칸. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
-      if (active === 0 && !reduce && introDone && !(hov && Math.abs(hov.x) < 24 && Math.abs(hov.y) < 24)) hov = { x: 9 * Math.sin(t * 0.41), y: 9 * Math.sin(t * 0.57 + 1.2), k: 0.62 * sstep(1.2, 3.2, t - introAt) };   /* 커서가 없으면: 같은 밀림이 저 혼자 천천히 로고 위를 옮겨 다닌다 — 멈춰 있지 않은 로고 */
+      var near = hov && Math.abs(hov.x) < 24 && Math.abs(hov.y) < 24;                    /* 첫 화면의 불길: 로고(픽셀 불꽃)를 따라 넓은 물결 하나가 아래에서 위로 천천히 타오른다 — 마루의 픽셀은 솟고 밝아진다. 커서를 올리면 잦아들고 커서를 따른다 */
+      FLM += ((active === 0 && !reduce && introDone ? sstep(0.6, 2.6, t - introAt) * (near ? 0.25 : 1) : 0) - FLM) * (1 - Math.exp(-sdt * 4));
       var lt = PH !== undefined ? +PH : reduce ? 1e3 : t - lookT;                      /* 이 장면에 들어선 뒤 흐른 시간 */
       var still = reduce && PH === undefined;                                          /* 움직임 줄이기: 다 이루어진 모습으로 멈춘다 */
       if (tik > 0.01 || pak > 0.01 || cak > 0.01) eyeRun(t, sdt, over && (!reduce || ptr.qa) ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null);
@@ -656,9 +657,10 @@
           if (i === PIX) { q = (1 - sdp) * sdk; dx -= 15 * q; dy += 8 * q; dz -= 44 * q + 0.5 * sdk; }
           else { d = Math.sqrt((b.gx - boxes[PIX].gx) * (b.gx - boxes[PIX].gx) + (b.gy - boxes[PIX].gy) * (b.gy - boxes[PIX].gy)); q = (d - rip) / 2.8; q = q * q < 9 ? Math.exp(-q * q - d / 24) * sdk : 0; dz -= 1.9 * q; zs += 0.95 * q / b.h; tn += 0.34 * q; }
         }
+        if (FLM > 0.002) { q = 0.5 + 0.5 * Math.sin(b.gy * 0.2 + 0.8 * Math.sin(b.gx * 0.17 + t * 0.2) + t * 0.95); q = q * q * q * FLM; dz -= 3.6 * q; zs += 1.8 * q / b.h; tn += 0.44 * q - 0.1 * FLM; }
         if (hov) {                                                                    /* 00 무대: 커서 아래 픽셀이 객석 쪽으로 밀려 나온다 — 앞면만 나오고 뒤는 제자리 (기둥처럼 늘어난다). 스프링이 받아 부드럽게 따라온다 */
           d = (b.gx - hov.x) * (b.gx - hov.x) + (b.gy - hov.y) * (b.gy - hov.y);
-          if (d < 72) { q = 1 - d / 72; q = 5 * q * q * (hov.k === undefined ? 1 : hov.k); dz -= q; zs += q / (2 * b.h); tn += 0.045 * q; }
+          if (d < 72) { q = 1 - d / 72; q = 5 * q * q; dz -= q; zs += q / (2 * b.h); tn += 0.045 * q; }
         }
         if (i === PIX && tik > 0.001) {                                               /* 로고에서 빠져나온 픽셀 하나 = 관객. 스스로 빛나며 커서를 따라다니고, 나머지는 모두 이 픽셀을 바라본다 */
           dx += (eye.x - b.gx - dx) * tik; dy += (eye.y - b.gy - dy) * tik; dz += (-PZ - dz) * tik; rx = ry = 0; shr = -0.3 * tik; zs = 0.5 / b.h - 1; tn = 0;
