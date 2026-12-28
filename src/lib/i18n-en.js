@@ -230,23 +230,23 @@ const text = {
   '당신으로부터.': 'starting with you.',
 
   /* 정보 줄이기 (2026-12-27): 줄여서 다시 쓴 문구 */
-  '세 분야에서 배운 것을 한 작품으로 묶습니다. 한 해의 작업은 전시로 관객을 만납니다.': 'Bring everything from the three fields into a single work. Each year’s work meets its audience in an exhibition.',
+  '도면 한 장이 전시장의 작품으로 설 때까지 기획하고, 만들고, 고칩니다. 한 해의 작업은 전시로 관객을 만납니다.': 'Plan it, build it and rework it until a drawing on the floor stands as a work in the gallery. Each year’s work meets its audience in an exhibition.',
   '기초에서 확장, 창작으로 이어지는 학년별 대표 과목입니다.': 'Key courses for each year, from foundations through expansion to creation.',
   '기술과 예술 양쪽에서 공부한 교수진이 함께 가르칩니다.': 'Taught by faculty trained in both technology and art.',
 
   /* 로고 플레이 다시 만들기 (2026-12-28): 전공소개의 분야 글 · 차례 · 진로 갈래 */
-  '픽셀과 코드, 빛과 센서로 작품을 만듭니다. 세 분야를 배우고, 창작 스튜디오에서 한 작품으로 묶습니다.': 'We make work out of pixels and code, light and sensors. You study three fields, then bring them together in one piece at the Creative Studio.',
+  '픽셀과 코드, 빛과 센서로 작품을 만듭니다. 세 분야를 배우고, 창작 스튜디오에서 자기 작품을 완성해 전시합니다.': 'We make work out of pixels and code, light and sensors. You study three fields, then finish a piece of your own at the Creative Studio and put it on show.',
   '세계': 'World',
   '반응': 'Response',
   '작품': 'Work',
   '미디어로 연출하는 공간': 'Space, staged with media',
-  '벽과 바닥이 모두 화면이 됩니다. 건물과 무대에 영상을 입히고, 관객이 걸어 들어가 온몸으로 겪는 전시를 만듭니다.': 'Walls and floors all become screens. We map images onto buildings and stages, and build exhibitions that visitors walk into and take in with their whole body.',
+  '공간 전체가 하나의 화면이 됩니다. 건물과 무대에 영상을 입히고, 관객이 걸어 들어가 온몸으로 겪는 전시를 만듭니다.': 'The whole space becomes one screen. We map images onto buildings and stages, and build exhibitions that visitors walk into and take in with their whole body.',
   '화면 속에 짓는 세계': 'Worlds built inside the screen',
   '선 하나에서 산과 도시, 캐릭터가 사는 세계를 짓습니다. 빛과 재질을 입혀 움직이고, 촬영한 영상에 감쪽같이 합성합니다.': 'From a single line we build worlds of mountains, cities and characters. We give them light and material, set them in motion, and composite them seamlessly into filmed footage.',
   '관객과 호흡하는 센서와 장치': 'Sensors and devices that breathe with the audience',
   '작품이 관객을 알아봅니다. 센서가 움직임과 소리를 읽고, 게임엔진과 AI가 그 순간의 장면을 실시간으로 만들어 냅니다.': 'The work recognises its audience. Sensors read movement and sound, and game engines and AI create that moment’s scene in real time.',
   '기획부터 제작까지': 'From concept to production',
-  '조형물 위에서 커서를 움직여 보세요': 'Move your cursor over the sculpture',
+  '조형물 위에서 커서를 움직이고, 눌러 보세요': 'Move your cursor over the sculpture, then click',
   '조형물을 눌러 보세요': 'Tap the sculpture',
   '기획 · 연출': 'Planning · Directing',
   '그래픽 · 영상': 'Graphics · Video',

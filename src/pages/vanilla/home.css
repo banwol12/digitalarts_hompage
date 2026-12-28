@@ -176,7 +176,7 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 #c1[data-step="1"] .lbox{left:38%;right:-7%;top:4%;bottom:25%}   /* ① 공간: 미디어 월이 화면 오른쪽 끝을 넘어 관객을 감싼다. 아래는 영상이 이어지는 바닥 */
 #c1[data-step="2"] .lbox{left:44%;right:1%}                       /* ② 세계: 비스듬히 누운 땅이라 넓게 */
 #c1[data-step="3"] .lbox{bottom:19%}                              /* ③ 반응: 조형물 아래로 바닥과 비친 상이 보일 자리 */
-#c1[data-step="4"] .lbox{left:46%;right:3%}                       /* ④ 작품: 세 조각이 벌어질 자리까지 */
+#c1[data-step="4"] .lbox{left:46%;right:5%;top:2%;bottom:20%}     /* ④ 작품: 작품 앞에 관객이 모일 자리를 남긴다 */
 .ov .lead{margin-top:clamp(14px,2.2vh,22px);max-width:40ch}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
 .idx{margin-top:clamp(22px,4vh,44px);border-top:1px solid var(--fg)}
@@ -228,9 +228,8 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 .yrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,40px)}
 .yr-h{display:grid;gap:clamp(9px,1.4vh,14px);padding-bottom:clamp(14px,2.2vh,22px);border-bottom:1px solid var(--fg)}
 .yr-h span{font:600 12.5px/1 var(--font-core);color:var(--fg2)}
-.yr-h span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--line);transition:background .4s var(--ease)}   /* 조형물에 그 학년 덩이가 쌓이면 켜진다 (home.js) */
-.yr.on .yr-h span::before,.no-glass .yr-h span::before{background:var(--yr)}
-.yr{--yr:#6e6e6e} .yr:nth-child(2){--yr:#a7a7a7} .yr:nth-child(3){--yr:var(--fg)}                       /* 조형물 세 단의 밝기 = 이 네모의 밝기 */
+.yr-h span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--line);transition:background .4s var(--ease)}   /* 조형물이 그 학년까지 자라면 켜진다 (home.js) */
+.yr.on .yr-h span::before,.no-glass .yr-h span::before{background:var(--fg)}
 .yr-h b{font:700 clamp(26px,2.9vw,46px)/1 var(--font-core);letter-spacing:-.03em}
 .yr-h em{font:500 12.5px/1.4 var(--font-core);font-style:normal;color:var(--fg3)}
 .yr li{padding:clamp(8px,1.4vh,13px) 0;border-bottom:1px solid var(--line);font:500 clamp(13px,1.04vw,15.5px)/1.4 var(--font-core);color:var(--fg2)}
@@ -302,6 +301,7 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
   .steps .lbox{position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;flex:1;min-height:0;margin:6px 0 10px}
   #c1[data-step] .lbox{left:auto;right:auto;top:auto;bottom:auto}
   #c1[data-step="1"] .lbox,#c1[data-step="3"] .lbox{margin-bottom:9svh}   /* 무대 단계: 조형물 아래 바닥이 보일 만큼 띄운다 */
+  #c1[data-step="4"] .lbox{margin-bottom:12svh}                            /* 작품 앞에 관객이 설 자리 */
   .steps .panels{position:relative;width:100%}
   .panel:not(.on){position:absolute;left:0;right:0;bottom:0}      /* 지금 단계 글만 높이를 차지 — 남는 높이는 조형물 자리로 */
   .body{font-size:13px;line-height:1.65}
@@ -331,6 +331,34 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
   .yr ul{padding-top:8px}
   .yr li{display:inline-block;padding:0;border:0;font-size:13px;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다 — 가운뎃점은 앞 과목 끝에 붙는다 */
   .yr li:not(:last-child)::after{content:"·";margin:0 .45em;color:var(--fg3)}
+
+  /* 폰의 02 · 03 (.tabs): 조형물이 위쪽 무대를 통째로 쓰고 글은 그 아래로. 학년 · 진로는 탭이 되어 지금 것(.now)의 내용만 보인다 — 조형물이 자라고 바뀌는 때에 맞춰 저절로 넘어가고, 누르면 그것으로 (home.js).
+     3D 가 안 되는 기기에는 .tabs 가 붙지 않아 위의 배치대로 모두 펼쳐 보인다 */
+  #cu.tabs>.shell,#c2.tabs>.shell{justify-content:flex-end}
+  #cu.tabs .lbox,#c2.tabs .lbox{position:relative;inset:auto;flex:1;min-height:110px;margin:0 0 5svh}
+  #c2{overflow-x:clip}
+  #c2.tabs .lbox{margin:0 -16% -2svh 8%}                          /* 진로의 조형물은 오른쪽으로 조금 잘려 나갈 만큼 크게 */
+  #cu.tabs .stack,#c2.tabs .stack{flex:none;padding:0 0 clamp(16px,3.2svh,30px)}
+  .tabs .yrs,.tabs .jobs{gap:0 14px;margin-top:0}
+  .tabs .yrs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tabs .jobs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
+  .tabs .yr,.tabs .jobs li{display:contents}
+  .tabs .yr-h{grid-row:1;display:block;padding:0 0 11px;border-bottom:1px solid var(--line);transition:border-color .3s var(--ease)}
+  .tabs .yr-h b{display:block;margin-top:9px;font-size:21px;color:var(--fg3);transition:color .3s var(--ease)}
+  :lang(en) .tabs .yr-h b{font-size:17px}
+  .tabs .yr-h em{display:none}
+  .tabs .now .yr-h{border-bottom-color:var(--fg)}
+  .tabs .now .yr-h b,.tabs .now .jk{color:var(--fg)}
+  .tabs .jobs li::before{display:none}
+  .tabs .jk{position:relative;padding:12px 0 13px;border-top:1px solid var(--line);font-size:14px;transition:color .3s var(--ease)}
+  .tabs .jk::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:0 0}
+  .tabs .jobs:not(.run) .now .jk::before{transform:none}
+  .tabs .jobs.run .on .jk::before{transform:none;transition:transform 4.8s linear}
+  .tabs .yr ul,.tabs .jd{grid-column:1/-1;padding-top:12px;opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
+  .tabs .yr ul{grid-row:2}
+  .tabs .jd{grid-row:3;border-top:1px solid var(--line)}
+  .tabs .now ul,.tabs .now .jd{opacity:1;pointer-events:auto;transition:opacity .4s var(--ease) .15s}
+  .tabs .jobs b{margin-top:0}
 
   #c3 .stack,#fa .stack{gap:16px;padding:12px 0 22px}
   .cards{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad);scroll-padding-inline:var(--pad);scrollbar-width:none}
