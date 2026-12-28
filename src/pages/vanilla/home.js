@@ -359,7 +359,7 @@
     /* 글과 조형물을 잇는다: 학년 · 진로에 커서를 올리면(폰은 누르면) 조형물이 그 상태를 보여 주고, 저절로 넘어갈 때는 지금 것에 .on 이 붙는다 (home.css). pointerenter 가 아니라 pointermove: 화면이 넘어가며 멈춘 커서 밑을 스쳐 가는 항목에 반응하지 않게 */
     var PICK = { cu: -1, c2: -1 }, LISTS = { cu: [], c2: [] }, CAST = { now: -1, was: -1, t: -1e3, f: 60 }, ON = [1, 1, 1], YEAR = [-0.58, -0.28, 0.14];
     ['cu', 'c2'].forEach(function(id){ var sec = document.getElementById(id); LISTS[id] = sec ? Array.prototype.slice.call(sec.querySelectorAll('.yr, .jobs li')) : [];
-      LISTS[id].forEach(function(el, k){ el.addEventListener('pointermove', function(){ if (PICK[id] !== k) { PICK[id] = k; el.parentNode.classList.add('pick'); } }); el.addEventListener('pointerleave', function(){ PICK[id] = -1; el.parentNode.classList.remove('pick'); }); }); });
+      LISTS[id].forEach(function(el, k){ ['pointermove', 'pointerdown'].forEach(function(ev){ el.addEventListener(ev, function(){ if (PICK[id] !== k) { PICK[id] = k; el.parentNode.classList.add('pick'); } }); }); el.addEventListener('pointerleave', function(){ PICK[id] = -1; el.parentNode.classList.remove('pick'); }); }); });
     function mark(id, a, b){ LISTS[id].forEach(function(el, k){ var v = k >= a && k <= b; if (el.classList.contains('on') !== v) el.classList.toggle('on', v); }); }
     /* 픽셀 하나 (01 ③ 에서는 관객, 06 에서는 당신): 자리는 로고 윤곽의 왼쪽 끝 모서리 — 이 하나가 채워져야 윤곽이 완성된다 (넓은 면 가운데에 두면 눈처럼 보였다). PZ = ③ 에서 로고 앞에 떠 있는 거리(칸) */
     var PZ = 8.5, PIX = (function(){ var b0 = 0; boxes.forEach(function(b, i){ var c = boxes[b0]; if (b.gx < c.gx || (b.gx === c.gx && b.gy < c.gy)) b0 = i; }); return b0; })();
