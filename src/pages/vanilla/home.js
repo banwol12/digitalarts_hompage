@@ -343,8 +343,8 @@
     function waveStep(h, sx, sy, on){
       var x, y, i, f, d2, w;
       for (y = 1; y < WH - 1; y++) for (x = 1; x < WW - 1; x++) {
-        i = y * WW + x; f = 60 * (WU[i - 1] + WU[i + 1] + WU[i - WW] + WU[i + WW] - 4 * WU[i]) - 5 * WU[i] - 1.4 * WV[i];   /* 퍼지는 힘 · 제자리로 돌아가는 힘 · 잦아듦 */
-        if (on) { d2 = (x - sx) * (x - sx) + (y - sy) * (y - sy); if (d2 < 40) { w = Math.exp(-d2 / 7.2); f += (4 * w - WU[i]) * 90 * w; } }   /* 커서 아래: 볼록한 모양으로 끌어 올린다 */
+        i = y * WW + x; f = 60 * (WU[i - 1] + WU[i + 1] + WU[i - WW] + WU[i + WW] - 4 * WU[i]) - 5 * WU[i] - 2.4 * WV[i];   /* 퍼지는 힘 · 제자리로 돌아가는 힘 · 잦아듦 (물결이 한두 번 일고 가라앉게) */
+        if (on) { d2 = (x - sx) * (x - sx) + (y - sy) * (y - sy); if (d2 < 52) { w = Math.exp(-d2 / 9.5); f += (3.4 * w - WU[i]) * 90 * w; } }   /* 커서 아래: 볼록한 모양으로 끌어 올린다 */
         WV[i] += f * h;
       }
       for (i = 0; i < WU.length; i++) WU[i] += WV[i] * h;
@@ -354,7 +354,7 @@
       if (!wv.on) { wv.on = true; wv.acc = 0; wv.next = t + 0.5; wv.tap = t; if (reduce) waveStill(); }
       if (reduce) return;
       var sx = pt ? pt.x + 18.5 : 0, sy = pt ? pt.y + 18.5 : 0, n, k;
-      if (!pt && t >= wv.next) { var b = boxes[Math.floor(hs(++wv.n * 1.618 + 0.37) * N)]; waveDrop(b.c + 2, b.r + 2, 26); wv.next = t + 1.2 + hs(wv.n * 2.31) * 0.9; }   /* 물방울: 로고의 아무 칸에 1.2–2.1초마다 */
+      if (!pt && t >= wv.next) { var b = boxes[Math.floor(hs(++wv.n * 1.618 + 0.37) * N)]; waveDrop(b.c + 2, b.r + 2, 19); wv.next = t + 1.9 + hs(wv.n * 2.31) * 1.2; }   /* 물방울: 로고의 아무 칸에 1.9–3.1초마다 — 커서가 없을 때도 살아 있다는 것만 알리게 잔잔히 */
       if (pt) wv.next = t + 1.6;
       wv.acc += dt; n = Math.min(4, Math.floor(wv.acc * 60)); wv.acc -= n / 60; if (wv.acc > 0.05) wv.acc = 0;
       for (k = 0; k < n; k++) waveStep(1 / 60, sx, sy, !!pt);
@@ -595,7 +595,7 @@
       if (rk > 0.01) {                                                                /* ③ 반응: 커서가 조형물 위에 있으면 그 자리, 누른 곳엔 고리 */
         var pt = over && ptr.m ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null; if (pt && (Math.abs(pt.x) > 19 || Math.abs(pt.y) > 20)) pt = null;
         if (!wv.on) waveRun(t, 0, null);
-        for (k = 0; k < taps.length; k++) if (taps[k].t > wv.tap) { wv.tap = taps[k].t; var tp = unproj(taps[k].x, taps[k].y, yaw, pitch, F, D, S, OX, OY); if (tp && !reduce) { waveDrop(tp.x + 18.5, tp.y + 18.5, -34); wv.next = t + 1.6; } }
+        for (k = 0; k < taps.length; k++) if (taps[k].t > wv.tap) { wv.tap = taps[k].t; var tp = unproj(taps[k].x, taps[k].y, yaw, pitch, F, D, S, OX, OY); if (tp && !reduce) { waveDrop(tp.x + 18.5, tp.y + 18.5, -55); wv.next = t + 1.6; } }
         waveRun(t, sdt, pt);
       } else if (wv.on) { WU.fill(0); WV.fill(0); wv.on = false; }
       var split = reduce ? -1 : Math.sin(t * 0.3) * 11 - 1;                             /* ② 형태: 선 그림과 입체의 경계가 천천히 오간다 */
@@ -612,7 +612,8 @@
           d = split - b.gx + WR[3] * b.gy - 3.2; q = 1.1 * Math.exp(-d * d / 7) * wrk; dz -= q; zs += q / (2 * b.h); tn += 0.05 * q;
         }
         if (rk > 0.001) {                                                             /* ③ 반응: 물결 높이만큼 */
-          u = WU[(b.r + 2) * WW + b.c + 2] * rk; if (u > 4.5) u = 4.5; if (u < -1.5 * b.h) u = -1.5 * b.h;
+          u = WU[(b.r + 2) * WW + b.c + 2] * rk; u = u > 0.07 ? u - 0.07 : u < -0.07 ? u + 0.07 : 0;   /* 잔물결은 버린다 — 칸마다 미세하게 어긋나면 면 가득 가는 줄이 진다 */
+          if (u > 4.5) u = 4.5; if (u < -1.5 * b.h) u = -1.5 * b.h;
           dz -= u; zs += u / (2 * b.h); tn += Math.max(-0.08, Math.min(0.16, u * 0.035));
         }
         if (hov) {                                                                    /* 00 무대: 커서 아래 픽셀이 객석 쪽으로 밀려 나온다 — 앞면만 나오고 뒤는 제자리 (기둥처럼 늘어난다). 스프링이 받아 부드럽게 따라온다 */
