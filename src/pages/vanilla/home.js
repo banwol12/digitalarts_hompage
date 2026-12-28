@@ -589,7 +589,7 @@
     /* 3D 한 장 그리기. 칸마다 값 넷 — 앞으로 나온 거리(dz, 음수 = 객석 쪽) · 작아짐(shr) · 밝기(tn) · 높이 늘이기(zs: 앞면은 두고 뒤로) — 을 정해 스프링에 태워 넘긴다.
        로고 플레이 (12-28): 조형물 하나가 상태만 바꾼다 — 장식 글씨 · 폭발 · 코드 글자 없이, 화면마다 움직임 하나 (사용자 12-28: AI 티 나고 촌스럽다 → 세련되고 심플하게) */
     function renderSC(t, yaw, pitch, F, D, S, OX, OY){
-      var lv = g.live * (introDone ? Math.min(1, (t - introAt) / 1.5) : 0), sdt = Math.min(0.05, Math.max(0, t - (lastFrameT || t)));
+      var FRONT = 1.35, sdt = Math.min(0.05, Math.max(0, t - (lastFrameT || t)));       /* FRONT: 앞면이 놓이는 깊이 (칸 반두께의 평균쯤) */
       var shk = g.sheet, wrk = g.wire, rk = g.react, gbk = g.gobo, over = introDone && (ptr.m ? !ptr.out : performance.now() - ptr.t < 2500), hov = null, i, k, d, q, u;
       if (active === 0 && over && (!reduce || ptr.qa)) hov = unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY);   /* 00 무대 (시안 B): 커서가 가리키는 로고 칸. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
       if (rk > 0.01) {                                                                /* ③ 반응: 커서가 조형물 위에 있으면 그 자리, 누른 곳엔 고리 */
@@ -602,8 +602,9 @@
       for (i = 0; i < N; i++) {
         var b = boxes[i], p = Math.max(0, Math.min(1, (t - b.t0) / b.dur)), dz = 0, tn = 0, shr = 0, zs = 0;
         if (b.from && b.to) { var e = easeOut4(p), arc = Math.sin(Math.PI * e); b.cur.x = b.from.x + (b.to.x - b.from.x) * e + b.ax * arc; b.cur.y = b.from.y + (b.to.y - b.from.y) * e + b.ay * arc; b.cur.z = b.from.z + (b.to.z - b.from.z) * e + b.az * arc; }
-        /* 살아 있는 로고: 칸마다 아주 느리게 오르내리는 부드러운 물결 — 짧은 파동 셋이 겹쳐 위로 흐르고 이웃 칸은 함께 움직인다 (툭 튀는 칸 없음) */
-        if (lv > 0.001) dz = lv * 0.06 * (Math.sin(b.gx * 0.4 + b.gy * 0.55 + t * 0.8) * 0.45 + Math.sin(-b.gx * 0.5 + b.gy * 0.35 + t * 0.6 + 1.7) * 0.35 + Math.sin(b.gx * 0.22 + b.gy * 0.75 + t * 1.0 + 4.2) * 0.2);
+        /* 앞면은 한 평면으로 맞춘다: 칸 두께(가운데가 두꺼운 돔)만큼 앞면이 조금씩 어긋나 있으면, 이웃 칸 사이 단차가 1px 도 안 되는 토막 선으로 보여 면이 자글자글하다
+           (실제 그래픽 카드로 확인, 12-28). 두께 차이는 뒤쪽에만 남아 가장자리는 얇고 가운데는 두껍다. ② 는 종이 위에 세우므로 두께까지 하나로(2 × FRONT) 맞춰 뒤가 종이에 닿게 한다 */
+        dz = (b.h - FRONT) * (1 + wrk) * (1 - shk); zs = (FRONT / b.h - 1) * wrk * (1 - shk);
         if (shk > 0.001) {                                                            /* 재료 — 픽셀 판: 칸 두께를 하나로 맞춘 판(앞면 0.5 · 두께 1) 위로 너울 하나가 비스듬히 지나간다. 남는 칸은 꺼진다 */
           if (b.sl < 0) shr = shk;
           else { q = 0.5 + 0.5 * Math.sin((b.sl % SCOLS) * 0.3 + Math.floor(b.sl / SCOLS) * 0.2 - t * 0.85); q = 1.8 * q * q * q; dz += (b.h - 0.5 - q) * shk; zs += ((1 + q) / (2 * b.h) - 1) * shk; tn += 0.03 * q * shk; }

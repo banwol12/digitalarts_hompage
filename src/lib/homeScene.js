@@ -403,7 +403,8 @@ void main(){
   vec2 bq = vec2(vF.x * uYaw.x - vF.y * uYaw.y, vF.x * uYaw.y + vF.y * uYaw.x) / uBlob.xy;   /* 떠 있는 조형물 바로 아래의 그늘 — 조형물이 돌면 같이 돈다 */
   float shade = 1.0 - uBlob.z * exp(-dot(bq, bq));
   vec2 wuv = (vF - uWord.xy) * uWord.zw;
-  float wm = (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) ? texture2D(tWord, wuv).r * uWordK : 0.0;
+  float wt = texture2D(tWord, wuv).r;                                                    /* 갈림길 밖에서 읽는다: 안에서 읽으면 글자판 가장자리에서 미분이 깨져 애플 그래픽 카드에서 글자 끝에 점선이 생긴다 */
+  float wm = (wuv.x > 0.0 && wuv.x < 1.0 && wuv.y > 0.0 && wuv.y < 1.0) ? wt * uWordK : 0.0;
   float lit = 0.05 + 0.95 * pool * shade;
   vec3 col = mix(vec3(0.014), vec3(0.86), wm) * lit;                                     /* 바닥은 거의 검정, 글자는 흰 페인트 */
   if (uGobo.x > 0.002) {                                                                 /* 빛 띠가 조형물을 지나 바닥으로 흘러내린다 (조형물의 그림자도 함께) — 객석 쪽으로 올수록 옅어진다 */
