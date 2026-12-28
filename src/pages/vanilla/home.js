@@ -653,9 +653,9 @@
           shr = 0.1 * ti; q = 0.2 / (0.9 * b.h) - 1; zs += (q - zs) * ti; dz += (b.h * 0.9 - 0.2 - (b.h - FRONT)) * ti;
           tn += (-0.6 + 0.82 * Math.exp(-d / 120)) * ti * (0.35 + 0.65 * g.mode);
         }
-        if (sdk > 0.001) {                                                            /* 06: 물결은 마지막 픽셀에서 시작해 멀어질수록 잦아든다 */
+        if (sdk > 0.001) {                                                            /* 06: 물결은 마지막 픽셀에서 시작해 멀어질수록 잦아든다 — 글이 놓인 유리 뒤에서는 옅게 */
           if (i === PIX) { q = (1 - sdp) * sdk; dx -= 15 * q; dy += 8 * q; dz -= 44 * q + 0.5 * sdk; }
-          else { d = Math.sqrt((b.gx - boxes[PIX].gx) * (b.gx - boxes[PIX].gx) + (b.gy - boxes[PIX].gy) * (b.gy - boxes[PIX].gy)); q = (d - rip) / 2.8; q = q * q < 9 ? Math.exp(-q * q - d / 24) * sdk : 0; dz -= 1.9 * q; zs += 0.95 * q / b.h; tn += 0.34 * q; }
+          else { d = Math.sqrt((b.gx - boxes[PIX].gx) * (b.gx - boxes[PIX].gx) + (b.gy - boxes[PIX].gy) * (b.gy - boxes[PIX].gy)); q = (d - rip) / 2.8; q = q * q < 9 ? Math.exp(-q * q - d / 13) * sdk : 0; dz -= 1.9 * q; zs += 0.95 * q / b.h; tn += 0.34 * q; }
         }
         if (FLM > 0.002) { q = 0.5 + 0.5 * Math.sin(b.gy * 0.2 + 0.8 * Math.sin(b.gx * 0.17 + t * 0.2) + t * 0.95); q = q * q * q * FLM; dz -= 3.6 * q; zs += 1.8 * q / b.h; tn += 0.44 * q - 0.1 * FLM; }
         if (hov) {                                                                    /* 00 무대: 커서 아래 픽셀이 객석 쪽으로 밀려 나온다 — 앞면만 나오고 뒤는 제자리 (기둥처럼 늘어난다). 스프링이 받아 부드럽게 따라온다 */
