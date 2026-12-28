@@ -207,6 +207,7 @@ attribute vec4 aRef;   /* xy 시뮬레이션 uv · z 칸 u · w 깊이 AO */
 attribute vec4 aSize;  /* xyz 큐브 크기 · w 무작위 */
 attribute vec3 aLoc;   /* 칸 가운데에서 이 알갱이까지 */
 attribute float aFace; /* 이 알갱이의 면 가운데 칸의 겉면인 것 (1 왼쪽 · 2 오른쪽 · 4 위 · 8 아래 · 16 앞) */
+attribute vec4 aOff;   /* 칸을 상자 하나로 그릴 때만 (아래 lod): 알갱이 자리 → 칸 가운데 · w 0. 알갱이로 그릴 때는 이 속성이 없어 (0, 0, 0, 1) */
 uniform float uPxU;    /* 조형물 자리에서 화면 1px 이 몇 칸인지 */
 attribute float aAppear, aEdge;   /* aEdge: 이 칸의 바깥 변 (왼 1 · 오른 2 · 위 4 · 아래 8) — 선 그림의 윤곽선 */
 varying vec3 vN, vW, vBox, vAx, vAy, vAz;
@@ -229,7 +230,7 @@ void main(){
   vec4 P = texture2D(tPos, aRef.xy), V = texture2D(tVel, aRef.xy);
   vec4 C0 = texture2D(tCell, vec2(aRef.z, 0.1667)), C1 = texture2D(tCell, vec2(aRef.z, 0.5)), C2 = texture2D(tCell, vec2(aRef.z, 0.8333));
   float s = aSize.w, big = smoothstep(0.35, 1.2, -C1.x), tilt = clamp(length(V.xyz) * 0.04, 0.0, 1.0) * (1.0 - big);   /* 나는 동안만 기울고, 멈추면 반듯하게. 여러 칸 크기로 커진 덩어리는 기울지 않는다 (구르면 어지럽다) */
-  P.xyz = mix(P.xyz, vec3(aHome, aLoc.z), big); V *= 1.0 - big;                          /* 덩어리의 알갱이들은 저마다 날아오지 않고 한 몸으로 있는다 (따로 도착하면 덩어리에 금이 간다) */
+  P.xyz = mix(P.xyz + aOff.xyz, vec3(aHome, aLoc.z), big); V *= 1.0 - big;                          /* 덩어리의 알갱이들은 저마다 날아오지 않고 한 몸으로 있는다 (따로 도착하면 덩어리에 금이 간다) */
   float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), lit = step(aAppear, uTime);
   vec3 base = vec3(P.xy, P.z * e) + C0.xyz, size = aSize.xyz * vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * lit * (1.0 - C1.x);   /* C1.x: 칸이 작아짐 (코드 조각으로 바뀌며 사라짐 · 01 ① 하프톤 등) */
   base -= aLoc * C1.x;                                                                    /* 알갱이마다 제자리에서 줄면 사이로 # 모양 틈이 났다 → 칸 가운데로 모이며 줄어 칸 하나가 통째로 작아진다 */
@@ -273,9 +274,9 @@ void main(){
   vWire = wk; vEdge = aEdge; vCell = aLoc.xy + position.xy * aSize.xy;
   vec3 lp = R * (position * size);
   float hd = step(0.0, position.z);                                                       /* 앞면 꼭짓점은 지금 자리, 뒷면은 꼬리 끝 → 지나온 길을 덮는 기둥. 회전 전 좌표로 나눠 굴러도 꼭짓점이 앞뒤를 오가지 않는다 (꼬리가 갑자기 뒤집히던 버그) */
-  vWet = 0.0; bev *= 1.0 - big;                  /* 여러 칸 크기로 커진 덩어리: 알갱이 사이의 모서리 띠와 밝기 얼룩을 지워 한 덩이로 보이게 */
+  vWet = 0.0; bev *= (1.0 - big) * aOff.w;                  /* 여러 칸 크기로 커진 덩어리: 알갱이 사이의 모서리 띠와 밝기 얼룩을 지워 한 덩이로 보이게 */
   vTail = hd; vStr = clamp(distance(base, tailB) / (3.0 * max(size.x, 1e-3)), 0.0, 0.95);   /* 꼬리 끝일수록 어둡게 = 잔상 */
-  vec3 pm = mix(tailB, base, hd) + lp, nrm = normal; float off = 0.0, ao = aRef.w;
+  vec3 pm = mix(tailB, base, hd) + lp, nrm = normal; float off = 0.0, ao = aRef.w * mix(0.725 + 0.55 * position.z, 1.0, aOff.w);
   /* 01 ② 땅: 앞면 알갱이마다 제 높이의 기둥이 된다. 옆면은 이웃보다 높은 만큼만 그린다 (맞닿은 면은 아예 없다). 경계 오른쪽은 종이 위의 납작한 선 그림 — 경계가 지나가며 선이 땅으로 솟는다 */
   if (fm > 0.002) {
     float fr = step(16.0, aFace), top = max(riseAt(aHome), 0.04), nb = normal.z > 0.5 ? 0.0 : riseAt(aHome + normal.xy / float(GM));
@@ -745,6 +746,13 @@ export function createHomeScene({ canvas, cells, small }){
   geo.setAttribute('aHome', new InstancedBufferAttribute(Float32Array.from(grains.flatMap((g) => [cells[g[0]].gx + g[1], -cells[g[0]].gy + g[2]])), 2));
   geo.setAttribute('aFace', new InstancedBufferAttribute(Float32Array.from(grains, (g) => g[6]), 1));
   geo.instanceCount = n;
+  /* 칸 하나를 상자 하나로 (03 기획·연출의 여러 화면): 알갱이로 찍으면 화면 수만큼 무거워진다. 재질은 그대로, 칸마다 첫 알갱이의 자리를 빌려 칸 크기의 상자를 그린다 */
+  const lod = new InstancedBufferGeometry(), first = []; grains.forEach((g, i) => { if (first[g[0]] === undefined) first[g[0]] = i; });
+  lod.index = box.index; lod.setAttribute('position', box.getAttribute('position')); lod.setAttribute('normal', box.getAttribute('normal')); lod.instanceCount = N;
+  Object.entries({
+    aRef: [4, (i) => [aRef[i * 4], aRef[i * 4 + 1], aRef[i * 4 + 2], 1]], aSize: [4, (i, k) => [1, 1, 2 * cells[k].h, 0.03647]], aAppear: [1, () => [-10]], aLoc: [3, () => [0, 0, 0]], aEdge: [1, (i, k) => [openOf[k]]],
+    aHome: [2, (i, k) => [cells[k].gx, -cells[k].gy]], aFace: [1, () => [31]], aOff: [4, (i) => [-local[i * 3], -local[i * 3 + 1], -local[i * 3 + 2], 0]]
+  }).forEach(([name, [size, f]]) => lod.setAttribute(name, new InstancedBufferAttribute(Float32Array.from(first.flatMap(f)), size)));
   const cubeMat = new ShaderMaterial({
     vertexShader: CUBE_VS, fragmentShader: CUBE_FS, defines: { NB: SQ[0], NP: SQ[1], GM: M },
     uniforms: { ...common, tPos: posTex, tVel: velTex, tCell: { value: tCell }, uNOff: { value: 0.1 }, uBias: { value: 0.03 }, uHead: { value: 0 }, uCamD: { value: 72 }, uShK: { value: 1 }, uHeadOff: { value: new Vector3(-0.3, 0.42, 0) }, uIT: { value: -1 }, uPC: { value: /[?&]intro=pc\b/.test(location.search) ? 1 : 0 }, uCamZ: { value: 72 }, uTanH: { value: 0.35 }, uAsp: { value: 1.6 },
@@ -974,8 +982,9 @@ export function createHomeScene({ canvas, cells, small }){
         } else if (ghost) { ghost.dispose(); ghost = null; }
         const fr = st.frames;
         if (fr && fr.n) {
-          /* 여러 화면 (03 기획·연출): 같은 무대를 화면마다 다른 카메라로 찍는다. rect 화면 자리 css px · cam [가운데 x, y, 배율, 도는 각 yaw, pitch, 바라보는 곳 x, y, z(칸)] · bg [바탕 밝기, 무대(1 = 검은 바탕), 바탕의 불투명도 — 0 이면 페이지 바탕이 그대로 비친다] */
-          renderer.setScissorTest(true);
+          /* 여러 화면 (03 기획·연출): 같은 무대를 화면마다 다른 카메라로 찍는다. base 자리를 다 맞춘 화면이 있다 — 그 자리는 전체 화면 한 장이 맡는다 · lod 칸을 상자 하나로 (물감이 솟아 있지 않을 때). rect 화면 자리 css px · cam [가운데 x, y, 배율, 도는 각 yaw, pitch, 바라보는 곳 x, y, z(칸)] · bg [바탕 밝기, 무대(1 = 검은 바탕), 바탕의 불투명도 — 0 이면 페이지 바탕이 그대로 비친다] */
+          if (fr.base) renderer.render(scene, camera);
+          renderer.setScissorTest(true); if (fr.lod) cubes.geometry = lod;
           for (let j = 0; j < fr.n; j++) {
             const a = j * 4, c = j * 8, g0 = fr.bg[j * 3], ink = fr.bg[j * 3 + 1];
             renderer.setScissor(fr.rect[a], H - fr.rect[a + 1] - fr.rect[a + 3], fr.rect[a + 2], fr.rect[a + 3]);
@@ -986,7 +995,7 @@ export function createHomeScene({ canvas, cells, small }){
             common.uMode.value = ink; common.uPoolR.value = 45 * st.s + 2000 * (1 - ink) * (1 - ink);
             renderer.render(scene, camera);
           }
-          renderer.setScissorTest(false); renderer.setClearColor(0x000000, 0); camera.zoom = 1; common.uMode.value = st.mode;
+          cubes.geometry = geo; renderer.setScissorTest(false); renderer.setClearColor(0x000000, 0); camera.zoom = 1; common.uMode.value = st.mode;
         } else renderer.render(scene, camera);
         if (trail) renderer.copyFramebufferToTexture(ghost);                                  /* 잔상에는 조형물만 (바닥·유리는 그 뒤에 그린다) */
         if (fk > 0.002) {

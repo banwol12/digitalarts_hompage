@@ -670,17 +670,17 @@
       [0.7, 0.7, 0.3, 0.3, 0.95, -0.95, -0.3, 5, -5, 0, 0.04, 1]
     ], SHOTS4 = [[0, 0, 0.46, 0.44, 0.34, 0.1, 0.05, 0, 0, 0, 0.04, 1], [0.46, 0, 0.54, 0.56, 0.6, 0.5, -0.62, 0, 1, 0, 0.969, 0], [0, 0.44, 0.46, 0.56, 0.5, 1.36, 0.1, 0, 0, 0, 0.62, 0], [0.46, 0.56, 0.54, 0.44, 1.5, -0.62, 0.22, 7, 5, 1, 0.04, 1]];
     function shoot(t, u, w, S, OX, OY){
-      var L4 = S3D.tier < 2 || MOBILE() ? SHOTS4 : SHOTS, m = MOBILE(), x0 = m ? 0 : Math.round(W * 0.55), y0 = HDR(), rw = W - x0, rh = (m ? stackTop(IX.c2) - 8 : H) - y0, al = g.alpha, on = 0;
+      var L4 = S3D.tier < 2 || MOBILE() ? SHOTS4 : SHOTS, m = MOBILE(), x0 = m ? 0 : Math.round(W * 0.55), y0 = HDR(), rw = W - x0, rh = (m ? stackTop(IX.c2) - 8 : H) - y0, al = g.alpha, n = 0;
       L4.forEach(function(p, j){
-        var k = easeInOut(lin(0.05 + j * 0.045, 0.7 + j * 0.045, u)) * (1 - easeInOut(lin(2.15 + j * 0.2, 2.95 + j * 0.2, u))) * w, r = j * 4, c = j * 8, gp = 3 * Math.min(1, k * 4);
+        var k = easeInOut(lin(0.05 + j * 0.045, 0.7 + j * 0.045, u)) * (1 - easeInOut(lin(2.15 + j * 0.2, 2.95 + j * 0.2, u))) * w, r = n * 4, c = n * 8, gp = 3 * Math.min(1, k * 4);
+        if (k < 0.001) return; n++;                                                   /* 자리를 맞춘 화면은 따로 찍지 않는다 (전체 화면 한 장이 대신한다) */
         var ax = Math.round(x0 + rw * p[0]), ay = Math.round(y0 + rh * p[1]), bx = Math.round(x0 + rw * (p[0] + p[2])), by = Math.round(y0 + rh * (p[1] + p[3])), dr = Math.sin(t * 0.5 + j * 1.9);
-        on = Math.max(on, k);
         FRM.rect[r] = ax + gp; FRM.rect[r + 1] = ay + gp; FRM.rect[r + 2] = bx - ax - gp * 2; FRM.rect[r + 3] = by - ay - gp * 2;
         FRM.cam[c] = OX + ((ax + bx) / 2 - OX) * k; FRM.cam[c + 1] = OY + ((ay + by) / 2 - OY) * k; FRM.cam[c + 2] = Math.exp(Math.log(p[4] * (m ? 0.8 : 1)) * k) * (1 + 0.03 * dr * k);
         FRM.cam[c + 3] = (p[5] + 0.12 * dr) * k; FRM.cam[c + 4] = p[6] * k; FRM.cam[c + 5] = p[7] * k; FRM.cam[c + 6] = p[8] * k; FRM.cam[c + 7] = p[9] * k;
-        dr = Math.min(1, k * 1.6) * al; FRM.bg[j * 3] = p[10]; FRM.bg[j * 3 + 1] = g.mode + (p[11] - g.mode) * dr; FRM.bg[j * 3 + 2] = dr;
+        dr = Math.min(1, k * 1.6) * al; FRM.bg[r / 4 * 3] = p[10]; FRM.bg[r / 4 * 3 + 1] = g.mode + (p[11] - g.mode) * dr; FRM.bg[r / 4 * 3 + 2] = dr;
       });
-      FRM.n = on > 0.002 ? L4.length : 0;
+      FRM.n = n; FRM.base = n < L4.length; FRM.lod = CW[3] < 0.02;
     }
     /* 진로 — 그래픽 · 영상: 로고가 한 바퀴 도는데 줄마다 조금씩 늦은 순간을 보여 준다 (영상에서 줄마다 다른 시간을 읽는 슬릿스캔) — 위에서 아래로 리본처럼 비틀렸다가 풀린다. 앞은 밝고 뒤는 먹빛. 줄 r(위에서부터)이 그 순간 돌아간 각 */
     function twist(r, u){ u = lin(0.35 + r * 0.043, 2.35 + r * 0.043, u); u = 2 * Math.PI * u * u * (3 - 2 * u); return u > Math.PI ? u - 2 * Math.PI : u; }
