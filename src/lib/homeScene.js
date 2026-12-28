@@ -232,8 +232,9 @@ void main(){
   float s = aSize.w, big = smoothstep(0.35, 1.2, -C1.x), tilt = clamp(length(V.xyz) * 0.04, 0.0, 1.0) * (1.0 - big);   /* 나는 동안만 기울고, 멈추면 반듯하게. 여러 칸 크기로 커진 덩어리는 기울지 않는다 (구르면 어지럽다) */
   P.xyz = mix(P.xyz + aOff.xyz, vec3(aHome, aLoc.z), big); V *= 1.0 - big;                          /* 덩어리의 알갱이들은 저마다 날아오지 않고 한 몸으로 있는다 (따로 도착하면 덩어리에 금이 간다) */
   float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), lit = step(aAppear, uTime);
-  vec3 base = vec3(P.xy, P.z * e) + C0.xyz, size = aSize.xyz * vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * lit * (1.0 - C1.x);   /* C1.x: 칸이 작아짐 (코드 조각으로 바뀌며 사라짐 · 01 ① 하프톤 등) */
-  base -= aLoc * C1.x;                                                                    /* 알갱이마다 제자리에서 줄면 사이로 # 모양 틈이 났다 → 칸 가운데로 모이며 줄어 칸 하나가 통째로 작아진다 */
+  vec3 sh = vec3(vec2(C1.x * mix(clamp(0.5 + 0.5 * (aLoc.z + position.z * aSize.z) / C1.w, 0.0, 1.0), 1.0, smoothstep(0.03, 0.06, abs(C1.x)))), C1.x);   /* C1.x: 칸이 작아짐 (코드 조각으로 바뀌며 사라짐 · 01 ① 하프톤 등). 3% 이하의 틈은 앞쪽만 벌어진 홈 — 뒤까지 뚫으면 밝은 바탕이 흰 줄로 새어 보인다 (03 인터랙션·테크) */
+  vec3 base = vec3(P.xy, P.z * e) + C0.xyz, size = aSize.xyz * vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * lit * (1.0 - sh);
+  base -= aLoc * sh;                                                                      /* 알갱이마다 제자리에서 줄면 사이로 # 모양 틈이 났다 → 칸 가운데로 모이며 줄어 칸 하나가 통째로 작아진다 */
   base.z -= (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z; size.z *= 1.0 + C1.z;                 /* C1.z: 칸 높이 늘이기 — 윗면은 그대로 두고 아래로 (02 ① 벽·기둥이 바닥에서 솟는다) · C1.w = 칸 반깊이 */
   float bright = smoothstep(0.0, 0.4, u) * lit, flash = 0.0, bev = 0.3, glowV = 0.0;
   vec3 tailB = base - V.xyz * 0.008;                                                      /* 꼬리 끝: 챕터 전환 땐 반 프레임 전 자리 (180° 셔터) (멈추면 꼬리 없음), 입장 땐 아래에서 */
@@ -831,9 +832,17 @@ export function createHomeScene({ canvas, cells, small }){
 
   const camera = new PerspectiveCamera(30, 1, 1, 600);
   /* 셰이더를 미리 준비 (첫 장면 다음 프레임이 0.2초 멈춰 입장이 튀었다) */
-  swarm.visible = mirror.visible = shadowSwarm.visible = true; renderer.compile(scene, camera); renderer.compile(shadowScene, lightCam); swarm.visible = mirror.visible = shadowSwarm.visible = false;
+  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = true; renderer.compile(scene, camera); renderer.compile(shadowScene, lightCam);
   for (const m of [copyMat, ghostMat, postMat, flowMat]) { quad.material = m; renderer.compile(quadScene, camera); }
   renderer.compile(floorScene, camera); renderer.compile(glassScene, camera);
+  /* 컴파일을 마쳐도 재질마다 처음 그리는 순간에 한 번 더 준비하는 기기가 있다 (맥에서 진로 화면에 처음 들어설 때 0.05초 멈췄다) → 로딩 화면에 가려져 있는 지금, 구석 1px 에 모두 한 번씩 그려 둔다 */
+  swGeo.instanceCount = gGeo.instanceCount = 1;
+  renderer.setRenderTarget(shadowRT); renderer.render(shadowScene, lightCam); flowStep(0, 0, true); renderer.setRenderTarget(null);
+  renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+  for (const g of [lod, geo]) { cubes.geometry = g; renderer.render(scene, camera); }
+  renderer.render(floorScene, camera); renderer.render(glassScene, camera);
+  renderer.setScissorTest(false); swGeo.instanceCount = gGeo.instanceCount = 0;
+  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = false;
   let W = 1, H = 1, radius = 24, simUntil = 0, snapNext = true;
 
   /* 칸 목표 → 큐브 목표 (옛 좌표 → three 좌표) */
