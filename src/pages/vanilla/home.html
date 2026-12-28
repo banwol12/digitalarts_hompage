@@ -8,7 +8,7 @@
 
 <div class="scene" aria-hidden="true"><canvas id="scene3d"></canvas><canvas id="scene"></canvas></div>
 
-<!-- 리뉴얼 (2026-12-25 · 시안 B 무대 + C 유리): 검은 전시장 무대(잉크 챕터)와 유리판(페이퍼 챕터)이 번갈아 나온다. 픽셀 로고 플레이는 그대로.
+<!-- 리뉴얼 (2026-12-25 · 시안 B 무대 + C 유리): 검은 전시장 무대(잉크 챕터)와 밝은 종이(페이퍼 챕터)가 번갈아 나온다. 픽셀 로고 플레이는 01 전공소개에서 (12-28 다시 만듦).
      유리판 = [data-glass] 자리를 3D 캔버스가 읽어 그 뒤의 조형물을 실제로 꺾어 그린다 (home.js → homeScene.js). 로고 자리는 [data-logo] 상자. -->
 <header class="site-header" id="header">
   <div class="shell row">
@@ -61,9 +61,9 @@
     <div class="hint" aria-hidden="true"><span class="mono">Scroll</span><i></i></div>
   </section>
 
-  <!-- 01 · 전공소개 (유리): 스크롤하면 한눈에 보기 → 세 분야 → 창작 스튜디오. 무대는 붙어 있고 글과 로고만 바뀐다.
-       한눈에 보기 = 조형물 앞에 선 맑은 유리판 넷(누르면 그 분야로). 분야 화면 = 왼쪽 유리판의 글(무엇인지 두 문장 + 만드는 것 한 줄) + 오른쪽 로고 플레이
-       ① 매핑 → 프로젝션 → 쏟아지는 픽셀(실감) ② 3D 폭발 ③ 코드로 쓴 로고 (줄을 끌어서 던질 수 있다) ④ 다시 하나로 -->
+  <!-- 01 · 전공소개 — 로고 플레이 (12-28 다시 만듦): 스크롤 한 번에 한 화면, 무대는 붙어 있고 글과 조형물의 상태만 바뀐다. 조형물은 하나, 상태는 넷.
+       재료(픽셀 판) → ① 빛 (어두운 무대 · 빛 띠) → ② 형태 (종이 위 선 그림이 입체로) → ③ 반응 (커서를 따라 물결) → ④ 작품 (무대에 놓인 조형물).
+       글은 유리 카드 없이 바탕 위에 바로: 번호 · 분야 이름과 한 줄 · 무엇을 하는지 두 문장 · 만드는 것. ① ④ 는 검은 무대 (home.js 가 단계마다 data-mode 를 바꾼다) -->
   <section class="chapter steps" id="c1" data-mode="paper" data-step="0" style="--n:5">
     <div class="track">
       <div class="stage">
@@ -74,45 +74,38 @@
               <div class="panel ov" data-s="0">
                 <p class="mono kicker reveal" style="--i:0">01 — About</p>
                 <h2 class="h2 reveal" style="--i:1">코드와 도구를<br>예술의 재료로</h2>
-                <p class="lead reveal" style="--i:2">세 분야를 배우고, 창작 스튜디오에서 한 작품으로 묶습니다.</p>
-                <ol class="panes" data-logo data-gy="0.16" data-gy-m="-0.02">
-                  <li class="reveal" style="--i:3"><button type="button" class="glass" data-glass="clear" data-go="1"><b class="mono">01</b><span class="nm">미디어아트와<br>실감미디어</span><em class="mono">Media Art</em></button></li>
-                  <li class="reveal" style="--i:4"><button type="button" class="glass" data-glass="clear" data-go="2"><b class="mono">02</b><span class="nm">3D, 애니메이션,<br>VFX</span><em class="mono">3D · VFX</em></button></li>
-                  <li class="reveal" style="--i:5"><button type="button" class="glass" data-glass="clear" data-go="3"><b class="mono">03</b><span class="nm">인터랙션,<br>게임엔진, AI</span><em class="mono">Interaction</em></button></li>
-                  <li class="reveal" style="--i:6"><button type="button" class="glass" data-glass="clear" data-go="4"><b class="mono">04</b><span class="nm nm-w">창작 스튜디오</span><em class="mono">Studio</em></button></li>
+                <p class="lead reveal" style="--i:2">픽셀과 코드, 빛과 센서로 작품을 만듭니다. 세 분야를 배우고, 창작 스튜디오에서 한 작품으로 묶습니다.</p>
+                <ol class="idx reveal" style="--i:3">
+                  <li><button type="button" data-go="1"><b class="mono">01</b><span class="nm">미디어아트와 실감미디어</span><em>빛</em></button></li>
+                  <li><button type="button" data-go="2"><b class="mono">02</b><span class="nm">3D, 애니메이션, VFX</span><em>형태</em></button></li>
+                  <li><button type="button" data-go="3"><b class="mono">03</b><span class="nm">인터랙션, 게임엔진, AI</span><em>반응</em></button></li>
+                  <li><button type="button" data-go="4"><b class="mono">04</b><span class="nm">창작 스튜디오</span><em>작품</em></button></li>
                 </ol>
               </div>
               <div class="panel st" data-s="1">
-                <div class="glass pane reveal" style="--i:0" data-glass="frost">
-                  <p class="mono num">01 / 04 · Media Art</p>
-                  <h3 class="h3">미디어아트와 실감미디어</h3>
-                  <p class="body">영상·빛·소리·센서를 재료로 쓰는 예술이 미디어아트입니다. 실감미디어는 화면 밖으로 나와 관객이 그 안에 들어가 몸으로 겪는 미디어예요.</p>
-                  <p class="kw">프로젝션 매핑 · 몰입형 전시 · 인터랙티브 설치 · 미디어 퍼포먼스</p>
-                </div>
+                <p class="mono num reveal" style="--i:0">01 / 04 · Media Art</p>
+                <h3 class="h3 reveal" style="--i:1">미디어아트와 실감미디어<span class="tg">미디어로 연출하는 공간</span></h3>
+                <p class="body reveal" style="--i:2">영상과 빛, 소리로 공간을 연출합니다. 건물과 무대에 영상을 입히고, 관객이 걸어 들어가 온몸으로 겪는 전시를 만듭니다.</p>
+                <p class="kw reveal" style="--i:3">프로젝션 매핑 · 몰입형 전시 · 인터랙티브 설치 · 미디어 퍼포먼스</p>
               </div>
               <div class="panel st" data-s="2">
-                <div class="glass pane reveal" style="--i:0" data-glass="frost">
-                  <p class="mono num">02 / 04 · 3D &amp; VFX</p>
-                  <h3 class="h3">3D, 애니메이션, VFX</h3>
-                  <p class="body">3D는 컴퓨터 안에 형태를 만들고 빛과 재질을 입히는 일, 애니메이션은 그 형태에 시간을 줘 움직이게 하는 일입니다. VFX는 실제로 찍은 영상에 없는 것을 만들어 자연스럽게 합성하는 시각 효과예요.</p>
-                  <p class="kw">3D 캐릭터 · 단편 애니메이션 · 모션그래픽 · 영상 합성</p>
-                </div>
+                <p class="mono num reveal" style="--i:0">02 / 04 · 3D &amp; VFX</p>
+                <h3 class="h3 reveal" style="--i:1">3D, 애니메이션, VFX<span class="tg">화면 속에 짓는 세계</span></h3>
+                <p class="body reveal" style="--i:2">컴퓨터 안에서 형태를 빚고, 빛과 재질을 입혀 움직이게 합니다. 촬영한 영상에는 없던 것을 만들어 감쪽같이 합성합니다.</p>
+                <p class="kw reveal" style="--i:3">3D 캐릭터 · 단편 애니메이션 · 모션그래픽 · 영상 합성</p>
               </div>
               <div class="panel st" data-s="3">
-                <div class="glass pane reveal" style="--i:0" data-glass="frost">
-                  <p class="mono num">03 / 04 · Interaction</p>
-                  <h3 class="h3">인터랙션, 게임엔진, AI</h3>
-                  <p class="body">인터랙션은 관객의 움직임과 소리에 작품이 반응하게 만드는 일입니다. 게임엔진으로 화면을 실시간으로 그리고, AI로 이미지와 소리를 만들어요.</p>
-                  <p class="kw">인터랙티브 게임 · VR·XR 콘텐츠 · 센서 작품 · AI 창작 도구</p>
-                </div>
+                <p class="mono num reveal" style="--i:0">03 / 04 · Interaction</p>
+                <h3 class="h3 reveal" style="--i:1">인터랙션, 게임엔진, AI<span class="tg">관객과 호흡하는 센서와 장치</span></h3>
+                <p class="body reveal" style="--i:2">센서가 관객의 움직임과 소리를 읽고, 게임엔진이 그 순간의 장면을 실시간으로 그립니다. AI는 이미지와 소리를 함께 만드는 도구로 다룹니다.</p>
+                <p class="kw reveal" style="--i:3">인터랙티브 게임 · VR·XR 콘텐츠 · 센서 작품 · AI 창작 도구</p>
+                <p class="try reveal" style="--i:4" aria-hidden="true"><span class="m">조형물 위에서 커서를 움직여 보세요</span><span class="t">조형물을 눌러 보세요</span></p>
               </div>
               <div class="panel st" data-s="4">
-                <div class="glass pane reveal" style="--i:0" data-glass="frost">
-                  <p class="mono num">04 / 04 · Studio</p>
-                  <h3 class="h3">창작 스튜디오</h3>
-                  <p class="body">세 분야에서 배운 것을 한 작품으로 묶습니다. 한 해의 작업은 전시로 관객을 만납니다.</p>
-                  <a class="diaf" href="https://diaf-homepage.vercel.app" target="_blank" rel="noopener" aria-label="디지털아트페스티벌 DIAF 홈페이지 (새 창)"><b>DIAF</b><span>디지털아트페스티벌</span><i aria-hidden="true">↗</i></a>
-                </div>
+                <p class="mono num reveal" style="--i:0">04 / 04 · Studio</p>
+                <h3 class="h3 reveal" style="--i:1">창작 스튜디오<span class="tg">기획부터 제작까지</span></h3>
+                <p class="body reveal" style="--i:2">세 분야에서 배운 것을 한 작품으로 묶습니다. 한 해의 작업은 전시로 관객을 만납니다.</p>
+                <a class="diaf reveal" style="--i:3" href="https://diaf-homepage.vercel.app" target="_blank" rel="noopener" aria-label="디지털아트페스티벌 DIAF 홈페이지 (새 창)"><b>DIAF</b><span>디지털아트페스티벌</span><i aria-hidden="true">↗</i></a>
               </div>
             </div>
             <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
@@ -142,44 +135,20 @@
     </div>
   </section>
 
-  <!-- 03 · 진로 (유리): 스크롤 한 번에 한 진로 — 왼쪽 유리판에 직업명과 하는 일 한 줄, 오른쪽은 그 일을 하는 로고 -->
-  <section class="chapter steps" id="c2" data-mode="paper" data-step="0" style="--n:4">
-    <div class="track">
-      <div class="stage">
-        <div class="shell">
-          <div class="lbox" data-logo></div>
-          <div class="stack">
-            <div class="glass pane" data-glass="frost">
-              <p class="mono kicker reveal" style="--i:0">03 — Careers</p>
-              <h2 class="h2 reveal" style="--i:1">우리가 만드는 세계가<br>누군가의 현실로</h2>
-              <div class="panels reveal" style="--i:2">
-                <div class="panel" data-s="0">
-                  <p class="num">01 / 04 · 기획 · 연출</p>
-                  <h3 class="h3">융복합 콘텐츠 기획자<br>실감미디어 디렉터</h3>
-                  <p class="body">전시·공연·브랜드 공간의 미디어 경험을 기획하고 연출합니다.</p>
-                </div>
-                <div class="panel" data-s="1">
-                  <p class="num">02 / 04 · 그래픽 · 영상</p>
-                  <h3 class="h3">컴퓨터 그래픽 아티스트<br>모션그래픽 · VFX 아티스트</h3>
-                  <p class="body">영화·광고·방송·게임에 들어가는 그래픽과 영상을 만듭니다.</p>
-                </div>
-                <div class="panel" data-s="2">
-                  <p class="num">03 / 04 · 인터랙션 · 테크</p>
-                  <h3 class="h3">인터랙션 프로그래머<br>테크니컬 아티스트 · XR 개발자</h3>
-                  <p class="body">센서와 게임엔진, 코드로 반응하는 작품과 서비스를 만듭니다.</p>
-                </div>
-                <div class="panel" data-s="3">
-                  <p class="num">04 / 04 · 미디어아트</p>
-                  <h3 class="h3">미디어 아티스트<br>오디오비주얼 · 설치 작가</h3>
-                  <p class="body">전시와 페스티벌, 레지던시에서 작품을 발표합니다.</p>
-                </div>
-              </div>
-              <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li></ol>
-            </div>
-          </div>
-        </div>
+  <!-- 03 · 진로: 한 화면 — 제목과 진로 넷(갈래 · 직업 이름 · 하는 일 한 줄). 조형물은 화면 오른쪽에 크게 다가서 화면 밖으로 잘려 나간다 (12-28: 네 단계를 한 화면으로 줄였다) -->
+  <section class="chapter info" id="c2" data-mode="paper">
+    <div class="shell">
+      <div class="lbox" data-logo></div>
+      <div class="stack">
+        <p class="mono kicker reveal" style="--i:0">03 — Careers</p>
+        <h2 class="h2 reveal" style="--i:1">우리가 만드는 세계가<br>누군가의 현실로</h2>
+        <ol class="jobs">
+          <li class="reveal" style="--i:2"><span class="jk">기획 · 연출</span><b>융복합 콘텐츠 기획자<br>실감미디어 디렉터</b><p>전시·공연·브랜드 공간의 미디어 경험을 기획하고 연출합니다.</p></li>
+          <li class="reveal" style="--i:3"><span class="jk">그래픽 · 영상</span><b>컴퓨터 그래픽 아티스트<br>모션그래픽 · VFX 아티스트</b><p>영화·광고·방송·게임에 들어가는 그래픽과 영상을 만듭니다.</p></li>
+          <li class="reveal" style="--i:4"><span class="jk">인터랙션 · 테크</span><b>인터랙션 프로그래머<br>테크니컬 아티스트 · XR 개발자</b><p>센서와 게임엔진, 코드로 반응하는 작품과 서비스를 만듭니다.</p></li>
+          <li class="reveal" style="--i:5"><span class="jk">미디어아트</span><b>미디어 아티스트<br>오디오비주얼 · 설치 작가</b><p>전시와 페스티벌, 레지던시에서 작품을 발표합니다.</p></li>
+        </ol>
       </div>
-      <i class="snap" style="top:0"></i><i class="snap" style="top:25%"></i><i class="snap" style="top:50%"></i><i class="snap" style="top:75%"></i>
     </div>
   </section>
 
