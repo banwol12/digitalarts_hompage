@@ -30,10 +30,11 @@
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, BoxGeometry, InstancedBufferGeometry,
   InstancedBufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, DepthTexture, UnsignedIntType,
-  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix3, Matrix4, Euler, RedFormat, Color, SRGBColorSpace,
+  DataTexture, FramebufferTexture, RGBAFormat, FloatType, HalfFloatType, NearestFilter, LinearFilter, LinearMipmapLinearFilter, NoBlending, Vector2, Vector3, Vector4, Matrix3, Matrix4, Euler, RedFormat, UnsignedByteType, Color, SRGBColorSpace,
   BufferGeometry, BufferAttribute, CanvasTexture, DoubleSide, BackSide, CustomBlending, OneFactor, DynamicDrawUsage, ClampToEdgeWrapping
 } from 'three';
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
+import { createCloth, VEIL } from './homeCloth.js';
 
 const INTRO_END = 3.3, INTRO_RATE = 1.2;   /* 입장 시계 배율: 모든 입장 시각(초)을 이만큼 빨리 — 1.2 = 전체가 같은 비율로 약 0.5초 짧게 (사용자 2026-10-07) */
 const NOISE = /* glsl */`
@@ -427,19 +428,63 @@ void main(){
 
 /* 벽: 페이퍼 챕터에서만 그림자를 남기는 투명한 벽 (잉크 챕터는 검정 그대로) — premultiplied */
 const WALL_FS = /* glsl */`
-uniform float uFlat, uBiasW, uFade;
+uniform float uFlat, uBiasW, uFade, uShA;   /* uShA: 종이에 지는 그림자의 짙기 */
 uniform vec4 uSlab;    /* 픽셀 판의 뒤판: xy 반너비·반높이(칸) · z 뒷면 자리 · w 세기 */
 uniform mat3 uMI;
 varying vec3 vW, vN;
 ${LIGHT}
 void main(){
-  float a = (1.0 - pcss(vW, uBiasW)) * 0.3 * (1.0 - uFlat) * (1.0 - uMode) * uFade;   /* 2D 에선 그림자 없음 */
+  float a = (1.0 - pcss(vW, uBiasW)) * uShA * (1.0 - uFlat) * (1.0 - uMode) * uFade;   /* 2D 에선 그림자 없음 */
   if (uSlab.w > 0.002) {                                                                  /* 큐브 사이 틈으로 흰 종이가 비치면 흰 격자 줄로 보인다 (사용자 9-28: 싫다) → 판 뒤는 어둡게 */
     vec3 o = uMI * cameraPosition / uScale, d = uMI * (vW - cameraPosition); vec2 p = abs(o.xy + d.xy * (uSlab.z - o.z) / d.z);
     if (p.x < uSlab.x && p.y < uSlab.y) a = max(a, 0.74 * uSlab.w * (1.0 - uMode));
   }
   if (a < 0.002) discard;
   gl_FragColor = vec4(0.0, 0.0, 0.0, a);
+}`;
+
+/* 천 (01 ④ 창작 스튜디오 — 움직임은 homeCloth.js): 펼쳐져 있을 때는 종이 색 그대로라 화면과 구별되지 않고, 솟거나 접힌 만큼만 그늘이 진다. 종이보다 밝아질 수는 없으니 빛을 받는 쪽은 아주 조금만 희어진다 */
+const CLOTH_VS = /* glsl */`
+uniform mat4 uModel;
+uniform float uScale, uWallZ;
+uniform sampler2D tCl;       /* 점마다 자리(xyz) · 우묵한 정도 */
+uniform vec2 uCN;            /* 점의 수 (가로, 세로) */
+varying vec3 vW, vN, vP;
+varying float vA;
+void main(){                 /* position.xy = 몇 번째 점인지(소수까지). 점 사이는 3차 B-스플라인으로 이어 접힌 자리도 매끈하다 */
+  vec2 i = min(floor(position.xy), uCN - 2.0), f = position.xy - i, g = 1.0 - f, f2 = f * f, g2 = g * g;
+  vec4 wx = vec4(g2.x * g.x, 3.0 * f2.x * f.x - 6.0 * f2.x + 4.0, 3.0 * g2.x * g.x - 6.0 * g2.x + 4.0, f2.x * f.x) / 6.0, wy = vec4(g2.y * g.y, 3.0 * f2.y * f.y - 6.0 * f2.y + 4.0, 3.0 * g2.y * g.y - 6.0 * g2.y + 4.0, f2.y * f.y) / 6.0;
+  vec4 dx = vec4(-g2.x, 3.0 * f2.x - 4.0 * f.x, 4.0 * g.x - 3.0 * g2.x, f2.x) * 0.5, dy = vec4(-g2.y, 3.0 * f2.y - 4.0 * f.y, 4.0 * g.y - 3.0 * g2.y, f2.y) * 0.5, p = vec4(0.0), u = vec4(0.0), v = vec4(0.0);
+  for (int b = 0; b < 4; b++) {
+    vec4 r = vec4(0.0), d = vec4(0.0);
+    for (int a = 0; a < 4; a++) { vec4 c = texelFetch(tCl, ivec2(clamp(i + vec2(float(a), float(b)) - 1.0, vec2(0.0), uCN - 1.0)), 0); r += wx[a] * c; d += dx[a] * c; }
+    p += wy[b] * r; u += wy[b] * d; v += dy[b] * r;
+  }
+  vec4 w = uModel * vec4((p.xyz + vec3(0.0, 0.0, uWallZ + 0.03)) * uScale, 1.0);
+  vW = w.xyz; vN = mat3(uModel) * cross(u.xyz, v.xyz); vA = p.w; vP = p.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const CLOTH_FS = /* glsl */`
+uniform mat4 uModel;
+uniform sampler2D tMark;     /* 로고의 모양 (칸 하나 = 8점, 가장자리를 아주 조금 풀었다) */
+uniform float uK, uShA, uTone, uHug;   /* uTone: 움직이는 동안 종이보다 아주 조금 어둑하다 — 빛 받는 결이 희게 드러나고, 떨어질 때 종이와 갈라져 보인다 · uHug: 바짝 달라붙은 정도 */
+varying vec3 vW, vN, vP;
+varying float vA;
+${LIGHT}
+float mark(vec2 p){ return texture2D(tMark, p / vec2(40.0, 42.0) + 0.5).r; }
+void main(){
+  vec3 n = normalize(vN), V = normalize(cameraPosition - vW), up = normalize(mat3(uModel) * vec3(0.0, 0.0, 1.0)); float cav = vA;
+  if (uHug > 0.002) {                                                                      /* 바짝 달라붙으면 픽셀의 모서리까지 배어 나온다 (점과 점 사이보다 고운 결은 로고 모양에서 읽는다) */
+    const float e = 0.09; float h = uHug * smoothstep(1.2, 3.0, vP.z) * (1.0 - smoothstep(6.5, 7.6, vP.z));
+    n = normalize(n - mat3(uModel) * vec3(mark(vP.xy + vec2(e, 0.0)) - mark(vP.xy - vec2(e, 0.0)), mark(vP.xy + vec2(0.0, e)) - mark(vP.xy - vec2(0.0, e)), 0.0) * 1.1 * h);
+    cav = max(cav, h * 0.55 * (1.0 - mark(vP.xy)));
+  }
+  float nv = dot(n, V), back = smoothstep(-0.05, -0.3, nv); vec3 m = nv < 0.0 ? normalize(n - V * nv * 1.02) : n;   /* 뒷면은 뒤집어 본다. 접힌 마루에서 딱 자르면 가는 먹선이 새어, 앞면의 결에서 뒷면의 결로 부드럽게 넘긴다 */
+  float sh = pcss(vW + mix(m, -n, step(0.5, back)) * 0.22 * uScale, 0.05 * uScale), f = (dot(up, uL) + 0.06) / 1.06, d = mix(max((dot(m, uL) + 0.06) / 1.06, 0.0), max((0.06 - dot(n, uL)) / 1.06, 0.0), back);
+  float a = pow(1.0 - uShA, 2.2), amb = a * f / (1.0 - a);                               /* 펼친 천에 진 그림자 = 종이에 진 그림자와 같은 짙기 */
+  float k = (amb * (0.55 + 0.45 * abs(dot(mix(m, n, back), up))) * (1.0 - 0.75 * cav) + d * sh) / (amb + f);
+  k = k > 1.0 ? 1.0 + (0.075 + 2.4 * (1.0 - uTone)) * (1.0 - exp((1.0 - k) * 1.3)) : k;
+  gl_FragColor = vec4(vec3(0.9686, 0.9686, 0.9608) * uTone * pow(k, 1.0 / 2.2) + (ign(gl_FragCoord.xy + 17.0) - 0.5) / 255.0, 1.0) * uK;
 }`;
 
 const DEPTH_VS = /* glsl */`
@@ -771,9 +816,24 @@ export function createHomeScene({ canvas, cells, small }){
   const swarm = new Mesh(swGeo, swMat), mirror = new Mesh(swGeo, mirMat); swarm.frustumCulled = mirror.frustumCulled = false; swarm.visible = mirror.visible = false;
   const wallMat = new ShaderMaterial({
     vertexShader: WALL_VS, fragmentShader: WALL_FS, defines: { NB: SQ[2], NP: SQ[3] }, transparent: true, premultipliedAlpha: true, depthWrite: false,
-    uniforms: { ...common, uWallZ: { value: -5.5 }, uBiasW: { value: 0.05 }, uSlab: { value: new Vector4() }, uMI: common.uMI }
+    uniforms: { ...common, uWallZ: { value: -5.5 }, uShA: { value: 0.3 }, uBiasW: { value: 0.05 }, uSlab: { value: new Vector4() }, uMI: common.uMI }
   });
   const wall = new Mesh(new PlaneGeometry(600, 400), wallMat); wall.frustumCulled = false; wall.renderOrder = -1;
+  /* 천: 점의 자리와 그늘을 homeCloth.js 가 프레임마다 채우고, 그릴 때는 점 사이를 CR 등분해 매끈하게 잇는다 */
+  const CR = tier > 1 ? 3 : 2, cloth = createCloth({ cells, fine: tier > 1 }), clGeo = new BufferGeometry(), clU = { ...common, uWallZ: wallMat.uniforms.uWallZ, uShA: { value: 0.38 }, uK: { value: 1 }, uTone: { value: 1 }, uHug: { value: 0 }, tCl: { value: null }, uCN: { value: new Vector2() }, tMark: { value: null } };
+  { const d = cloth.mark(8), t = new DataTexture(d.data, d.w, d.h, RedFormat, UnsignedByteType); t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; clU.tMark.value = t; }
+  const clMat = new ShaderMaterial({ vertexShader: CLOTH_VS, fragmentShader: CLOTH_FS, defines: { NB: SQ[2], NP: SQ[3] }, uniforms: clU, side: DoubleSide, transparent: true, premultipliedAlpha: true });
+  const clDepth = new ShaderMaterial({ vertexShader: CLOTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false, side: DoubleSide, uniforms: clU });
+  const veil = new Mesh(clGeo, clMat), shadowVeil = new Mesh(clGeo, clDepth); veil.frustumCulled = shadowVeil.frustumCulled = false; veil.visible = shadowVeil.visible = false;
+  function clothFit(e, fresh){
+    if (!cloth.fit(e, fresh)) return false;
+    const c = cloth.grid, w = (c.nx - 1) * CR + 1, h = (c.ny - 1) * CR + 1, g = new Float32Array(w * h * 3), ix = new Uint32Array((w - 1) * (h - 1) * 6);
+    for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o += 3) { g[o] = i / CR; g[o + 1] = j / CR; }
+    for (let j = 0, o = 0; j + 1 < h; j++) for (let i = 0; i + 1 < w; i++, o += 6) { const a = j * w + i, b = a + w; ix[o] = a; ix[o + 1] = a + 1; ix[o + 2] = b; ix[o + 3] = a + 1; ix[o + 4] = b + 1; ix[o + 5] = b; }
+    clGeo.dispose(); clGeo.setAttribute('position', new BufferAttribute(g, 3)); clGeo.setIndex(new BufferAttribute(ix, 1));
+    if (clU.tCl.value) clU.tCl.value.dispose(); const t = new DataTexture(c.data, c.nx, c.ny, RGBAFormat, FloatType); t.minFilter = t.magFilter = NearestFilter; t.needsUpdate = true; clU.tCl.value = t; clU.uCN.value.set(c.nx, c.ny); return true;
+  }
+  clothFit(small ? [-22, 22, -60, 30] : [-62, 26, -26, 26]);
   /* 빛나는 픽셀의 은은한 둘레 빛 (01 ③ 반응) — 픽셀 뒤에 깔려 더해지는 빛 한 겹 */
   const haloMat = new ShaderMaterial({ transparent: true, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, depthTest: false, depthWrite: false,
     uniforms: { uPt: common.uPt, uScale: common.uScale, uMode: common.uMode },
@@ -793,13 +853,13 @@ export function createHomeScene({ canvas, cells, small }){
   let ghost = null;
   const ghostMat = new ShaderMaterial({ ...quadMat, vertexShader: QUAD_VS, fragmentShader: 'uniform sampler2D tC; uniform float uDamp; varying vec2 vUv; void main(){ gl_FragColor = max(texture2D(tC, vUv) * uDamp - 1.0 / 255.0, 0.0); }', uniforms: { tC: { value: null }, uDamp: { value: 0 } } });
   function freePost(){ if (post) { [post.scene, ...post.acc].forEach(r => r.dispose()); post = null; } }
-  const scene = new Scene(); scene.add(wall, cubes, swarm, mirror, halo);
+  const scene = new Scene(); scene.add(wall, cubes, swarm, mirror, halo, veil);
   const depthMat = new ShaderMaterial({ vertexShader: DEPTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false, defines: { GM: M },
     uniforms: { tPos: posTex, tVel: velTex, tCell: { value: tCell }, uModel: common.uModel, uScale: common.uScale, uTime: common.uTime, uIT: { value: -1 }, uWire, tLand: common.tLand, tFlow: common.tFlow, uFlow: common.uFlow } });
   const shadowCubes = new Mesh(geo, depthMat); shadowCubes.frustumCulled = false;
   const swDepth = new ShaderMaterial({ vertexShader: SWARM_DEPTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false, uniforms: { uModel: common.uModel, uScale: common.uScale, uSwW: swU.uSwW } });
   const shadowSwarm = new Mesh(swGeo, swDepth); shadowSwarm.frustumCulled = false; shadowSwarm.visible = false;
-  const shadowScene = new Scene(); shadowScene.add(shadowCubes, shadowSwarm);
+  const shadowScene = new Scene(); shadowScene.add(shadowCubes, shadowSwarm, shadowVeil);
   /* 흐르는 물감 판: 두 장을 번갈아 쓴다 (알갱이보다 조금 곱게) */
   const FW = 32 * (M + 1), FH = 34 * (M + 1), flowRT = [0, 1].map(() => new WebGLRenderTarget(FW, FH, { type: HalfFloatType, magFilter: LinearFilter, minFilter: LinearFilter, wrapS: ClampToEdgeWrapping, wrapT: ClampToEdgeWrapping, depthBuffer: false }));
   const flowMat = new ShaderMaterial({ ...quadMat, vertexShader: QUAD_VS, fragmentShader: FLOW_FS, uniforms: { tC: { value: null }, uT: { value: 0 }, uDt: { value: 0 }, uInit: { value: 1 } } });
@@ -832,7 +892,7 @@ export function createHomeScene({ canvas, cells, small }){
 
   const camera = new PerspectiveCamera(30, 1, 1, 600);
   /* 셰이더를 미리 준비 (첫 장면 다음 프레임이 0.2초 멈춰 입장이 튀었다) */
-  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = true; renderer.compile(scene, camera); renderer.compile(shadowScene, lightCam);
+  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = veil.visible = shadowVeil.visible = true; renderer.compile(scene, camera); renderer.compile(shadowScene, lightCam);
   for (const m of [copyMat, ghostMat, postMat, flowMat]) { quad.material = m; renderer.compile(quadScene, camera); }
   renderer.compile(floorScene, camera); renderer.compile(glassScene, camera);
   /* 컴파일을 마쳐도 재질마다 처음 그리는 순간에 한 번 더 준비하는 기기가 있다 (맥에서 진로 화면에 처음 들어설 때 0.05초 멈췄다) → 로딩 화면에 가려져 있는 지금, 구석 1px 에 모두 한 번씩 그려 둔다 */
@@ -842,7 +902,7 @@ export function createHomeScene({ canvas, cells, small }){
   for (const g of [lod, geo]) { cubes.geometry = g; renderer.render(scene, camera); }
   renderer.render(floorScene, camera); renderer.render(glassScene, camera);
   renderer.setScissorTest(false); swGeo.instanceCount = gGeo.instanceCount = 0;
-  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = false;
+  swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = veil.visible = shadowVeil.visible = false;
   let W = 1, H = 1, radius = 24, simUntil = 0, snapNext = true;
 
   /* 칸 목표 → 큐브 목표 (옛 좌표 → three 좌표) */
@@ -864,7 +924,7 @@ export function createHomeScene({ canvas, cells, small }){
     /* 해상도를 1배까지 내려도 버거우면 마지막으로 그림자를 가볍게 (한 번만 — 셰이더를 다시 만든다) */
     isLite(){ return lite; },
     lite(){ if (lite) return; lite = true; for (const m of [cubeMat, swMat, mirMat]) { Object.assign(m.defines, { NB: 4, NP: 8 }); m.needsUpdate = true; } Object.assign(wallMat.defines, { NB: 4, NP: 6 }); wallMat.needsUpdate = true; },   /* 그림자 지도 크기는 그대로 — RenderTarget.setSize 가 깊이 텍스처 크기는 안 바꿔 그림자가 깨졌다(큐브가 검게) */
-    grains: n, maxGlass: MAXG, glassBlur: MIP,
+    grains: n, maxGlass: MAXG, glassBlur: MIP, veil: VEIL,
     swarm: { max: SWN, pos: SWI[0].array, size: SWI[1].array, rot: SWI[2].array },   /* home.js 가 바로 채우는 상자 값 (SWARM_VS 의 iPos · iSize · iRot) */
     /* 바닥 글자: 흰 글자를 그린 캔버스 (home.js 가 글꼴이 준비되면 그려서 넘긴다) */
     setWord(cv){ if (wordTex.value) wordTex.value.dispose(); const t = new CanvasTexture(cv); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); wordTex.value = t; wordAsp = cv.width / cv.height; },
@@ -941,6 +1001,10 @@ export function createHomeScene({ canvas, cells, small }){
         for (const a of SWI) { a.clearUpdateRanges(); a.addUpdateRange(0, swn * 4); a.needsUpdate = true; }
         swU.uSwW.value = sw.world ? 1 : 0; swU.uSwB.value = sw.bevel === undefined ? 0.3 : sw.bevel; swU.uMir.value.set(sw.mirror || 0, (st.stage ? st.stage.y : 20) * st.s, CT, ST);
       }
+      /* 천: 보이는 만큼 짜 두고(창 크기가 바뀌면 새로), 이야기의 시각까지 움직임을 이어 계산한다 */
+      const cl = st.cloth, clOn = !!cl && !post && (clothFit(cl.ext, cl.T < 0.1), cloth.run(cl.T, cl.dt, cl.cur, cl.ahead));
+      veil.visible = shadowVeil.visible = clOn; if (clOn) { clU.uK.value = cl.k; clU.uTone.value = cloth.tone(cl.T); clU.uHug.value = cloth.hug(cl.T); clU.tCl.value.needsUpdate = true; }
+      wallMat.uniforms.uShA.value = st.shade || 0.3;
       /* 물감: 진로 화면에 들어서면 9초치를 미리 흘려 둔다 (한 장에 네 걸음씩 — 한꺼번에 하면 멈칫한다). 그래서 그 차례가 오면 이미 결이 접히고 섞인 모습이다. 보이는 동안만 이어서 흐른다 */
       const fl = st.flow; common.uFlow.value = fl && fl.show ? 1 : 0;
       if (fl) {
@@ -1037,7 +1101,7 @@ export function createHomeScene({ canvas, cells, small }){
     },
     dispose(){
       gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); common.tLand.value.dispose(); box.dispose(); geo.dispose();
-      cubeMat.dispose(); wallMat.dispose(); depthMat.dispose(); swGeo.dispose(); swMat.dispose(); mirMat.dispose(); swDepth.dispose(); flowMat.dispose(); flowRT.forEach(r => r.dispose()); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); if (grab) grab.dispose(); if (wordTex.value) wordTex.value.dispose();
+      cubeMat.dispose(); clGeo.dispose(); clMat.dispose(); clDepth.dispose(); clU.tCl.value.dispose(); clU.tMark.value.dispose(); wallMat.dispose(); depthMat.dispose(); swGeo.dispose(); swMat.dispose(); mirMat.dispose(); swDepth.dispose(); flowMat.dispose(); flowRT.forEach(r => r.dispose()); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); if (grab) grab.dispose(); if (wordTex.value) wordTex.value.dispose();
       fGeo.dispose(); floorMat.dispose(); halo.geometry.dispose(); haloMat.dispose(); gGeo.dispose(); glassMat.dispose(); if (gmip) gmip.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
     }
   };
