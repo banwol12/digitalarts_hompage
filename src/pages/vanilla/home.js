@@ -859,7 +859,7 @@
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ * (1 - 0.74 * eye.dip); PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT, snapLight: STATIC,
         cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * Math.max(ldk, stk) + 0.1 * cdk,
-        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: stk > 0.01 ? 36 : 0, search: cdk > 0.002 ? SRCH : 9 });
+        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: stk > 0.01 ? 36 : 0, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 });
       lastFrameT = t;
     }
     /* 01 재료: 픽셀마다 — 종이에 찍힌 납작한 먹 글자(타자) → 하나하나 일어선 큐브 → 가운데부터 감겨 들며 풀려나는 알갱이 → 로고의 칸. T = 이 이야기의 시각(초).

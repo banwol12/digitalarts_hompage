@@ -981,7 +981,7 @@ export function createHomeScene({ canvas, cells, small }){
       renderer.setRenderTarget(shadowRT); renderer.render(shadowScene, lightCam);
       if (!post) {
         renderer.setRenderTarget(null);
-        const v = renderer.getDrawingBufferSize(dbs), gk = Math.min(1, Math.max(0, (simUntil - 0.8 - t) / 0.6)), trail = gk > 0 && it < 0;   /* 잔상: 큐브가 나는 동안만, 다 내려앉을 즈음 서서히 꺼진다 */
+        const v = renderer.getDrawingBufferSize(dbs), gk = Math.min(1, Math.max(0, (simUntil - 0.8 - t) / 0.6)), trail = gk > 0 && it < 0 && !st.crisp;   /* 잔상: 큐브가 나는 동안만, 다 내려앉을 즈음 서서히 꺼진다 (crisp: 글자가 찍히는 장면은 잔상 없이 또렷하게) */
         renderer.autoClear = false; renderer.clear();
         if (trail) {
           const fresh = !ghost || ghost.image.width !== v.x || ghost.image.height !== v.y;
