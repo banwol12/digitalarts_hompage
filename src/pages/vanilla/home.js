@@ -103,7 +103,7 @@
      02 부터: grow 학년마다 알갱이가 흘러와 로고가 자란다 · cast 진로마다 그 일의 모습으로 · seed 마지막 픽셀 하나 */
   var LOOK = {
     c0: { form: 'logo',  yaw: 0,    pitch: -0.08, sway: 0,    live: 1,   sMax: 1.0,  sMin: 0.2,  fit: 0.92, wall: -5.5, head: 1, floor: 1, word: 1 },   /* sway 0: 첫 챕터는 카메라가 전혀 돌지 않는다 (인트로 끝에 흔들림이 시작되는 게 회전처럼 보였다) */
-    c1: { form: 'logo',  yaw: -0.32, pitch: -0.1, sway: 0.03, live: 0,  sMax: 1.05, sMin: 0.2,  fit: 0.9,  wall: -1.05, code: 1 },   /* 전공소개 첫 화면: 로고를 그리는 코드가 한 글자씩 찍히고, 글자의 픽셀이 큐브로 일어나 알갱이로 풀렸다가 로고로 모인다 — 코드가 곧 재료 */
+    c1: { form: 'logo',  yaw: -0.32, pitch: -0.1, sway: 0.03, live: 0,  sMax: 1.05, sMin: 0.2,  fit: 0.9,  wall: -1.05, code: 1 },   /* 전공소개 첫 화면: 이 장면을 실제로 돌리는 코드가 한 글자씩 찍히고, 그 글자의 픽셀이 큐브로 일어나 알갱이로 풀렸다가 로고로 모인다 — 코드가 곧 재료 */
     cu: { form: 'logo',  yaw: 0,    pitch: -0.06, sway: 0.04, live: 0.6, sMax: 1.0,  sMin: 0.2,  fit: 0.94, wall: -5.5, head: 1, floor: 1, turn: 0.5, ma: 0.34, grow: 1 },   /* 커리큘럼: 조형물이 왼쪽으로 물러나 옆으로 돌아선다 (시안 B). 학년마다 알갱이가 바닥을 흘러와 로고가 아래부터 불꽃처럼 자라고, 3학년에 완성된다 */
     c2: { form: 'logo',  yaw: -0.3, pitch: -0.06, sway: 0.05, live: 0,   sMax: 2.0,  sMin: 0.2,  fit: 1,    wall: -4, ma: 0.24, cast: 1 },   /* 진로: 화면 오른쪽에 크게 다가선 조형물 — 화면 밖으로 잘려 나간다. 진로마다 그 일이 읽히는 장면으로 (아래 CAST) */
     c3: { form: 'logo',  yaw: 0.1,  pitch: -0.1,  sway: 0.15, live: 0.4, sMax: 1.0,  sMin: 0.18, fit: 0.92, wall: -5.5, head: 1, floor: 0.7, alpha: 0.26, ma: 0.2 },   /* Students: 무대 뒤편 — 조형물은 작품 뒤로 어둑하게 */
@@ -380,31 +380,49 @@
       o.forEach(function(e, j){ var b = boxes[e[1]], u = j * 3 / N, y = Math.min(2, Math.floor(u)); b.yr = y;
         for (var k = 0; k < q; k++) GR.push({ b: b, i: e[1], y: y, d: Math.min(1, Math.max(0, (u - y) * 0.86 + 0.14 * hs(e[1] * 7.7 + k * 3.1))), ox: (k & 1 ? 0.25 : -0.25), oy: (k & 2 ? 0.25 : -0.25), z: k >> 2, a: hs(e[1] + k * 17.3) * 2 - 1, c: hs(e[1] * 3.3 + k * 5.9) * 2 - 1, w: hs(e[1] * 1.9 + k * 11.7) }); });
     })();
-    /* 재료 (01 첫 화면, 12-29): 이 로고를 그리는 진짜 코드(프로세싱). 격자 32 × 34 와 회색 167 은 로고의 실제 값이다. 글자는 5 × 9 픽셀로 새겼다 (GLY: 픽셀 한 줄 = 32진수 한 글자).
-       글자의 픽셀 하나가 큐브 하나로 일어나고, 그 큐브가 알갱이 대여섯(폰은 두셋)으로 풀려 로고의 칸을 채운다. 알갱이는 모두 한 방향으로 CTURN 만큼 감겨 들어간다: 글자 픽셀과, 그만큼 돌아간 자리의 칸을 짝짓는다 (방사형으로 잘라 안쪽부터 바깥으로) — 줄글이 소용돌이의 결이 된다.
-       CG 는 칸마다 알갱이 per 개씩: 어느 글자 픽셀에서(각 a · 반지름 r) 칸의 어디로(da · dr) 가는지. CHS 는 글자가 찍히는 때와 커서 자리 */
-    var CODE = ['void setup() {', '  size(32, 34);', '  noStroke();', '  fill(167);', '}', 'void draw() {', '  shape(logo);', '}'], CPX = 0.36, CTURN = 2.6, CG = [], CHS = [], CFC = new Uint8Array(N), CHV = new Float32Array(N);
-    var GLY = { v: '00hhha4', o: '00ehhhe', i: '40c444e', d: '11fhhhf', s: '00fge1u', e: '00ehvge', t: '88u8896', u: '00hhhjd', p: '00uhhhugg', '(': '2488842', ')': '8422248', '{': '3448443', '}': 'o44244o', z: '00v248v', '3': 'eh161he', '2': 'eh1248v', ',': '00000448', '4': '26aiv22', ';': '00400448',
-      n: '00mphhh', S: 'ehge1he', r: '00mpggg', k: 'ggikoki', f: '68u8888', l: 'c44444e', '1': '4c4444e', '6': '68guhhe', '7': 'v124888', a: '00e1fhf', w: '00hhlla', h: 'ggmphhh', g: '00fhhhf1e' };
+    /* 재료 (01 첫 화면, 12-29): 화면에 찍히는 여섯 줄은 이 장면을 실제로 돌리는 코드다 — 프레임마다 부르는 아래 play 의 속을 그대로 읽어 와(toString) 5 × 9 픽셀 글자로 새긴다. 적힌 일이 적힌 차례로 일어난다: 글자의 픽셀 px 마다
+       찍히고(type) → 큐브로 일어나고(cube) → 알갱이로 풀려(particle) → 로고가 된다(logo). 줄마다 하는 일은 아래 Px.prototype 에 있다. play 를 고치면 화면의 글자도 따라 바뀐다 (GLY 에 없는 글자는 빈칸, 크기는 가장 긴 줄에 맞춘다) */
+    var px, code = [];
+    function play(t){
+      for (px of code) {
+        px.type(t);
+        px.cube(t);
+        px.particle(t);
+        px.logo(t);
+      }
+    }
+    /* 글자의 픽셀 하나가 큐브 하나로 일어나고, 그 큐브가 알갱이 예닐곱(폰은 서넛)으로 풀려 로고의 칸을 채운다. 알갱이는 모두 한 방향으로 CTURN 만큼 감겨 들어간다: 글자 픽셀과, 그만큼 돌아간 자리의 칸을 짝짓는다 (방사형으로 잘라 안쪽부터 바깥으로) — 줄글이 소용돌이의 결이 된다.
+       CHS 글자가 찍히는 때와 커서 자리 · CFT 칸마다 알갱이가 다 앉는 때 · CFC 다 앉은 칸 · CHV 커서로 휘저은 정도 */
+    var TYPE = [0.4, 0.9], RISE = [1.7, 0.4, 0.35], LOOSE = [2.5, 0.3, 0.4], FLY = [2.7, 0.6, 1.25], CODE_END = 4.7, CODE_REST = [9.5, 1.5, 1.6], CODE_T = 0, SRCH = 9;   /* [시작, 픽셀마다의 시차, 하나가 걸리는 시간](초) · 다 모인 때 · [머무는 시간, 거꾸로 푸는 빠르기, 코드로 머무는 시간] */
+    var CPX = 0.36, CTURN = 2.6, CHS = [], CFT = new Float64Array(N), CFC = new Uint8Array(N), CHV = new Float32Array(N), CBX = null, GRAIN = SWA && SWA.max / N > 4 ? [0.3, 1.175] : [0.4, 2.35];
+    var GLY = { a: '00e1fhf', b: 'gguhhhu', c: '00ehghe', d: '11fhhhf', e: '00ehvge', f: '68u8888', g: '00fhhhf1e', h: 'ggmphhh', i: '40c444e', j: '2062222ic', k: 'ggikoki', l: 'c44444e', m: '00qllll', n: '00mphhh', o: '00ehhhe', p: '00uhhhugg', q: '00fhhhf11', r: '00mpggg', s: '00fge1u', t: '88u8896',
+      u: '00hhhjd', v: '00hhha4', w: '00hhlla', x: '00ha4ah', y: '00hhhhf1e', z: '00v248v', '(': '2488842', ')': '8422248', '{': '3448443', '}': 'o44244o', '.': '0000004', ',': '00000448', ';': '00400448' };   /* 픽셀 한 줄 = 32진수 한 글자. 위 일곱 줄 + 아래로 내려오는 두 줄 */
+    function Px(x, y, k, ink, up, go){ this.x = x; this.y = y; this.k = k; this.ink = ink; this.up = up; this.go = go; this.a = Math.atan2(y, x); this.r = Math.sqrt(x * x + y * y); this.gr = []; }   /* 자리 · 찍히는 차례 · 먹의 짙기 · 일어나는 때 · 풀리는 때 · 알갱이 */
     if (S3D) (function(){
-      var px = [], per = SWA.max / N, tt = 0, S = 48, PI2 = Math.PI * 2, byA = function(a, b){ return a.a - b.a; }, byR = function(a, b){ return a.r - b.r; }, cs, s;
-      CODE.forEach(function(l, r){
+      var rows = play.toString().split('\n').slice(1, -1), ind = (rows[0] || '').search(/\S/), per = SWA.max / N, LP = 16, S = 48, PI2 = Math.PI * 2, byA = function(a, b){ return a.a - b.a; }, byR = function(a, b){ return a.r - b.r; }, W = 0, H = (rows.length - 1) * LP + 7, tt = 0, ps = [], rc, rp, cs, s;
+      function at(w){ for (var r = 0; r < rows.length; r++) if (rows[r].indexOf('.' + w + '(') > 0) return r; return 0; }   /* 그 일이 적힌 줄 */
+      rows = rows.map(function(l){ l = l.slice(ind); W = Math.max(W, l.length * 6 - 1); return l; }); CPX = Math.min(36 / W, 32 / H); rc = at('cube'); rp = at('particle');
+      rows.forEach(function(l, r){
         for (var c = 0, x, y, m, X, Y; c < l.length; c++) {
-          if (l[c] === ' ') continue; tt++; m = GLY[l[c]]; CHS.push([tt, ((c + 1) * 6 - 42) * CPX, (41.5 - r * 12) * CPX]);
-          for (y = 0; y < m.length; y++) for (x = 0; x < 5; x++) if (parseInt(m[y], 32) >> (4 - x) & 1) { X = (c * 6 + x - 44) * CPX; Y = (45 - r * 12 - y) * CPX; px.push({ x: X, y: Y, k: tt, tn: '(){},;'.indexOf(l[c]) < 0 ? -0.93 : -0.55, o: 0.72 * (16.2 - Y) / 32.8 + 0.28 * (X + 16) / 32, a: Math.atan2(Y, X), r: Math.sqrt(X * X + Y * Y), n: 0 }); }
+          if (!(m = GLY[l[c]])) continue; tt++; CHS.push([tt, (c * 6 + 8.5 - W / 2) * CPX, (H / 2 - r * LP - 4) * CPX]);
+          for (y = 0; y < m.length; y++) for (x = 0; x < 5; x++) if (parseInt(m[y], 32) >> (4 - x) & 1) {
+            X = (c * 6 + x + 0.5 - W / 2) * CPX; Y = (H / 2 - r * LP - y - 0.5) * CPX;
+            ps.push(new Px(X, Y, tt, /[a-z]/.test(l[c]) && l.substr(c - 1, 3) !== '(t)' ? -0.93 : -0.55, RISE[0] + RISE[1] * (0.25 * Math.abs(r - rc) + 0.25 * (X / CPX / W + 0.5)), LOOSE[0] + LOOSE[1] * (0.25 * Math.abs(r - rp) + 0.25 * (X / CPX / W + 0.5))));
+          }
         }
         tt += 1.5;                                                                    /* 줄을 바꾸는 사이 */
       });
-      CHS.t = tt; px.sort(byA);
+      if (!tt) return;
+      CHS.t = tt; code = ps; ps = ps.slice().sort(byA);
       cs = boxes.map(function(b, i){ var a = Math.atan2(-b.gy, b.gx) + CTURN; return { i: i, a: a > Math.PI ? a - PI2 : a, r: Math.sqrt(b.gx * b.gx + b.gy * b.gy) }; }).sort(byA);
       for (s = 0; s < S; s++) (function(A, B){
-        var J = B.length * per, j = 0, k, p, q, b, x, y, a;
-        for (k = 0; k < J; k++) {
-          p = A[Math.floor(k * A.length / J)]; j = B[Math.floor(k / per)].i; q = k % per; b = boxes[j]; x = b.gx + (q & 1 ? 0.25 : -0.25); y = -b.gy + (q & 2 ? 0.25 : -0.25);
+        for (var J = B.length * per, k = 0, p, i, q, b, x, y, a; k < J; k++) {
+          p = A[Math.floor(k * A.length / J)]; i = B[Math.floor(k / per)].i; q = k % per; b = boxes[i]; x = b.gx + (q & 1 ? 0.25 : -0.25); y = -b.gy + (q & 2 ? 0.25 : -0.25);
           a = Math.atan2(y, x) - p.a + CTURN; a -= PI2 * Math.round(a / PI2);          /* 짝지은 자리로 가장 가깝게 도는 각 — 거기에 다 같이 도는 각을 더한다 */
-          CG[j * per + q] = { p: p, top: !p.n++, da: a - CTURN, dr: Math.sqrt(x * x + y * y) - p.r, z: per > 4 ? (q >> 2 ? -0.4125 : 0.7625) : 0.175, u: hs(j + q * 17.3) * PI2, c: hs(j * 3.3 + q * 5.9), w: hs(j * 1.9 + q * 11.7) };
+          q = { i: i, da: a - CTURN, dr: Math.sqrt(x * x + y * y) - p.r, oz: per > 4 ? (q >> 2 ? -0.4125 : 0.7625) : 0.175, f: hs(i + q * 17.3) * PI2, t0: FLY[0] + FLY[1] * p.r / 22 + hs(i * 1.9 + q * 11.7) * 0.06, dur: FLY[2] * (0.93 + 0.14 * hs(i * 3.3 + q * 5.9)), u: 0, x: 0, y: 0, z: 0, s: 0 };
+          p.gr.push(q); CFT[i] = Math.max(CFT[i], q.t0 + q.dur);
         }
-      })(px.slice(Math.round(s * px.length / S), Math.round((s + 1) * px.length / S)).sort(byR), cs.slice(Math.round(s * N / S), Math.round((s + 1) * N / S)).sort(byR));
+      })(ps.slice(Math.round(s * ps.length / S), Math.round((s + 1) * ps.length / S)).sort(byR), cs.slice(Math.round(s * N / S), Math.round((s + 1) * N / S)).sort(byR));
     })();
     var FLOW1 = 1.7, FLOW2 = 1.75, YT = [0, 0, 0], CF = new Uint8Array(N);                       /* 알갱이가 출발하는 데 걸리는 시간 · 하나가 흘러와 앉기까지 · 학년마다 흐른 시간(초) · 다 채워진 칸 (알갱이 대신 로고의 칸을 그린다) */
     /* 픽셀 커서 (03 인터랙션 · 테크): 누구나 아는 화살표. X 검은 테두리 · w 흰 속 */
@@ -862,43 +880,56 @@
         swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: stk > 0.01 ? 36 : 0, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 });
       lastFrameT = t;
     }
-    /* 01 재료: 픽셀마다 — 종이에 찍힌 납작한 먹 글자(타자) → 하나하나 일어선 큐브 → 가운데부터 감겨 들며 풀려나는 알갱이 → 로고의 칸. T = 이 이야기의 시각(초).
-       다 모이면 한동안 머물다가 거꾸로 풀려 다시 코드가 되고, 처음처럼 또 모인다. 커서로 휘저으면 그 둘레만 알갱이로 떠올랐다가, 멈추면 도로 앉는다 */
-    var TYPE = [0.4, 0.8], RISE = [1.35, 0.35, 0.35], FLY = [2.25, 0.6, 1.25], CODE_END = 4.3, CODE_REST = [9.5, 1.5, 1], CODE_T = 0, SRCH = 9;   /* [시작, 칸마다의 시차, 하나가 걸리는 시간] · 다 모인 때 · [머무는 시간, 거꾸로 푸는 빠르기, 코드로 머무는 시간] */
+    /* 01 재료: 화면에 적힌 네 줄이 하는 일 (t = 이 이야기의 시각, 초). 한 줄을 지우면 그 일도 화면에서 사라진다 */
+    function codeBox(x, y, z, sx, sy, sz, tn){ var X = CBX[0], Y = CBX[1], Z = CBX[2], k = CBX[3]; putW(X[0] * x + Y[0] * y + Z[0] * z, X[1] * x + Y[1] * y + Z[1] * z, X[2] * x + Y[2] * y + Z[2] * z, sx * k, sy * k, sz * k, tn, 0, QM); }
+    Px.prototype.type = function(t){                  /* 종이에 납작한 먹으로 찍힌다 */
+      if ((t - TYPE[0]) / TYPE[1] * CHS.t >= this.k && t <= this.up) codeBox(this.x, this.y, -0.98, CPX, CPX, 0.04, this.ink);
+    };
+    Px.prototype.cube = function(t){                  /* 그 자리에서 큐브로 일어선다 */
+      if (t <= this.up || t > this.go) return;
+      var a = sstep(0, 1, (t - this.up) / RISE[2]), s = CPX * (1 - 0.18 * a), h = 0.04 + (s - 0.04) * a;
+      codeBox(this.x, this.y, -1 + h / 2 + 1.3 * a, s, s, h, this.ink + (-0.4 - this.ink) * a);
+    };
+    Px.prototype.particle = function(t){              /* 큐브가 알갱이로 바스라지고, 가운데부터 다 같이 한 방향으로 감긴다 */
+      if (t <= this.go) return;
+      for (var k = 0, c = 0.82 * CPX, z = 0.3 + c / 2, w = sstep(0, 1, (t - this.go) / LOOSE[2]), q, u, e, h, f, r, a, l; k < this.gr.length; k++) {
+        q = this.gr[k]; if (t >= CFT[q.i] && SCM[q.i * 2] < 0.02) { q.u = 0; continue; }          /* 이미 로고가 된 칸 */
+        u = q.u = Math.max(0, Math.min(1, (t - q.t0) / q.dur)); e = sstep(0.05, 0.96, u); h = Math.sin(Math.PI * u); l = w * (1 - sstep(0.4, 1, u)); f = q.f + 2.2 * u;
+        r = this.r + q.dr * (q.dr < 0 ? sstep(0, 0.6, u) : e) + h * 0.6 * Math.sin(this.a * 2 + 1); a = this.a + q.da * e;
+        q.x = r * Math.cos(a) + l * 0.24 * Math.cos(f); q.y = r * Math.sin(a) + l * 0.24 * Math.sin(f); q.z = z + (q.oz - z) * e + l * 0.8 * Math.sin(f * 3) + h * (2 + 6 * Math.max(0, 1 - r / 17));
+        q.s = c + (0.2 - c) * w; q.s += (GRAIN[0] - q.s) * sstep(0.15, 0.6, u);
+        if (u < 0.72) codeBox(q.x, q.y, q.z, q.s, q.s, q.s, -0.4 * (1 - sstep(0.45, 1, u)));
+      }
+    };
+    Px.prototype.logo = function(t){                  /* 로고의 칸에 앉는다. 알갱이가 다 앉은 칸은 로고의 큐브가 된다 */
+      if (t > this.go) for (var k = 0, q, a, s; k < this.gr.length; k++) {
+        q = this.gr[k]; if (t >= CFT[q.i]) CFC[q.i] = 1; if (q.u < 0.72) continue;
+        a = sstep(0.72, 1, q.u); s = q.s + (0.5 - q.s) * a; codeBox(q.x, q.y, q.z, s, s, s + (GRAIN[1] - s) * a, -0.4 * (1 - sstep(0.45, 1, q.u)));
+      }
+    };
+    /* 그 이야기를 돌린다. 다 모이면 한동안 머물다가 거꾸로 풀려 다시 코드가 되고, 처음처럼 또 모인다. 커서로 휘저으면 그 둘레만 알갱이로 떠올랐다가, 멈추면 도로 앉는다 */
     function codeRun(ck, lt, cur, still, sdt){
-      var per = SWA.max / N, gs = sstep(0.2, 0.7, ck), X = qrot(QM, 1, 0, 0), Y = qrot(QM, 0, 1, 0), Z = qrot(QM, 0, 0, 1), T0 = RISE[0] - 0.05, T = lt, bl = 1, us = [], i, k, q, p, b, f, u, x, y, z, s, th, tn, e, h, a, r, v;
+      var T0 = RISE[0] - 0.05, T = still ? CODE_END : lt, bl = 1, i, k, q, b, s, v, a;
       if (gTo && !gTo.code) T = CODE_T;                                                /* 다른 화면으로 떠나는 동안에는 그 순간에 멈춘 채 물러난다 */
-      else if (lt > CODE_END && PH === undefined) {                                    /* 되풀이 */
+      else if (!still && lt > CODE_END && PH === undefined) {                          /* 되풀이 */
         a = (CODE_END - T0) / CODE_REST[1]; q = (lt - CODE_END) % (CODE_REST[0] + a + CODE_REST[2] + CODE_END - T0) - CODE_REST[0];
         T = q < 0 ? CODE_END : q < a ? CODE_END - q * CODE_REST[1] : Math.max(T0, T0 + q - a - CODE_REST[2]); if (q > a) bl = (q - a) % 1 < 0.55 ? 1 : 0;
       }
       CODE_T = T; SRCH = still ? 9 : 3.4 + 5.6 * sstep(FLY[0], FLY[0] + 0.5, T);           /* 그림자를 찾는 둘레: 종이에 붙어 있는 동안은 좁게 */
-      var ty = (T - TYPE[0]) / TYPE[1] * CHS.t, stir = cur ? Math.exp(-Math.max(0, performance.now() - ptr.t - 150) / 500) : 0;
-      function box(x, y, z, sx, sy, sz, tn){ putW(X[0] * x + Y[0] * y + Z[0] * z, X[1] * x + Y[1] * y + Z[1] * z, X[2] * x + Y[2] * y + Z[2] * z, sx * gs, sy * gs, sz * gs, tn, 0, QM); }
+      CBX = [qrot(QM, 1, 0, 0), qrot(QM, 0, 1, 0), qrot(QM, 0, 0, 1), sstep(0.2, 0.7, ck)];
+      CFC.fill(code.length ? 0 : 1); play(T);
+      var stir = cur ? Math.exp(-Math.max(0, performance.now() - ptr.t - 150) / 500) : 0;
       for (i = 0; i < N; i++) {
         b = boxes[i]; v = 0;
         if (stir > 0.01) { v = (b.gx - cur.x) * (b.gx - cur.x) + (b.gy - cur.y) * (b.gy - cur.y); v = v < 60 ? stir * sstep(0, 1, 1.25 * (1 - v / 60)) : 0; }
         CHV[i] += (v - CHV[i]) * (1 - Math.exp(-sdt * (v > CHV[i] ? 10 : 4))); v = CHV[i] < 0.004 ? CHV[i] = 0 : CHV[i];
-        for (k = 0, f = 1; k < per; k++) { q = CG[i * per + k]; u = us[k] = still ? 1 : Math.max(0, Math.min(1, (T - FLY[0] - q.p.r / 22 * FLY[1] - q.w * 0.06) / (FLY[2] * (0.93 + 0.14 * q.c)))); if (u < f) f = u; }
-        CFC[i] = f >= 1 ? 1 : 0;
-        if (f >= 1 && SCM[i * 2] < 0.02) {                                            /* 다 찬 칸은 로고가 그린다. 휘저은 자리에서는 그 겉면이 알갱이 넷으로 갈라져 봉긋이 떠오른다 */
-          s = 0.5 - 0.17 * sstep(0, 0.5, v); if (v) for (k = 0; k < 4; k++) box(b.gx + (k & 1 ? 0.25 : -0.25), -b.gy + (k & 2 ? 0.25 : -0.25), 1.33 - s / 2 + v * v * (3.4 + 1.2 * CG[i * per + k].c), s, s, s, 0);
-          continue;
-        }
-        for (k = 0; k < per; k++) {
-          q = CG[i * per + k]; p = q.p; u = us[k]; if (u <= 0 && (!q.top || p.k > ty)) continue;   /* 풀리기 전에는 픽셀마다 큐브 하나만 */
-          a = sstep(0, 1, (T - RISE[0] - p.o * RISE[1]) / RISE[2]); tn = p.tn + (-0.4 - p.tn) * a; s = CPX * (1 - 0.18 * a); th = 0.04 + (s - 0.04) * a; x = p.x; y = p.y; z = -1 + th / 2 + 1.3 * a;
-          if (u > 0) {
-            e = sstep(0.05, 0.96, u); h = Math.sin(Math.PI * u); f = q.u + 2.2 * u; r = p.r + q.dr * e + h * 0.6 * Math.sin(p.a * 2 + 1); a = p.a + q.da * e;
-            x = r * Math.cos(a) + h * 0.22 * Math.cos(f); y = r * Math.sin(a) + h * 0.22 * Math.sin(f); z += (q.z - z) * e + h * (2 + 6 * Math.max(0, 1 - r / 17));
-            s += (0.2 - s) * sstep(0, 0.22, u); s += ((per > 4 ? 0.3 : 0.4) - s) * sstep(0.15, 0.6, u); a = sstep(0.72, 1, u); s += (0.5 - s) * a; th = s + ((per > 4 ? 1.175 : 2.35) - s) * a; tn *= 1 - sstep(0.45, 1, u);
-          }
-          box(x, y, z, s, s, th, tn);
-        }
+        if (!CFC[i] || !v || SCM[i * 2] >= 0.02) continue;
+        s = 0.5 - 0.17 * sstep(0, 0.5, v);                                            /* 휘저은 자리에서는 다 찬 칸의 겉면이 알갱이 넷으로 갈라져 봉긋이 떠오른다 */
+        for (k = 0; k < 4; k++) codeBox(b.gx + (k & 1 ? 0.25 : -0.25), -b.gy + (k & 2 ? 0.25 : -0.25), 1.33 - s / 2 + v * v * (3.4 + 1.2 * hs(i * 3.3 + k * 5.9)), s, s, s, 0);
       }
-      if (!still && T > TYPE[0] - 0.1 && T < RISE[0] + 0.12 && bl) {                       /* 글자를 찍는 네모 커서 */
-        for (k = 0, q = [0, -42 * CPX, 41.5 * CPX]; k < CHS.length && CHS[k][0] <= ty; k++) q = CHS[k];
-        s = 1 - sstep(RISE[0] - 0.08, RISE[0] + 0.12, T); if (s > 0.02) box(q[1], q[2], -0.96, CPX * 5 * s, CPX * 9, 0.04, -0.93);
+      if (CHS.t && !still && T > TYPE[0] - 0.1 && T < RISE[0] + 0.12 && bl) {                       /* 글자를 찍는 네모 커서 */
+        a = (T - TYPE[0]) / TYPE[1] * CHS.t; for (k = 0, q = [0, CHS[0][1] - 6 * CPX, CHS[0][2]]; k < CHS.length && CHS[k][0] <= a; k++) q = CHS[k];
+        s = 1 - sstep(RISE[0] - 0.08, RISE[0] + 0.12, T); if (s > 0.02) codeBox(q[1], q[2], -0.96, CPX * 5 * s, CPX * 9, 0.04, -0.93);
       }
     }
     /* 02 커리큘럼: 알갱이마다 — 글 아래 바닥에서 떠올라 → 바닥을 따라 조형물 발치로 흘러가 → 부드럽게 감아 오르며 제자리에 앉는다 */
