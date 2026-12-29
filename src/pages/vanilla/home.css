@@ -176,8 +176,12 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 #c1[data-step="1"] .lbox{left:38%;right:-7%;top:4%;bottom:25%}   /* ① 공간: 미디어 월이 화면 오른쪽 끝을 넘어 관객을 감싼다. 아래는 영상이 이어지는 바닥 */
 #c1[data-step="2"] .lbox{left:44%;right:1%}                       /* ② 세계: 비스듬히 누운 땅이라 넓게 */
 #c1[data-step="3"] .lbox{bottom:19%}                              /* ③ 반응: 조형물 아래로 바닥과 비친 상이 보일 자리 */
-#c1[data-step="4"] .lbox{left:46%;right:5%;top:12%;bottom:9%}     /* ④ 축제: 로고와 그 아래 벽에 지는 그림자 글자(DIAF)까지 */
-@media (max-aspect-ratio:3/2){#c1[data-step="4"] .lbox{left:42%;right:8%}}   /* 가로가 짧은 창: DIAF 네 글자가 오른쪽 차례에 닿지 않게 조금 왼쪽으로 */
+#c1[data-step="4"] .lbox{left:37%;right:0;top:14%;bottom:19%}       /* ④ 축제: 깃발이 놓일 자리. 깃대는 화면 오른쪽 밖에 있다 (home.js 의 flagFrame) */
+html.flagged body{transition:background-color .1s linear .2s}       /* 깃발이 화면을 다 덮고 있는 동안 뒤의 바탕이 흰 벽이 된다 */
+html.veiled .site-header{--fg:#f4f4f2;--fg2:rgba(244,244,242,.72);--fg3:rgba(244,244,242,.5);--line2:rgba(244,244,242,.36);--bg:#0b0b0b}   /* 깃발이 물러날 때까지: 머리줄은 흰빛 그대로, 글과 단계 표시는 기다린다 */
+#c1 .dots{transition:opacity .3s var(--ease)}
+html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s}
+html.flagged .progress{--fg:#f4f4f2;--fg2:rgba(244,244,242,.72);--fg3:rgba(244,244,242,.5);--line2:rgba(244,244,242,.36);--bg:#0b0b0b;color:#f4f4f2}
 .ov .lead{margin-top:clamp(14px,2.2vh,22px);max-width:40ch}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
 .idx{margin-top:clamp(22px,4vh,44px);border-top:1px solid var(--fg)}
@@ -204,7 +208,7 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 .diaf b{font:600 clamp(19px,1.7vw,26px)/1 var(--font-brand);letter-spacing:.02em;padding:0 .06em;background:linear-gradient(var(--key),var(--key)) 0 92%/100% .22em no-repeat;transition:background-size .3s var(--ease)}
 .diaf span{color:var(--fg2)}
 .diaf i{font-style:normal;display:inline-block;transition:transform .3s var(--ease)}
-.diaf:hover b,.diaf:focus-visible b,.diaf.on b{background-size:100% .66em}
+.diaf:hover b,.diaf:focus-visible b{background-size:100% .66em}
 .diaf:hover i,.diaf:focus-visible i{transform:translate(2px,-2px)}
 #c1 .panel[data-s="4"] .body{text-wrap:balance}
 
@@ -303,7 +307,7 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
   .steps .lbox{position:relative;inset:auto;left:auto;right:auto;top:auto;bottom:auto;flex:1;min-height:0;margin:6px 0 10px}
   #c1[data-step] .lbox{left:auto;right:auto;top:auto;bottom:auto}
   #c1[data-step="1"] .lbox,#c1[data-step="3"] .lbox{margin-bottom:9svh}   /* 무대 단계: 조형물 아래 바닥이 보일 만큼 띄운다 */
-  #c1[data-step="4"] .lbox{margin-bottom:5svh}                             /* 로고 둘레의 벽까지 보일 자리 */
+  #c1[data-step="4"] .lbox{margin-bottom:3svh}                             /* 깃발의 그림자가 질 자리 */
   .steps .panels{position:relative;width:100%}
   .panel:not(.on){position:absolute;left:0;right:0;bottom:0}      /* 지금 단계 글만 높이를 차지 — 남는 높이는 조형물 자리로 */
   .body{font-size:13px;line-height:1.65}
