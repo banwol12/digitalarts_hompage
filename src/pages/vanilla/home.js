@@ -859,12 +859,12 @@
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ * (1 - 0.74 * eye.dip); PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT, snapLight: STATIC,
         cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * Math.max(ldk, stk) + 0.1 * cdk,
-        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: stk > 0.01 ? 36 : 0 });
+        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: stk > 0.01 ? 36 : 0, search: cdk > 0.002 ? SRCH : 9 });
       lastFrameT = t;
     }
     /* 01 재료: 픽셀마다 — 종이에 찍힌 납작한 먹 글자(타자) → 하나하나 일어선 큐브 → 가운데부터 감겨 들며 풀려나는 알갱이 → 로고의 칸. T = 이 이야기의 시각(초).
        다 모이면 한동안 머물다가 거꾸로 풀려 다시 코드가 되고, 처음처럼 또 모인다. 커서로 휘저으면 그 둘레만 알갱이로 떠올랐다가, 멈추면 도로 앉는다 */
-    var TYPE = [0.4, 0.8], RISE = [1.35, 0.35, 0.35], FLY = [2.25, 0.6, 1.25], CODE_END = 4.3, CODE_REST = [9.5, 1.5, 1], CODE_T = 0;   /* [시작, 칸마다의 시차, 하나가 걸리는 시간] · 다 모인 때 · [머무는 시간, 거꾸로 푸는 빠르기, 코드로 머무는 시간] */
+    var TYPE = [0.4, 0.8], RISE = [1.35, 0.35, 0.35], FLY = [2.25, 0.6, 1.25], CODE_END = 4.3, CODE_REST = [9.5, 1.5, 1], CODE_T = 0, SRCH = 9;   /* [시작, 칸마다의 시차, 하나가 걸리는 시간] · 다 모인 때 · [머무는 시간, 거꾸로 푸는 빠르기, 코드로 머무는 시간] */
     function codeRun(ck, lt, cur, still, sdt){
       var per = SWA.max / N, gs = sstep(0.2, 0.7, ck), X = qrot(QM, 1, 0, 0), Y = qrot(QM, 0, 1, 0), Z = qrot(QM, 0, 0, 1), T0 = RISE[0] - 0.05, T = lt, bl = 1, us = [], i, k, q, p, b, f, u, x, y, z, s, th, tn, e, h, a, r, v;
       if (gTo && !gTo.code) T = CODE_T;                                                /* 다른 화면으로 떠나는 동안에는 그 순간에 멈춘 채 물러난다 */
@@ -872,7 +872,7 @@
         a = (CODE_END - T0) / CODE_REST[1]; q = (lt - CODE_END) % (CODE_REST[0] + a + CODE_REST[2] + CODE_END - T0) - CODE_REST[0];
         T = q < 0 ? CODE_END : q < a ? CODE_END - q * CODE_REST[1] : Math.max(T0, T0 + q - a - CODE_REST[2]); if (q > a) bl = (q - a) % 1 < 0.55 ? 1 : 0;
       }
-      CODE_T = T;
+      CODE_T = T; SRCH = still ? 9 : 3.4 + 5.6 * sstep(FLY[0], FLY[0] + 0.5, T);           /* 그림자를 찾는 둘레: 종이에 붙어 있는 동안은 좁게 */
       var ty = (T - TYPE[0]) / TYPE[1] * CHS.t, stir = cur ? Math.exp(-Math.max(0, performance.now() - ptr.t - 150) / 500) : 0;
       function box(x, y, z, sx, sy, sz, tn){ putW(X[0] * x + Y[0] * y + Z[0] * z, X[1] * x + Y[1] * y + Z[1] * z, X[2] * x + Y[2] * y + Z[2] * z, sx * gs, sy * gs, sz * gs, tn, 0, QM); }
       for (i = 0; i < N; i++) {

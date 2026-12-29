@@ -97,14 +97,14 @@ void main(){
 const LIGHT = /* glsl */`
 uniform sampler2D tShadow;
 uniform mat4 uLVP;
-uniform float uLRange, uSoft, uShadowW, uTexel, uLI, uPoolR, uMode;
+uniform float uLRange, uSoft, uSearch, uShadowW, uTexel, uLI, uPoolR, uMode;    /* uSearch: 가리는 것을 찾는 둘레 — 가리는 것이 바닥에서 높이 뜰수록 넓어야 한다. 낮게 뜬 작은 것(글자의 픽셀)은 좁혀야 빠뜨리지 않는다 (그림자에 흰 점이 박히지 않게) */
 uniform vec3 uL, uLCol;
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 vec2 vogel(int i, int n, float phi){ float r = sqrt((float(i) + 0.5) / float(n)), t = float(i) * 2.39996323 + phi; return r * vec2(cos(t), sin(t)); }
 float pcss(vec3 pW, float bias){
   vec3 sc = (uLVP * vec4(pW, 1.0)).xyz * 0.5 + 0.5;
   if (sc.x < 0.0 || sc.x > 1.0 || sc.y < 0.0 || sc.y > 1.0 || sc.z > 1.0) return 1.0;
-  float dr = sc.z - bias / uLRange, phi = ign(gl_FragCoord.xy) * 6.2831853, sr = uSoft * 9.0 / uShadowW, sum = 0.0, cnt = 0.0;
+  float dr = sc.z - bias / uLRange, phi = ign(gl_FragCoord.xy) * 6.2831853, sr = uSoft * uSearch / uShadowW, sum = 0.0, cnt = 0.0;
   for (int i = 0; i < NB; i++) { float d = texture2D(tShadow, sc.xy + vogel(i, NB, phi) * sr).r; if (d < dr) { sum += d; cnt += 1.0; } }
   if (cnt < 0.5) return 1.0;
   float pen = clamp((dr - sum / cnt) * uLRange * uSoft / uShadowW, uTexel * 1.5, sr), lit = 0.0;
@@ -728,7 +728,7 @@ export function createHomeScene({ canvas, cells, small }){
   const model = new Matrix4(), euler = new Euler(0, 0, 0, 'XYZ');
   const posTex = { value: null }, velTex = { value: null };
   const common = {
-    tShadow: { value: shadowRT.depthTexture }, uLVP: { value: new Matrix4() }, uLRange: { value: 160 }, uSoft: { value: 0.09 }, uShadowW: { value: 80 },
+    tShadow: { value: shadowRT.depthTexture }, uLVP: { value: new Matrix4() }, uLRange: { value: 160 }, uSoft: { value: 0.09 }, uSearch: { value: 9 }, uShadowW: { value: 80 },
     uTexel: { value: 1 / SM }, uLI: { value: 2.6 }, uPoolR: { value: 30 }, uMode: { value: 1 }, uL: { value: L }, uLCol: { value: new Vector3(1.0, 0.96, 0.9) },
     uModel: { value: model }, uScale: { value: 1 }, uTime: { value: 0 }, uFlat: { value: 0 }, uFade: { value: 1 },
     uMed: { value: new Vector4(0, 99, 1, 0) }, tLand: { value: null }, tFlow: { value: null }, uFlow: { value: 0 }, uMI: { value: new Matrix3() }, uPt: { value: new Vector4() }
@@ -954,7 +954,7 @@ export function createHomeScene({ canvas, cells, small }){
       Object.assign(lightCam, { left: -hw, right: hw, top: hw, bottom: -hw, near: dist - hw * 2, far: dist + hw * 2 }); lightCam.updateProjectionMatrix();
       lightCam.position.copy(L).multiplyScalar(dist); lightCam.lookAt(0, 0, 0); lightCam.updateMatrixWorld();
       common.uLVP.value.multiplyMatrices(lightCam.projectionMatrix, lightCam.matrixWorldInverse);
-      common.uLRange.value = hw * 4; common.uShadowW.value = hw * 2;
+      common.uLRange.value = hw * 4; common.uShadowW.value = hw * 2; common.uSearch.value = st.search || 9;
       cubeMat.uniforms.uNOff.value = 0.08 * st.s; cubeMat.uniforms.uBias.value = 0.03 * st.s;
 
       /* 무대 바닥: 조형물 아래 (17 + 띄운 칸)·배율. 글자 자리는 화면 좌표로 받아 바닥 좌표로 옮긴다 (조형물이 움직이거나 커져도 글자는 화면의 제자리) */
