@@ -231,7 +231,6 @@ const text = {
 
   /* 정보 줄이기 (2026-12-27): 줄여서 다시 쓴 문구 */
   '해마다 하나의 주제를 정하고, 그해의 작업을 한 전시장에 모읍니다.': 'Each year we settle on one theme and bring that year\'s work together in one exhibition hall.',
-  '문(門)': 'Door (門)',
   '기초에서 확장, 창작으로 이어지는 학년별 대표 과목입니다.': 'Key courses for each year, from foundations through expansion to creation.',
   '기술과 예술 양쪽에서 공부한 교수진이 함께 가르칩니다.': 'Taught by faculty trained in both technology and art.',
 
