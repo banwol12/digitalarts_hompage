@@ -467,7 +467,7 @@ void main(){                 /* position.xy = 몇 번째 점인지(소수까지)
 const CLOTH_FS = /* glsl */`
 uniform mat4 uModel;
 uniform sampler2D tMark;     /* 로고의 모양 (칸 하나 = 8점, 가장자리를 아주 조금 풀었다) */
-uniform float uK, uShA, uTone, uHug;   /* uTone: 움직이는 동안 종이보다 아주 조금 어둑하다 — 빛 받는 결이 희게 드러나고, 떨어질 때 종이와 갈라져 보인다 · uHug: 바짝 달라붙은 정도 */
+uniform float uK, uShA, uSh, uTone, uHug;   /* uTone: 움직이는 동안 종이보다 아주 조금 어둑하다 — 빛 받는 결이 희게 드러나고, 떨어질 때 종이와 갈라져 보인다 · uHug: 바짝 달라붙은 정도 */
 varying vec3 vW, vN, vP;
 varying float vA;
 ${LIGHT}
@@ -480,7 +480,7 @@ void main(){
     cav = max(cav, h * 0.55 * (1.0 - mark(vP.xy)));
   }
   float nv = dot(n, V), back = smoothstep(-0.05, -0.3, nv); vec3 m = nv < 0.0 ? normalize(n - V * nv * 1.02) : n;   /* 뒷면은 뒤집어 본다. 접힌 마루에서 딱 자르면 가는 먹선이 새어, 앞면의 결에서 뒷면의 결로 부드럽게 넘긴다 */
-  float sh = pcss(vW + mix(m, -n, step(0.5, back)) * 0.22 * uScale, 0.05 * uScale), f = (dot(up, uL) + 0.06) / 1.06, d = mix(max((dot(m, uL) + 0.06) / 1.06, 0.0), max((0.06 - dot(n, uL)) / 1.06, 0.0), back);
+  float sh = mix(1.0, pcss(vW + mix(m, -n, step(0.5, back)) * 0.22 * uScale, 0.05 * uScale), uSh), f = (dot(up, uL) + 0.06) / 1.06, d = mix(max((dot(m, uL) + 0.06) / 1.06, 0.0), max((0.06 - dot(n, uL)) / 1.06, 0.0), back);
   float a = pow(1.0 - uShA, 2.2), amb = a * f / (1.0 - a);                               /* 펼친 천에 진 그림자 = 종이에 진 그림자와 같은 짙기 */
   float k = (amb * (0.55 + 0.45 * abs(dot(mix(m, n, back), up))) * (1.0 - 0.75 * cav) + d * sh) / (amb + f);
   k = k > 1.0 ? 1.0 + (0.075 + 2.4 * (1.0 - uTone)) * (1.0 - exp((1.0 - k) * 1.3)) : k;
@@ -820,7 +820,7 @@ export function createHomeScene({ canvas, cells, small }){
   });
   const wall = new Mesh(new PlaneGeometry(600, 400), wallMat); wall.frustumCulled = false; wall.renderOrder = -1;
   /* 천: 점의 자리와 그늘을 homeCloth.js 가 프레임마다 채우고, 그릴 때는 점 사이를 CR 등분해 매끈하게 잇는다 */
-  const CR = tier > 1 ? 3 : 2, cloth = createCloth({ cells, fine: tier > 1 }), clGeo = new BufferGeometry(), clU = { ...common, uWallZ: wallMat.uniforms.uWallZ, uShA: { value: 0.38 }, uK: { value: 1 }, uTone: { value: 1 }, uHug: { value: 0 }, tCl: { value: null }, uCN: { value: new Vector2() }, tMark: { value: null } };
+  const CR = tier > 1 ? 3 : 2, cloth = createCloth({ cells, fine: tier > 1 }), clGeo = new BufferGeometry(), clU = { ...common, uWallZ: wallMat.uniforms.uWallZ, uShA: { value: 0.38 }, uSh: { value: 1 }, uK: { value: 1 }, uTone: { value: 1 }, uHug: { value: 0 }, tCl: { value: null }, uCN: { value: new Vector2() }, tMark: { value: null } };
   { const d = cloth.mark(8), t = new DataTexture(d.data, d.w, d.h, RedFormat, UnsignedByteType); t.minFilter = t.magFilter = LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; clU.tMark.value = t; }
   const clMat = new ShaderMaterial({ vertexShader: CLOTH_VS, fragmentShader: CLOTH_FS, defines: { NB: SQ[2], NP: SQ[3] }, uniforms: clU, side: DoubleSide, transparent: true, premultipliedAlpha: true });
   const clDepth = new ShaderMaterial({ vertexShader: CLOTH_VS, fragmentShader: 'void main(){ gl_FragColor = vec4(1.0); }', colorWrite: false, side: DoubleSide, uniforms: clU });
@@ -1002,8 +1002,8 @@ export function createHomeScene({ canvas, cells, small }){
         swU.uSwW.value = sw.world ? 1 : 0; swU.uSwB.value = sw.bevel === undefined ? 0.3 : sw.bevel; swU.uMir.value.set(sw.mirror || 0, (st.stage ? st.stage.y : 20) * st.s, CT, ST);
       }
       /* 천: 보이는 만큼 짜 두고(창 크기가 바뀌면 새로), 이야기의 시각까지 움직임을 이어 계산한다 */
-      const cl = st.cloth, clOn = !!cl && !post && (clothFit(cl.ext, cl.T < 0.1), cloth.run(cl.T, cl.dt, cl.cur, cl.ahead));
-      veil.visible = shadowVeil.visible = clOn; if (clOn) { clU.uK.value = cl.k; clU.uTone.value = cloth.tone(cl.T); clU.uHug.value = cloth.hug(cl.T); clU.tCl.value.needsUpdate = true; }
+      const cl = st.cloth, clOn = !!cl && !post && (cl.go || clothFit(cl.ext, cl.T < 0.1), cloth.run(cl.T, cl.dt, cl.cur, cl.ahead));
+      veil.visible = shadowVeil.visible = clOn; if (clOn) { clMat.depthWrite = cl.k > 0.99; clU.uK.value = cl.k; clU.uSh.value = cl.sh; clU.uTone.value = cloth.tone(cl.T); clU.uHug.value = cloth.hug(cl.T); clU.tCl.value.needsUpdate = true; }
       wallMat.uniforms.uShA.value = st.shade || 0.3;
       /* 물감: 진로 화면에 들어서면 9초치를 미리 흘려 둔다 (한 장에 네 걸음씩 — 한꺼번에 하면 멈칫한다). 그래서 그 차례가 오면 이미 결이 접히고 섞인 모습이다. 보이는 동안만 이어서 흐른다 */
       const fl = st.flow; common.uFlow.value = fl && fl.show ? 1 : 0;

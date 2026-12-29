@@ -19,7 +19,7 @@ function ruler(a, b, core, d0, dmax){
 
 export function createCloth({ cells, fine }){
   const D0 = fine ? 0.66 : 1, DMAX = fine ? 2 : 3;
-  let ext = null, X, Y, nx = 0, ny = 0, n = 0, P, O, V, G, W, NO, OUT, lx, ly, up, now = -1, phase = -1, flip = 0;
+  let ext = null, X, Y, nx = 0, ny = 0, n = 0, P, O, V, G, W, NO, OUT, lx, ly, up, dy, now = -1, phase = -1, flip = 0;
   const K = {}, form = new Float32Array(M * M), logo = new Float32Array(M * M), bump = { x: 0, y: 0, k: 0 };
   /* 로고 자리: 칸 안쪽 1, 바깥으로 반 칸 사이에 0 (천이 모서리를 타고 넘게) */
   for (let j = 0, o = 0; j < M; j++) for (let i = 0; i < M; i++, o++) {
@@ -32,7 +32,7 @@ export function createCloth({ cells, fine }){
     if (ext && e[0] > ext[0] - 4 && e[1] < ext[1] + 4 && e[2] > ext[2] - 4 && e[3] < ext[3] + 4 && !(fresh && (e[1] - e[0]) * (e[3] - e[2]) < 0.7 * (ext[1] - ext[0]) * (ext[3] - ext[2]))) return false;
     ext = e.slice(); X = ruler(e[0] - 5, e[1] + 5, 18.6, D0, DMAX); Y = ruler(e[2] - 10, e[3] + 5, 18.6, D0, DMAX);
     nx = X.length; ny = Y.length; n = nx * ny; P = new Float32Array(n * 3); O = new Float32Array(n * 3); V = new Float32Array(n * 3); G = new Float32Array(n * 3); W = new Float32Array(n); NO = new Float32Array(n * 3); OUT = new Float32Array(n * 4);
-    lx = new Float32Array(nx); ly = new Float32Array(ny); up = new Float32Array(nx); for (let i = 0; i + 1 < nx; i++) lx[i] = X[i + 1] - X[i]; for (let j = 0; j + 1 < ny; j++) ly[j] = Y[j + 1] - Y[j];
+    lx = new Float32Array(nx); ly = new Float32Array(ny); up = new Float32Array(nx); dy = new Float32Array(nx); for (let i = 0; i + 1 < nx; i++) lx[i] = X[i + 1] - X[i]; for (let j = 0; j + 1 < ny; j++) ly[j] = Y[j + 1] - Y[j];
     now = phase = -1; lay(0, 0); shade(); return true;
   }
   function lay(dy, z){ for (let j = 0, o = 0; j < ny; j++) for (let i = 0; i < nx; i++, o += 3) { P[o] = X[i]; P[o + 1] = Y[j] + dy; P[o + 2] = z; } O.set(P); G.set(P); V.fill(0); }
@@ -128,17 +128,18 @@ export function createCloth({ cells, fine }){
     if (p === 2) return;
     Object.assign(K, { st: 1e-5, sh: 1e-5, bd: 2e-5, drag: 0.6, air: 6, mu: 0.25, g: 0, puff: 0, pz: 0 });
     press(T);
-    if (p === 0) K.pz = -(20 + 2600 * ss(2.7, 3.3, T)) * (1 - ss(D - 0.1, D, T));             /* 공기가 빠지며 천이 달라붙는다 */
+    if (p === 0) K.pz = -(20 + 380 * (ss(0.3, 0.7, T) * (1 - ss(1.02, 1.2, T)) + ss(1.4, 1.75, T) * (1 - ss(2.12, 2.35, T))) + 2600 * ss(2.62, 3.25, T)) * (1 - ss(D - 0.1, D, T));   /* 모양을 알아볼 만큼 천이 감싸고, 다음 모양으로 바뀌는 사이에는 느슨해진다. 마지막에는 공기가 다 빠지며 바짝 달라붙는다 */
     else if (p === 1) Object.assign(K, { mu: 0.02, air: 3, drag: 0.3, g: -170, puff: 260 * (1 - ss(0.1, 0.5, T - D)) });   /* 훅 부풀었다가 떨어진다 */
     else {                                                                                   /* 아래에서 위로 끌어 올려 덮는다 → 네 가장자리를 제자리에 → 로고가 가라앉고 다시 빈 종이 */
       const u = T - C, H = Y[ny - 1] - Y[0] + 2, r = (ny - 1) * nx, e = ss(1.55, 1.95, u);
       if (u > 1.55 && W[0] > 0) { hold(2); G.set(P); }
       for (let i = 0; i < nx; i++) {
         const o = (r + i) * 3, k = ss(0, 1.3, u - 0.3 * (1 - (X[i] - X[0]) / (X[nx - 1] - X[0]))), y = Y[ny - 1] - H * (1 - k);
-        up[i] = (y - G[o + 1]) / dt; G[o] = X[i]; G[o + 1] = y; G[o + 2] = (VEIL.TH + 3 + 1.6 * Math.sin(X[i] * 0.3 + u * 6)) * (1 - ss(1.1, 1.65, u));
+        dy[i] = y - Y[ny - 1]; up[i] = (y - G[o + 1]) / dt; G[o] = X[i]; G[o + 1] = y; G[o + 2] = (VEIL.TH + 3 + 1.6 * Math.sin(X[i] * 0.3 + u * 6)) * (1 - ss(1.1, 1.65, u));
       }
       if (e > 0) for (let q = 0; q < n; q++) if (W[q] === 0) { const o = q * 3, i = q % nx, j = (q - i) / nx; G[o] += (X[i] - G[o]) * e; G[o + 1] += (Y[j] - G[o + 1]) * e; G[o + 2] *= 1 - e; }
       lead = u < 1.7; K.g = -110 * (1 - ss(1.35, 1.75, u)); K.air = 3; K.mu = 0.1; K.pz = -(700 * ss(1.25, 1.85, u)); K.drag = 7;
+      const f = 1 - Math.exp(-dt * 16 * ss(0.8, 1.3, u) * (1 - ss(1.6, 1.9, u))); if (f > 1e-4) for (let q = 0; q < n; q++) if (W[q] > 0) { const o = q * 3, i = q % nx; P[o] += (X[i] - P[o]) * f; P[o + 1] += (Y[(q - i) / nx] + dy[i] - P[o + 1]) * f; V[o] *= 1 - f; V[o + 1] += (up[i] - V[o + 1]) * f; }   /* 벽에 붙기 직전에 주름을 펴서 당긴다 — 접힌 채 눌리면 잔주름이 자글자글하게 남는다 */
       if (T > VEIL.SINK + 0.6) { const c = 1 - Math.exp(-dt * 8); for (let q = 0; q < n; q++) { const o = q * 3, i = q % nx; P[o] += (X[i] - P[o]) * c; P[o + 1] += (Y[(q - i) / nx] - P[o + 1]) * c; P[o + 2] *= 1 - c; } }   /* 남은 주름을 다린다 */
     }
     solve(Math.max(2, Math.min(10, Math.round(dt / SUB))), dt, lead); normals();
@@ -157,7 +158,7 @@ export function createCloth({ cells, fine }){
     tone(T){ return 1 - 0.045 * (T < VEIL.COVER ? ss(0.1, 0.8, T) : 1 - ss(VEIL.SINK + 0.5, VEIL.LOOP - 0.1, T)); },
     /* T: 이야기의 시각. 뒤로 가거나 크게 건너뛰면 그 대목의 처음부터 따라잡는다 (검수 화면은 그 시각까지 미리 돌린다). 그릴 것이 있으면 true */
     run(T, dt, cur, catchUp){
-if (T < now - 1e-6 || now < 0) { phase = -1; now = T >= VEIL.COVER ? VEIL.COVER : 0; } if (!catchUp && T - now > 0.5) now = T;
+      if (T < now - 1e-6 || now < 0) { phase = -1; now = T >= VEIL.COVER ? VEIL.COVER : 0; } if (!catchUp && T - now > 0.5) now = T;
       /* 커서: 천 밑에 넣은 손처럼 따라다니며 천을 들어 올린다. 멈추면 빠진다 */
       if (cur) { const e = bump.k < 0.02 ? 1 : 1 - Math.exp(-dt * 14); bump.x += (cur.x - bump.x) * e; bump.y += (cur.y - bump.y) * e; }
       bump.k += ((cur && (T < VEIL.DROP - 0.3 || T > VEIL.SINK) ? cur.k : 0) - bump.k) * (catchUp ? 1 : 1 - Math.exp(-dt * 7));

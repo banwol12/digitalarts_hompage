@@ -779,7 +779,7 @@
           q = k < 4; i = onPaper(k & 1 ? W : 0, k & 2 ? H : 0, q ? qmodel(d.yaw + d.turn, d.pitch, d.spin) : QM, F, D, q ? d.s : S, q ? d.cx : OX, q ? d.cy : OY, q ? d.wall : g.wall);
           a[0] = Math.min(a[0], i[0]); a[1] = Math.max(a[1], i[0]); a[2] = Math.min(a[2], i[1]); a[3] = Math.max(a[3], i[1]);
         }
-        CLOTH.k = sstep(0.1, 0.7, vk); CLOTH.T = VT; CLOTH.dt = sdt; CLOTH.ahead = PH !== undefined; CLOTH.cur = null;
+        CLOTH.k = sstep(0.25, 0.85, vk); CLOTH.sh = sstep(0.6, 0.98, vk); CLOTH.go = !!(gTo && !gTo.veil); CLOTH.T = VT; CLOTH.dt = sdt; CLOTH.ahead = PH !== undefined; CLOTH.cur = null;
         if (over && !still) { i = onPaper(ptr.x, ptr.y, QM, F, D, S, OX, OY, g.wall); CLOTH.cur = { x: i[0], y: i[1], k: ptr.qa ? 1 : Math.exp(-Math.max(0, performance.now() - ptr.t - 150) / 400) }; }
       }
       /* 02 커리큘럼: 학년마다 알갱이가 바닥을 따라 흘러와 로고가 아래부터 자란다. 3학년에 완성되어 머물다가, 21초마다 처음부터. 학년에 커서를 올리면 그 학년까지 자란 모습 */
@@ -821,7 +821,7 @@
           shr = 0.1 * tik; q = 0.2 / (0.9 * b.h) - 1; zs += (q - zs) * tik; dz += (b.h * 0.9 - 0.2 - wh * 3.2 - (b.h - FRONT)) * tik;
           tn += (-0.6 + 0.82 * Math.exp(-d / 120) + 0.5 * POOL.m[k] + Math.max(-0.16, Math.min(1.3, wh * 1.5))) * tik * (0.35 + 0.65 * g.mode);
         }
-        if (vk > 0.001) { shr += (1 - bare - shr) * Math.min(1, vk * 3); dz += (b.h - g.wall - VL.TH) * vk; zs += ((VL.TH - 0.05) / (2 * b.h) - 1 - zs) * vk; }   /* 01 ④: 종이에서 VL.TH 칸만큼 솟은 두꺼운 로고 */
+        if (vk > 0.001) { shr += (1 - bare - shr) * (gTo && gTo.grow ? 1 : Math.min(1, vk * 3)); dz += (b.h - g.wall - VL.TH) * vk; zs += ((VL.TH - 0.05) / (2 * b.h) - 1 - zs) * vk; }   /* 01 ④: 종이에서 VL.TH 칸만큼 솟은 두꺼운 로고 */
         if (grk > 0.001) { shr = Math.max(shr, sstep(0.5, 0.9, grk) * (1 - CF[i])); zs += (1 / b.h - 1 - zs) * grk; }   /* 02: 알갱이가 쌓아 올리고, 다 채워진 칸부터 로고의 칸이 넘겨받는다 */
         if (wE > 0.001) { a = twist(b.r, CU[1]) * wE; q = 0.6 / b.h - 1; zs += (q - zs) * wE; dx += (b.gx * Math.cos(a) + 0.75 * Math.sin(a) - b.gx) * wE; dz += (b.gx * Math.sin(a) - 0.75 * Math.cos(a) - b.h * q - dz) * wE; ry += a; }
         if (wP > 0.001) {                                                             /* 03 인터랙션 · 테크: 누른 자리에서부터 얇은 조각이 차례로 뒤집히며 밝고 어두움이 바뀐다. 반쯤 돌아 모로 섰을 때 색을 바꾸고 마저 돈다 (뒷면을 따로 그리지 않는다) */
@@ -837,7 +837,7 @@
           if (d < 72) { q = 1 - d / 72; q = 5 * q * q; dz -= q; zs += q / (2 * b.h); tn += 0.045 * q; }
         }
         if (i === PIX && tik > 0.001) {                                               /* 로고에서 빠져나온 픽셀 하나 = 관객. 스스로 빛나며 커서를 따라다니고, 나머지는 모두 이 픽셀을 바라본다. 누르면 수면을 톡 친다 */
-          dx += (eye.x - b.gx - dx) * tik; dy += (eye.y - b.gy - dy) * tik; dz += (-PZ * (1 - 0.74 * eye.dip) - dz) * tik; rx = ry = 0; shr += (-0.3 - shr) * tik; zs = 0.5 / b.h - 1; tn = 0;
+          dx += (eye.x - b.gx - dx) * tik; dy += (eye.y - b.gy - dy) * tik; dz += (-PZ * (1 - 0.74 * eye.dip) - dz) * tik; rx = ry = 0; shr += (-0.3 + 1.3 * sstep(0, 0.4, vk) - shr) * tik; zs = 0.5 / b.h - 1; tn = 0;
         }
         CFX[i * 4] = dx; CFX[i * 4 + 1] = dy; CFX[i * 4 + 2] = dz; CFX[i * 4 + 3] = md;
         CM[i * 2] = shr; CM[i * 2 + 1] = tn; CZ[i] = zs; CR[i * 4] = rx; CR[i * 4 + 1] = ry; CR[i * 4 + 2] = ld; CR[i * 4 + 3] = i === PIX ? Math.max(tik, sdk) : 0;
@@ -880,7 +880,7 @@
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ * (1 - 0.74 * eye.dip); PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT, snapLight: STATIC,
         cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.1 * cdk + 0.35 * vk, shade: 0.3 - 0.07 * vk,
-        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: vk > 0.01 ? 36 : 0, cloth: vk > 0.1 && !still ? CLOTH : null, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 || vk > 0.2 });
+        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: vk > 0.01 ? 36 : 0, cloth: vk > 0.25 && !still ? CLOTH : null, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 || vk > 0.2 });
       lastFrameT = t;
     }
     /* 01 재료: 화면에 적힌 네 줄이 하는 일 (t = 이 이야기의 시각, 초). 한 줄을 지우면 그 일도 화면에서 사라진다 */
