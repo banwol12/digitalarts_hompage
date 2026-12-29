@@ -181,12 +181,13 @@
         if (epN >= 20) { if (epLate * 4 > epN && DPR > 1.01) setCap(DPR * 0.75); else if (epLate * 4 > epN && S3D && !S3D.isLite()) S3D.lite(); else if (epLate * 20 < epN && ups < 3 && DPR < naturalDPR() - 0.01) { ups++; setCap(DPR / 0.75); } }
         epN = epLate = 0;
       }
-      if (!(dt > 0 && dt < 250) || now - start < 800) return;
+      var late = dt > Math.min(40, Math.max(16.7, cad) * 1.6) && (cost > 10 || !S3D || S3D.pending());
+      if (!(dt > 0 && dt < (late ? 2000 : 250)) || now - start < 800) return;          /* 0.25초 넘게 빈 것은 창이 가려졌던 것 — 정말 그리느라 그만큼 걸린 때만 센다 */
       if (fIv.length < 15) fIv.push(dt); else { fIv[fI] = dt; fI = (fI + 1) % 15; }
       var a1 = 1e9, a2 = 1e9, a3 = 1e9; for (var k = 0; k < fIv.length; k++) { var v = fIv[k]; if (v < a1) { a3 = a2; a2 = a1; a1 = v; } else if (v < a2) { a3 = a2; a2 = v; } else if (v < a3) a3 = v; }
       if (fIv.length >= 5) cad = a3;
       if (!full) return;
-      epN++; if (dt > Math.min(40, Math.max(16.7, cad) * 1.6) && (cost > 10 || !S3D || S3D.pending())) epLate++;
+      epN++; if (late) epLate++;
       if (!introDone && epN >= 20 && epLate * 2 > epN && DPR > 1.01) { setCap(DPR * 0.75); epN = epLate = 0; }
     }
     resize();                                                                   /* 창 크기 변경은 아래 한 곳에서 (resize + 배치 다시) */
@@ -200,7 +201,7 @@
         var t = fn(boxes[k], k); if (t.hide) continue; var bx = t.x, by = t.y, bz = t.z, ar = c.bend ? arcAt(bx, c.bend) : null;
         if (ar) { bx = ar.x; bz = ar.z; }
         for (var top = 0; top < (c.land ? 2 : 1); top++) {
-          var hz = top ? bz - 4.2 * (boxes[k].h - 0.5) : bz, px = (bx * cz + by * sz) * sc, py = (by * cz - bx * sz) * sc, pz = hz * sc;
+          var hz = bz - top * 4.2 * (boxes[k].h - 0.5), px = (bx * cz + by * sz) * sc, py = (by * cz - bx * sz) * sc, pz = hz * sc;
           var ax = px * cy + pz * sy, az = -px * sy + pz * cy, ay = py * cp - az * sp, az2 = py * sp + az * cp;
           var s2 = F / (az2 + D), X = ax * s2, Y = ay * s2, r = HS * sc * s2 * 1.8;
           if (X - r < minx) minx = X - r; if (X + r > maxx) maxx = X + r; if (Y - r < miny) miny = Y - r; if (Y + r > maxy) maxy = Y + r;
