@@ -163,7 +163,7 @@
       var cw = Math.round(W * DPR), ch = Math.round(H * DPR);
       if (!S3D && (canvas.width !== cw || canvas.height !== ch)) { canvas.width = cw; canvas.height = ch; }   /* 3D 가 그릴 땐 숨겨 둔 2D 캔버스를 키우지 않는다 */
       canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-      if (S3D) S3D.resize(W, H, Math.min(DPR, [1.25, 1.6, 2, 2][S3D.power], Math.sqrt([2.1e6, 2.4e6, 4.2e6, PX_BUDGET][S3D.power] / (W * H))));   /* 3D 해상도: 등급별 상한. 애플 실리콘 · 전용 그래픽(3)은 레티나 전체 화면도 제 해상도 그대로 */
+      if (S3D) S3D.resize(W, H, Math.min(DPR, S3D.res[0], Math.sqrt(S3D.res[1] / (W * H))));   /* 3D 해상도: 기기 등급별 상한 (homeScene.js 의 res) */
       var sh = document.querySelector('.chapter .shell');
       if (sh) { var cs = getComputedStyle(sh); SHELL = sh.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0); }
       if (!sh || SHELL < 200) SHELL = W;

@@ -54,9 +54,9 @@ void main(){
   vec2 at = vec2(vUv.x, 1.0 - vUv.y) * uSize;                                               /* 깃발의 칸 (왼쪽 위에서) */
   /* 로고: 칸 표를 읽되, 칸의 변에서만 화면의 한 점 너비로 이어 준다 — 아무리 키워도 번지지 않고 계단도 지지 않는다 */
   vec2 p = (at - uBox.xy) / uBox.z - 0.5, i = floor(p), f = clamp((p - i - 0.5) / max(fwidth(p), vec2(1e-4)) + 0.5, 0.0, 1.0); float ink = texture2D(tLogo, (i + f + 0.5) / vec2(34.0, 36.0)).r;
-  /* 글자: 로고가 다 찍히면 왼쪽부터 드러난다 (줄마다 조금 늦게) */
+  /* 글자: 로고가 다 찍히면 왼쪽부터 드러난다 (줄마다 조금 늦게). 판의 둘레는 검정이라 밖에서도 그대로 읽는다 — if 안에서 읽으면 판의 변을 따라 실금이 생긴다 (맥) */
   vec2 t = vec2((at.x - ${(FLAG.text[0] - 1).toFixed(1)}) / 20.0, (at.y - ${(FLAG.text[1] - 5.4).toFixed(1)}) / 18.0);
-  if (t.x > 0.0 && t.x < 1.0 && t.y > 0.0 && t.y < 1.0) ink = max(ink, texture2D(tText, vec2(t.x, 1.0 - t.y)).r * smoothstep(0.0, 0.3, uSay - t.x * 0.7 - floor(max(t.y - 0.08, 0.0) * 3.33) * 0.14));
+  ink = max(ink, texture2D(tText, vec2(t.x, 1.0 - t.y)).r * smoothstep(0.0, 0.3, uSay - t.x * 0.7 - floor(max(t.y - 0.08, 0.0) * 3.33) * 0.14));
   ink *= 1.0 - 0.8 * bk;
   vec2 m = min(vUv, 1.0 - vUv) * uSize; float ed = min(m.x, m.y), aa = max(0.10, fwidth(ed)), hem = smoothstep(1.18, 1.18 - aa, ed) * smoothstep(1.02 - aa, 1.02, ed);   /* 가장자리 박음질 */
   vec3 tg = normalize(vT - n * dot(vT, n)), b = cross(n, tg);
@@ -64,7 +64,7 @@ void main(){
   float sp = 0.0, ws = 0.0; for (int k = 0; k < NS; k++) { float x = float(k) / float(NS - 1) * 2.0 - 1.0, w = 1.0 - 0.6 * abs(x); sp += w * room(reflect(-V, normalize(n + b * x * 0.34 + tg * x * 0.10))); ws += w; } sp /= ws;   /* 새틴의 윤기: 한 결로 길게 번진 거울 */
   float fr = 0.05 + 0.95 * pow(1.0 - max(dot(n, V), 0.0), 5.0);
   vec3 col = mix(vec3(0.0072, 0.0072, 0.0078), vec3(0.93, 0.93, 0.92), ink) * light + mix(0.62, 0.25, ink) * pow(sp, 1.6) * (0.052 + 0.5 * fr) * ao * (0.45 + 0.55 * sh);
-  col *= (1.0 - 0.35 * hem) * uLit;
+  col *= (1.0 - 0.35 * hem) * uLit; col = min(col, 0.7) + 0.32 * (1.0 - exp(-max(col - 0.7, 0.0) / 0.32));   /* 밝은 데를 눌러 흰 로고에도 주름의 음영이 남게 */
   gl_FragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)) + (ign(gl_FragCoord.xy) - 0.5) / 255.0 * uLit, 1.0);
 }`;
 /* 그림자: 천의 점을 빛을 따라 종이(uWall)로 내려놓는다. 겹친 자락은 한 번만 세도록, 겹마다 깊이를 한 단계씩 앞으로 */

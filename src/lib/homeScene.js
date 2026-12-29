@@ -684,7 +684,8 @@ export function createHomeScene({ canvas, cells, small }){
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   let tier = /Mali-(G[1-5]\d|T\d)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|PowerVR|Intel.*(HD|UHD) Graphics|SwiftShader|llvmpipe/i.test(gpuName) || (navigator.deviceMemory || 8) <= 3 ? 0 : small ? 1 : 2, tierQ = /[?&]tier=([012])/.exec(location.search);
   if (tierQ) tier = +tierQ[1];   /* 검수용: ?tier=0|1|2 */
-  const power = tier === 2 && /Apple (M\d|GPU)|RTX|Radeon (Pro|RX)/i.test(gpuName) ? 3 : tier;   /* 3D 해상도의 등급 (home.js resize): 3 = 레티나 전체 화면을 그대로 그려도 넉넉한 칩 */
+  /* 3D 해상도의 상한 [화면 배율, 화소 수] (home.js resize). 애플 실리콘 · 전용 그래픽은 레티나 전체 화면도 제 해상도 그대로, 아이폰은 2배까지 — 깃발의 글자가 흐려 보이지 않게 */
+  const res = tier === 2 && /Apple (M\d|GPU)|RTX|Radeon (Pro|RX)/i.test(gpuName) ? [2, 8.3e6] : tier === 1 && /Apple/.test(gpuName) ? [2, 2.9e6] : [[1.25, 2.1e6], [1.6, 2.4e6], [2, 4.2e6]][tier];
   const rand = rng(11), N = cells.length, M = tier < 2 ? 3 : 4;   /* 한 칸 = M×M 픽셀 (폰·약한 기기는 3×3 — 알갱이 수가 절반 아래로) */
 
   /* ── 칸마다 껍데기 큐브(앞면 + 네 옆면). 뒤는 보이지 않아 뺀다 ── */
@@ -864,7 +865,7 @@ export function createHomeScene({ canvas, cells, small }){
 
   let lite = false, fence = null;
   return {
-    tier, power,
+    tier, res,
     /* 직전에 그린 한 장을 그래픽 칩이 아직 그리고 있나 (home.js 의 프레임 감시가 늦은 장에서만 묻는다) */
     mark(){ if (fence) gl.deleteSync(fence); fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); },
     pending(){ return !!fence && gl.getSyncParameter(fence, gl.SYNC_STATUS) !== gl.SIGNALED; },
