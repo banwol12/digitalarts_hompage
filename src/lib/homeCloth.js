@@ -38,16 +38,16 @@ export function createCloth({ cells, fine }){
   function lay(dy, z){ for (let j = 0, o = 0; j < ny; j++) for (let i = 0; i < nx; i++, o += 3) { P[o] = X[i]; P[o + 1] = Y[j] + dy; P[o + 2] = z; } O.set(P); G.set(P); V.fill(0); }
   function hold(edge){ for (let j = 0, q = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) W[q] = edge > 0 && (j === ny - 1 || (edge > 1 && (j === 0 || i === 0 || i === nx - 1))) ? 0 : 1; }   /* 붙잡는 곳: 0 없음 · 1 위 가장자리 · 2 네 가장자리 */
 
-  /* 뒤에서 미는 것: 공 · 돌아가는 상자 · 로고 */
+  /* 뒤에서 미는 것: 공 · 돌아가는 상자 · 로고. 상자 모서리는 조금 둥글린다 (RND) — 천의 올보다 날카로우면 올이 번갈아 걸려 모서리가 톱니처럼 보인다 */
   function press(T){
     const ball = ss(0.2, 0.85, T) * (1 - ss(1.1, 1.55, T)), cube = ss(1.05, 1.75, T) * (1 - ss(2.15, 2.6, T)), lg = VEIL.TH * (T < VEIL.SINK ? ss(2.2, 3, T) : 1 - ss(VEIL.SINK, VEIL.SINK + 0.6, T));
-    const a = 0.3 + T * 1.25, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(0.62), sb = Math.sin(0.62), cz = -13 + 11.5 * cube, R = 7.6, Rb = 12, zb = -Rb + 8.5 * ball;
+    const a = 0.3 + T * 1.25, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(0.62), sb = Math.sin(0.62), cz = -13 + 11.5 * cube, R = 7.6, RND = 3, Rb = 12, zb = -Rb + 8.5 * ball;
     const A = [[ca, -sa * sb, -sa * cb], [0, cb, -sb], [sa, ca * sb, ca * cb]];               /* 상자의 세 축 */
     for (let j = 0, o = 0; j < M; j++) for (let i = 0; i < M; i++, o++) {
       const x = i / RES - HALF, y = j / RES - HALF; let h = lg > 0 ? logo[o] * lg : 0;
       if (ball > 0) { const r = Rb * Rb - x * x - y * y; if (r > 0) h = Math.max(h, zb + Math.sqrt(r)); }
       if (cube > 0) {
-        let hi = 1e3, lo = -1e3; for (const v of A) { const d = v[0] * x + v[1] * y, z = Math.abs(v[2]) < 1e-4 ? 1e-4 : v[2], p = (R - d) / z, q = (-R - d) / z; hi = Math.min(hi, Math.max(p, q)); lo = Math.max(lo, Math.min(p, q)); }
+        let hi = 1e3, lo = -1e3; for (const v of A) { const d = v[0] * x + v[1] * y, z = Math.abs(v[2]) < 1e-4 ? 1e-4 : v[2], p = (R - d) / z, q = (-R - d) / z, t = Math.max(p, q), k = Math.max(0, 1 - Math.abs(hi - t) / RND); hi = Math.min(hi, t) - RND * k * k / 4; lo = Math.max(lo, Math.min(p, q)); }
         if (hi > lo) h = Math.max(h, hi + cz);
       }
       form[o] = h;
