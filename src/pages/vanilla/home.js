@@ -672,7 +672,7 @@
       return Math.abs(hdet) > 1e-4 ? { x: (ha * h22 - h12 * hb) * D / hdet / S, y: (h11 * hb - h21 * ha) * D / hdet / S } : null;
     }
     /* ── 장면마다의 움직임 (셋째 판, 12-28): 화면 하나에 생각 하나. 값은 모두 '들어선 뒤 흐른 시간'(lt)에서 나온다 ── */
-    var LIVE = false, QM = [0, 0, 0, 1], VL = S3D ? S3D.veil : null, VT = 0, CLOTH = { ext: [0, 0, 0, 0] };
+    var LIVE = false, QM = [0, 0, 0, 1], VL = S3D ? S3D.veil : null, VT = 0, WARM = 0, CLOTH = { ext: [0, 0, 0, 0] };
     var CASTQ = (/[?&]cast=([0-3])/.exec(location.search) || [])[1], CW = [0, 0, 0, 0], CU = [0, 0, 0, 0], LOOP = [5.4, 5.2, 4.8, 1e9], DIR = 0, ARR = { x: 22, y: 16, z: 0, ev: [], odd: 0, last: 0 }, FRM = { n: 0, rect: new Float32Array(28), cam: new Float32Array(56), bg: new Float32Array(21) };   /* CASTQ 검수용: 진로 하나만 붙잡아 본다 (?cast=0..3&ph=초) */
     function stackTop(i){ return chapters[i].querySelector('.stack').getBoundingClientRect().top - chapters[i].getBoundingClientRect().top; }   /* 폰: 글이 시작하는 높이 = 조형물 무대의 아래 끝 */
     function onPaper(x, y, m, F, D, S, OX, OY, z){                                   /* 화면 좌표 → 종이(z) 위의 자리. y 는 위로 (칸) */
@@ -771,6 +771,7 @@
       if (ldk > 0.02) WR[1] = still ? 5 : lt < 3.4 ? -24 + 48 * sstep(0.25, 3.4, lt) : 24 - 19 * (0.5 - 0.5 * Math.cos(Math.max(0, lt - 6) * 0.42)); else if (wD > 0) WR[1] = 60;
       /* 01 ④ 창작 스튜디오: 흰 화면이 사실은 한 장의 천이다. 뒤에서 형태를 바꿔 가며 밀고 나오다가 픽셀 로고가 되고, 천이 떨어지며 완성된 로고가 선다. 한동안 뒤 천이 다시 올라와 덮고 처음부터 (때와 움직임은 homeCloth.js) */
       var bare = 0;
+      if (WARM < 12 && S3D && !still && introDone && t - introAt > 1.6 && !gTo && vk === 0) S3D.warm(WARM++);
       if (vk > 0.001) {
         if (!(gTo && !gTo.veil)) VT = still ? VL.GONE : lt % VL.LOOP;                        /* 다른 화면으로 떠나는 동안에는 그 순간에 멈춘 채 물러난다 */
         bare = VT > VL.DROP && VT < VL.COVER + 1.2 ? 1 : 0;                                 /* 로고가 드러나 있는 동안 (천이 덮고 있을 때는 그리지 않는다) */

@@ -926,6 +926,7 @@ export function createHomeScene({ canvas, cells, small }){
     isLite(){ return lite; },
     lite(){ if (lite) return; lite = true; for (const m of [cubeMat, swMat, mirMat]) { Object.assign(m.defines, { NB: 4, NP: 8 }); m.needsUpdate = true; } Object.assign(wallMat.defines, { NB: 4, NP: 6 }); wallMat.needsUpdate = true; },   /* 그림자 지도 크기는 그대로 — RenderTarget.setSize 가 깊이 텍스처 크기는 안 바꿔 그림자가 깨졌다(큐브가 검게) */
     grains: n, maxGlass: MAXG, glassBlur: MIP, veil: VEIL,
+    warm(i){ cloth.run(1.3 + i / 240, 1 / 240, null); },                                       /* 천 계산을 미리 조금씩 돌려 둔다: 브라우저는 처음 만난 계산을 느리게 하다가 몇 번 돌고 나서야 빠르게 고친다 → 그 화면에 처음 들어서는 순간 멈칫하지 않게 */
     swarm: { max: SWN, pos: SWI[0].array, size: SWI[1].array, rot: SWI[2].array },   /* home.js 가 바로 채우는 상자 값 (SWARM_VS 의 iPos · iSize · iRot) */
     /* 바닥 글자: 흰 글자를 그린 캔버스 (home.js 가 글꼴이 준비되면 그려서 넘긴다) */
     setWord(cv){ if (wordTex.value) wordTex.value.dispose(); const t = new CanvasTexture(cv); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); wordTex.value = t; wordAsp = cv.width / cv.height; },
