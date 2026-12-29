@@ -230,7 +230,7 @@ const text = {
   '당신으로부터.': 'starting with you.',
 
   /* 정보 줄이기 (2026-12-27): 줄여서 다시 쓴 문구 */
-  '도면 한 장이 전시장의 작품으로 설 때까지 기획하고, 만들고, 고칩니다. 한 해의 작업은 전시로 관객을 만납니다.': 'Plan it, build it and rework it until a drawing on the floor stands as a work in the gallery. Each year’s work meets its audience in an exhibition.',
+  '도면 한 장이 전시장의 작품으로 설 때까지 기획하고, 만들고, 고칩니다. 한 해의 작업은 전시로 관객을 만납니다.': 'Plan it, build it and rework it until a single drawing stands as a work in the gallery. Each year’s work meets its audience in an exhibition.',
   '기초에서 확장, 창작으로 이어지는 학년별 대표 과목입니다.': 'Key courses for each year, from foundations through expansion to creation.',
   '기술과 예술 양쪽에서 공부한 교수진이 함께 가르칩니다.': 'Taught by faculty trained in both technology and art.',
 
