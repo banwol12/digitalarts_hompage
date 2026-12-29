@@ -930,7 +930,7 @@
       if (AR) { ARC[0] = AR.R; ARC[1] = AR.zc; ARC[2] = -SROWS * SPITCH / 2; ARC[3] = mdk * sstep(0.4, 1.8, lt); }
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ * (1 - 0.74 * eye.dip); PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT, snapLight: STATIC || fk > 0.985,
-        cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.1 * cdk + 0.2 * fk, shade: 0.3 + 0.14 * fk,
+        cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.1 * cdk + 0.2 * fk, shade: 0.3 + 0.3 * fk,
         swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, reach: fk > 0.01 ? 44 : 0, ray: fk, hid: fk > 0.985 ? HID : null, soft: 0.09 + (LAMP.soft - 0.09) * fk, softC: 1 - 0.8 * fk, inset: 0.12 * (1 - LAMP.away), lamp: fk > 0.01 ? [-4 * LAMP.x * S, (4 * LAMP.y - 5) * S, 40 * S, LAMP.dim * fk] : null, lightK: 3 + 60 * fk * fk, search: cdk > 0.002 ? SRCH : 9 + (48 * S - 9) * fk, crisp: cdk > 0.6 || fk > 0.2 });
       lastFrameT = t;
     }
