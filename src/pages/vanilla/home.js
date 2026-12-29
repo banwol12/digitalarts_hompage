@@ -239,7 +239,7 @@
       var c = CHAPTERS[i] || CHAPTERS[0], sec = chapters[i], hd = HDR();
       if (sec.classList.contains('steps')) fitText(sec, hd);
       var box = logoBox(sec) || { x0: 0, x1: W, y0: hd, y1: H };
-      var sMax = MOBILE() ? Math.min(1.4, c.sMax * 1.6) : c.sMax, fit = MOBILE() ? Math.min(1, c.fit + 0.06) : c.fit, fitW = MOBILE() ? fit : c.fitW || fit;   /* fitW: 로고보다 옆으로 넓은 것이 서는 화면 (01 ④ DIAF 글자) — 가로가 모자란 창에서만 조금 더 줄인다 */
+      var sMax = MOBILE() ? Math.min(1.4, c.sMax * 1.6) : c.sMax, fit = MOBILE() ? c.fitM || Math.min(1, c.fit + 0.06) : c.fit, fitW = MOBILE() ? fit : c.fitW || fit;   /* fitW: 로고보다 옆으로 넓은 것이 서는 화면 (01 ④ DIAF 글자) — 가로가 모자란 창에서만 조금 더 줄인다 · fitM: 폰에서 로고 둘레의 벽까지 메뉴와 글 사이에 들게 */
       var bw = Math.max(40, box.x1 - box.x0), bh = Math.max(40, box.y1 - box.y0), sc = sMax;
       for (var it = 0; it < 2; it++) { var bb = projectBBox(c, sc); var k2 = Math.min(bw * fitW / (bb.x1 - bb.x0), bh * fit / (bb.y1 - bb.y0)); sc = Math.max(c.sMin, Math.min(sMax, sc * k2)); }
       var bbF = projectBBox(c, sc);
@@ -1166,7 +1166,7 @@
       { form: 'sheet', yaw: -0.16, pitch: 0.2,   sway: 0.02, live: 0, sMax: 1.3, sMin: 0.2, fit: 1,    wall: -5.5, sheet: 1, bend: 1, media: 1, floor: 1, fy: 10.1, ink: 1 },   /* 공간: 판이 휘어 미디어 월이 되고 영상이 바닥에 거울처럼 비친다. pitch = 바닥이 기운 각 (벽이 바닥에 곧게 선다) */
       { form: 'logo',  yaw: 0,     pitch: -0.86, sway: 0,    live: 0, sMax: 1.2, sMin: 0.2, fit: 1,    wall: 0, land: 1, spin: 0.3 },                                       /* 세계: 종이에 그린 로고가 땅으로 솟는다 — 비스듬히 내려다본다 */
       { form: 'logo',  yaw: 0,     pitch: -0.02, sway: 0,    live: 0, sMax: 1.0, sMin: 0.2, fit: 0.94, wall: -5.5, tiles: 1, floor: 1, ink: 1 },                            /* 반응: 조각 하나하나가 커서를 바라보고, 지나간 자리마다 물결이 인다 */
-      { form: 'logo',  yaw: 0.3,   pitch: 0.06,  sway: 0.02, live: 0, sMax: 1.1, sMin: 0.2, fit: 0.7, fitW: 0.62, wall: -3.4, fest: 1 }];                                                /* 창작 스튜디오: 디지털아트페스티벌 — 흰 벽이 해마다 그해의 주제가 된다 (homeFest.js) */
+      { form: 'logo',  yaw: 0.3,   pitch: 0.06,  sway: 0.02, live: 0, sMax: 1.1, sMin: 0.2, fit: 0.7, fitW: 0.62, fitM: 0.68, wall: -3.4, fest: 1 }];                                                /* 창작 스튜디오: 디지털아트페스티벌 — 흰 벽이 해마다 그해의 주제가 된다 (homeFest.js) */
     function stepper(i, looks, onStep){
       var el = chapters[i], ps = el.querySelectorAll('.panel'), ds = el.querySelectorAll('.dots li'), n = ps.length, cur = -1;
       function set(k){
