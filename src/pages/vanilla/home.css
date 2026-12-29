@@ -177,6 +177,7 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 #c1[data-step="2"] .lbox{left:44%;right:1%}                       /* ② 세계: 비스듬히 누운 땅이라 넓게 */
 #c1[data-step="3"] .lbox{bottom:19%}                              /* ③ 반응: 조형물 아래로 바닥과 비친 상이 보일 자리 */
 #c1[data-step="4"] .lbox{left:46%;right:5%;top:9%;bottom:13%}     /* ④ 축제: 로고 둘레의 벽까지 움직인다 — 로고보다 절반쯤 넓게 자리를 비운다 */
+@media (max-aspect-ratio:3/2){#c1[data-step="4"] .lbox{left:42%;right:8%}}   /* 가로가 짧은 창: DIAF 네 글자가 오른쪽 차례에 닿지 않게 조금 왼쪽으로 */
 .ov .lead{margin-top:clamp(14px,2.2vh,22px);max-width:40ch}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
 .idx{margin-top:clamp(22px,4vh,44px);border-top:1px solid var(--fg)}
