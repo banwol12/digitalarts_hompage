@@ -97,7 +97,7 @@
   /* 챕터별 회전·동작 설정 (리뉴얼 12-25 · 로고 플레이 12-28). 위치와 크기는 frameFor() 가 그 챕터의 [data-logo] 상자를 재서 맞춘다.
      floor 무대 바닥(빛 웅덩이 · 비친 상) · word 바닥 글자 · turn 옆으로 돌아선 각(정면 ±20° 제한과 따로 더한다) · alpha 글 뒤로 물러난 세기 · ma 폰에서의 세기.
      spin 제자리에서 돌린 각 · fy 바닥까지의 거리(칸, 기본 20).
-     로고 플레이의 상태 (01 의 단계마다 하나 — 아래 C1_STEPS): code 코드가 큐브로, 알갱이로 풀려 로고가 된다 · sheet 픽셀 판 · bend 판이 휘어 관객을 감싸는 정도 · media 영상 · land 선 그림이 솟아 된 땅 · tiles 커서를 바라보는 조각 · fest 디지털아트페스티벌: 앞 화면의 검은 바탕이 깃발이 되고, 로고가 그 위에 찍힌다.
+     로고 플레이의 상태 (01 의 단계마다 하나 — 아래 C1_STEPS): code 코드가 큐브로, 알갱이로 풀려 로고가 된다 · sheet 픽셀 판 · bend 판이 휘어 관객을 감싸는 정도 · media 영상 · land 선 그림이 솟아 된 땅 · tiles 커서를 바라보는 조각 · fest 디지털아트페스티벌: 로고가 전시실 벽에 걸리고, 물러나면 로고 모양의 전시장이 된다.
      02 부터: grow 학년마다 알갱이가 흘러와 로고가 자란다 · cast 진로마다 그 일의 모습으로 · seed 마지막 픽셀 하나 */
   var LOOK = {
     c0: { form: 'logo',  yaw: 0,    pitch: -0.08, sway: 0,    live: 1,   sMax: 1.0,  sMin: 0.2,  fit: 0.92, wall: -5.5, head: 1, floor: 1, word: 1 },   /* sway 0: 첫 챕터는 카메라가 전혀 돌지 않는다 (인트로 끝에 흔들림이 시작되는 게 회전처럼 보였다) */
@@ -240,7 +240,7 @@
     function frameFor(i){
       var c = CHAPTERS[i] || CHAPTERS[0], sec = chapters[i], hd = HDR();
       if (sec.classList.contains('steps')) fitText(sec, hd);
-      if (c.fest && FLG) return flagFrame(sec, Math.min(W, H) * 1.45, 72);
+      if (c.fest && HAL) return hallFrame(sec, Math.min(W, H) * 1.45, 72);
       var box = logoBox(sec) || { x0: 0, x1: W, y0: hd, y1: H };
       var sMax = MOBILE() ? Math.min(1.4, c.sMax * 1.6) : c.sMax, fit = MOBILE() ? Math.min(1, c.fit + 0.06) : c.fit;
       var bw = Math.max(40, box.x1 - box.x0), bh = Math.max(40, box.y1 - box.y0), sc = sMax;
@@ -733,43 +733,49 @@
     }
     function flipAt(b, t){ for (var k = 0, s = ARR.odd, e, x; k < ARR.ev.length; k++) { e = ARR.ev[k]; x = Math.sqrt((b.gx - e[0]) * (b.gx - e[0]) + (b.gy - e[1]) * (b.gy - e[1])); s += sstep(0, 0.6, t - e[2] - 0.03 - x / 25); } return s * Math.PI; }
 
-    /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 깃발 하나 (천은 homeFlag.js). 해마다 주제는 바뀌어도 축제에 걸리는 깃발은 하나다 — 해가 바뀌어도 고칠 것이 없다.
-       앞 화면의 검은 바탕이 통째로 커다란 깃발이다: 조명이 들어오며 주름이 드러나고 → 바람에 들려 한 발 물러나며 흰 벽과 글이 나타나고 → 그 자리에 떠 있던 픽셀 로고를 깃대 쪽부터 천이 받아 안아 찍히고 → 이름이 적힌다. 그 뒤로는 바람만 분다 (커서가 지나가면 그 바람도 탄다).
-       떠날 때는 거꾸로: 다시 화면을 덮어 다음 화면의 검은 바탕이 된다. 흰 화면에서 오거나 흰 화면으로 갈 때는 오른쪽에서 들어오고 나간다.
-       on 보이는 중 · out 떠나는 중 · K 크기(1 = 제자리) · X 오른쪽으로 밀린 만큼 · lit 조명 · say 이름 · done 다 찍혔다 · u 깃발의 한 칸(px) · xr 깃대 · yc 가운데 높이 · hand 커서의 바람 */
-    var FLG = S3D ? S3D.flag : null, FST = { on: false, out: false, veil: false, K: 1, X: 0, k0: 1, x0: 0, lit: 0, say: 0, done: false, ink: false, u: 10, xr: 0, yc: 0, cov: 2, ph: -1, o0: [0, 0, 0, 1], hand: [0, 0, 0, 0, 0], hk: 0, st: { s: 1, o: [0, 0, 0], lit: 0, say: 0, px: 10, view: [1, 1], bare: false } }, FCATCH = [0.7, 0.5, 0.36], FPOSE = 6.2;   /* FCATCH: 천이 로고를 받기 시작하는 때 · 칸마다의 시차 · 한 칸이 앉는 시간 */
-    function flagFrame(sec, F, D){                                                    /* 깃발 자리: [data-logo] 상자에 맞추되 깃대는 늘 화면 오른쪽 밖 */
-      var b = logoBox(sec) || { x0: W * 0.4, y0: H * 0.2, y1: H * 0.8 }, u = FST.u = Math.min((W - b.x0) / (FLG.w - FLG.off), (b.y1 - b.y0) / FLG.h);
-      FST.xr = W + FLG.off * u; FST.yc = (b.y0 + b.y1) / 2; FST.cov = 1.3 * Math.max(FST.xr / (FLG.w * u), FST.yc / (FLG.h / 2 * u), (H - FST.yc) / (FLG.h / 2 * u));
-      return { s: FLG.k * u * D / F, cx: FST.xr + (FLG.x + 17 * FLG.k - FLG.w) * u, cy: FST.yc + (FLG.y + 17 * FLG.k - FLG.h / 2) * u };
+    /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 전시장 (방과 작품은 homeHall.js). 연도도 주제도 적지 않으니 해가 바뀌어도 고칠 것이 없다.
+       방금 보던 로고가 실은 전시실 한 칸의 벽에 걸린 작품이었다: 조각들이 반듯이 서며 켜지고 → 그 방에 불이 들고 → 뒤로 물러나면 옆방, 또 옆방 — 방마다 작품이 하나씩 돌아가는 방 백 개가 모여 로고 모양의 전시장이다. 그 뒤로는 작품만 움직이고, 커서를 움직이면 눈이 따라가 방 안이 비껴 보인다.
+       모든 것은 이야기 시계 T 하나로 정해진다 (HT: 조각이 벽의 로고로 바뀌는 때 · 뒤로 물러나는 시간 · 폰에서는 짧게). 떠날 때는 그 시계를 빠르게 되감아 같은 방으로 걸어 들어가고, 그 방의 어둠이 다음 화면의 검은 바탕이 된다. 흰 화면에서 오갈 때는 종이에서 방이 하나씩 솟고 가라앉는다 (up).
+       다 물러나면 글에 적힌 다섯 갈래(인스톨레이션 · 게임 …)를 하나씩 짚어 간다: 그 갈래의 방만 불이 남는다. 낱말이나 방에 커서를 올리면 그 갈래가 켜진다 (kind 지금 짚는 갈래 · kw 갈래마다의 불빛).
+       on 보이는 중 · out 떠나는 중 · ink 검은 화면에서 왔다(간다) · z 물러난 정도(0 방 안 – 1 제자리) · flat 조각이 반듯이 선 정도 · dim 앞 화면의 바닥이 꺼진 정도 · done 조각 대신 벽의 로고가 보인다 · rest 제자리 */
+    var HAL = S3D ? S3D.hall : null, HR = 0, HT = [0.42, 2.1, 1.75], HST = { on: false, out: false, veil: false, ink: false, T: 0, T0: 0, up: 1, up0: 1, z: 1, flat: 0, dim: 0, done: false, fr: null, rest: null, ex: 0, ey: 0, kind: -1, kw: [1, 1, 1, 1, 1], over: -1, hi: HAL ? new Float32Array(HAL.count) : null, far: HAL ? HAL.box.map(function(b){ return Math.sqrt((b[0] - HAL.box[HR][0]) * (b[0] - HAL.box[HR][0]) + (b[1] - HAL.box[HR][1]) * (b[1] - HAL.box[HR][1])); }) : null, st: { k: 1, cx: 0, cy: 0, vx: 0, vy: 0, f: 1, rx: 0, ry: 0, day: 1, shade: 1, t: 0, view: [1, 1], bare: false } };
+    var KINDS = HAL ? Array.prototype.slice.call(document.querySelectorAll('#c1 .kinds i')) : [];
+    KINDS.forEach(function(el, k){ el.addEventListener('pointerenter', function(){ HST.over = k; }); el.addEventListener('pointerleave', function(){ HST.over = -1; }); });
+    function hallFrame(sec, F, D){                                                    /* 전시장의 제자리는 [data-logo] 상자에 꽉 차게. 로고의 칸은 ③ 에서 보던 그 자리 그대로 */
+      var b = logoBox(sec) || { x0: W * 0.45, x1: W * 0.93, y0: H * 0.1, y1: H * 0.9 }, u = Math.min((b.x1 - b.x0) / 32, (b.y1 - b.y0) / 34), q = HST.fr; HST.rest = { k: u, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2 };
+      if (g && g.tiles > 0.5) q = HST.fr = { W: W, H: H, s: g.s, cx: g.cx, cy: g.cy };
+      return q && q.W === W && q.H === H ? q : { s: u * 0.86 * D / F, cx: HST.rest.cx + u * 0.86, cy: HST.rest.cy };
     }
-    function flagRun(t, lt, dt, still, over, F, D, OX, OY){
-      var inn = !gTo || !!gTo.fest, e, k, gust, h = FST.hand;
-      if (PH !== undefined) { FST.on = true; FST.out = false; FST.k0 = FST.cov; FST.x0 = 0; if (FST.ph !== lt) { if (lt < FST.ph) FST.ph = -1; for (k = Math.max(0, FST.ph); k < lt - 1e-6; k += 1 / 60) FLG.run(1 / 60, flagGust(k), null); FST.ph = lt; } }
-      else if (inn && (!FST.on || FST.out)) {                                           /* 들어온다 (떠나던 길이면 그 자리에서 되돌아온다) */
-        if (!FST.on) { FST.ink = !!gFrom && gFrom.mode > 0.5; FST.K = FST.ink ? FST.cov : 1; FST.X = FST.ink || still ? 0 : 1; FST.lit = FST.ink ? 0 : 1; for (k = 0; k < N; k++) FLG.print(k, 0); }
-        FST.on = true; FST.out = false; FST.k0 = FST.K; FST.x0 = FST.X;
-      } else if (!inn && !FST.out) { FST.out = true; FST.k0 = FST.K; FST.x0 = FST.X; FST.ink = gTo.mode > 0.5; }
-      if (!FST.out) {
-        e = still ? 1 : easeInOut(lin(0, 1.35, lt + 0.06)); FST.K = Math.exp(Math.log(FST.k0) * (1 - e)); FST.X = FST.x0 * (1 - easeOut4(lin(0, 1.3, lt)));
-        FST.lit = still ? 1 : Math.max(FST.lit, sstep(0.04, 0.62, lt)); FST.say = still ? 9 : (lt - FCATCH[0] - FCATCH[1] - 0.05) * 1.25;
-      } else {
-        e = easeInOut(lin(0, 0.52, lt)); if (FST.ink) { FST.K = Math.exp(Math.log(FST.k0) + (Math.log(FST.cov) - Math.log(FST.k0)) * e); FST.lit = Math.min(FST.lit, 1 - sstep(gTo.grow ? 0.1 : 0.2, gTo.grow ? 0.4 : 0.5, lt)); } else FST.X = FST.x0 + (1.1 - FST.x0) * e;
-        FST.say = Math.min(FST.say, 1.35 - lt * 8); if (lt > 0.62) FST.on = false;                /* 이름은 먼저 걷힌다 (커지는 글자가 다음 화면의 글과 겹치지 않게) */
+    function hallRun(t, lt, dt, still, over, F, D, S, OX, OY){
+      var inn = gTo ? !!gTo.fest : g.fest > 0.5, d = HAL.dyn, R = HST.rest, V = HST.st, mb = MOBILE(), T1 = HT[0] + HT[mb ? 2 : 1], T, i, k, e, q, a, b, off = 1, dark = 1, on = -1;
+      if (PH !== undefined) { HST.on = HST.ink = true; HST.out = false; HST.T0 = 0; HST.up0 = 1; }
+      else if (inn && (!HST.on || HST.out)) {                                           /* 들어온다 (떠나던 길이면 그 자리에서 되돌아온다) */
+        if (!HST.on) { HST.ink = !!gFrom && gFrom.mode > 0.5; HST.T = HST.ink && !still ? 0 : T1; HST.up = HST.ink || still ? 1 : 0; HST.hi.fill(0); }
+        HST.on = true; HST.out = false; HST.T0 = HST.T; HST.up0 = HST.up;
+      } else if (!inn && !HST.out) { HST.out = true; HST.T0 = Math.min(HST.T, T1); HST.up0 = HST.up; HST.ink = gTo ? gTo.mode > 0.5 : g.mode > 0.5; }
+      if (!HST.out) { T = still ? T1 + 9 : HST.T0 + lt; HST.up = Math.min(1, HST.up0 + lt / 1.1); }
+      else if (HST.ink) { T = lt < 0.5 ? HT[0] + (HST.T0 - HT[0]) * (1 - Math.pow(lin(0, 0.5, lt), 1.3)) : HT[0] * (1 - sstep(0.5, 0.86, lt)); if (HST.T0 < HT[0]) T = Math.min(T, HST.T0); dark = 1 - sstep(0, 0.28, lt); if (gTo && !gTo.tiles) off = 1 - sstep(0.12, 0.36, lt); if (lt > 0.88) HST.on = false; }   /* 떠날 때는 다른 방과 바깥의 불이 먼저 꺼지고, 벽의 로고만 남아 다음 화면의 로고 자리로 간다 */
+      else { T = HST.T0; HST.up = HST.up0 * (1 - lin(0, 0.5, lt)); if (lt > 0.52) HST.on = false; }
+      HST.T = T; q = lin(HT[0], T1, T); var z = HST.z = 1 - Math.pow(1 - Math.pow(q, 1.8), 3.2);
+      HST.flat = sstep(0, 0.3, T); HST.dim = sstep(0, 0.28, T); HST.done = HST.ink ? T >= HT[0] : HST.out ? lt < 0.3 : lt > 0.3; V.bare = HST.done;
+      if (HST.veil) { q = document.documentElement.classList; if (z > (mb ? 0.86 : 0.48) || HST.out) q.remove('veiled'); if (z > 0.94 || HST.out) { HST.veil = false; q.add('cut'); q.remove('passing'); void document.documentElement.offsetWidth; q.remove('cut'); } }
+      /* 눈: 방 안에서는 벽의 로고가 지금 로고의 칸과 꼭 겹치는 자리 → 곧장 뒤로 물러나 제자리로. 가까울 때는 한 걸음이 크므로 배율을 지수로 잇는다. 건물의 왼쪽 끝은 조금 먼저 제자리를 찾아 글자리를 비운다 */
+      var f = 2.1 * Math.min(W, H), u = F * S / D, x = OX - u, y = OY, vx = x + (W / 2 - x) * 0.35, vy = y + (H / 2 - y) * 0.3, A = HAL.facing(HR, x, y, u, vx, vy, f);
+      k = V.k = Math.exp(Math.log(A.k) + (Math.log(R.k) - Math.log(A.k)) * z); q = Math.max(0, (k - R.k) / (A.k - R.k)); e = R.cx - 16 * R.k; V.cx = e + (A.cx - 16 * A.k - e) * Math.pow(q, mb ? 1 : 1.35) + 16 * k; V.cy = R.cy + (A.cy - R.cy) * q;
+      a = over && !HST.out; e = a ? (ptr.x / W - 0.5) * 15 : 2.8 * Math.sin((PH !== undefined ? lt : t) * 0.24); q = a ? (0.5 - ptr.y / H) * 10 : 1.7 * Math.sin((PH !== undefined ? lt : t) * 0.17 + 1);
+      if (still && !a) e = q = 0; if (PH !== undefined) { HST.ex = e; HST.ey = q; } else { HST.ex += (e - HST.ex) * (1 - Math.exp(-dt * 3)); HST.ey += (q - HST.ey) * (1 - Math.exp(-dt * 3)); }
+      V.vx = vx + (R.cx + R.k * (HST.ex - 6) - vx) * z; V.vy = vy + (R.cy - R.k * (HST.ey + 2) - vy) * z; V.f = f; a = sstep(0.3, 1, z); V.ry = -0.09 * a; V.rx = 0.03 * a;
+      V.day = sstep(0.02, 0.30, z) * dark; V.shade = sstep(0.25, 0.75, z) * Math.min(1, HST.up * 1.4); V.t = PH !== undefined ? lt : still ? 6 : t % 3600; V.view[0] = W; V.view[1] = H;
+      if (over && !HST.out && z > 0.9) on = HAL.pick(ptr.x, ptr.y);
+      q = T - T1 - 0.8; e = HST.out || still || q < 0 ? -1 : HST.over >= 0 ? HST.over : on >= 0 ? HAL.kind[HAL.rooms[on][4]] : q % 17 < 12.5 ? Math.floor(q % 17 / 2.5) : -1;
+      if (e !== HST.kind) { HST.kind = e; KINDS.forEach(function(el, k){ el.classList.toggle('on', k === HST.kind); }); }
+      for (k = 0; k < 5; k++) { a = e < 0 || (on >= 0 && HST.over < 0) ? 1 : k === e ? 2 : 0; HST.kw[k] = PH !== undefined ? a : HST.kw[k] + (a - HST.kw[k]) * (1 - Math.exp(-dt * 4.5)); }
+      for (i = 0; i < HAL.count; i++) {
+        e = HST.up >= 1 ? 1 : easeOut4(lin(0, 1, HST.up * 1.7 - 0.7 * (HAL.box[i][0] + 16) / 32)); q = HST.hi[i] += ((i === on ? 1 : 0) - HST.hi[i]) * (1 - Math.exp(-dt * 8));
+        a = (i === HR ? sstep(0.26, 0.9, T) : sstep(0, 0.55, T - 0.6 - HST.far[i] * 0.016) * dark) * off * sstep(0.3, 1, e) ; b = HST.kw[HAL.kind[HAL.rooms[i][4]]]; a *= b > 1 ? 1 + 0.15 * (b - 1) : 0.42 + 0.58 * b; b = Math.max(0, b - 1); k = i * 4;
+        d[k] = (e - 1) * 6.3 + Math.max(0.9 * q, 1.7 * b * b * (3 - 2 * b)); d[k + 1] = a * (1 + 0.5 * q); d[k + 2] = (i === HR ? sstep(0.2, 0.38, T) * off * e * Math.min(1, 0.42 + 0.58 * HST.kw[2]) : a) * (1 + 0.3 * q); d[k + 3] = 0.55 * q;
       }
-      if (FST.veil && (lt > 0.6 || FST.out)) { FST.veil = false; document.documentElement.classList.remove('veiled'); }
-      if (still) { for (k = 0; k < 12 && FLG.age() < FPOSE; k++) FLG.run(1 / 60, 1, null); }     /* 움직임 줄이기: 바람을 맞은 한순간으로 멈춘다 */
-      else if (PH === undefined) {
-        gust = flagGust(lt); e = Math.max(1e-3, dt); k = FST.u * FST.K; var hx = (ptr.x - FST.xr) / k + FLG.w / 2, hy = (FST.yc - ptr.y) / k, on = over && !FST.out && ptr.x > FST.xr - FLG.w * k && Math.abs(hy) < 30;
-        if (on && FST.hk) { h[2] += ((hx - h[0]) / e - h[2]) * 0.35; h[3] += ((hy - h[1]) / e - h[3]) * 0.35; k = Math.sqrt(h[2] * h[2] + h[3] * h[3]); if (k > 150) { h[2] *= 150 / k; h[3] *= 150 / k; } } else h[2] = h[3] = 0;
-        if (on) { h[0] = hx; h[1] = hy; if (ptr.tap) h[4] = 1; } FST.hk = on; ptr.tap = 0; h[4] *= Math.exp(-dt * 7);
-        FLG.run(Math.min(dt, 1 / 30), gust, on || h[4] > 0.02 ? h : null);
-      }
-      k = FST.u * FST.K * D / F; FST.st.s = k; FST.st.px = FST.u; FST.st.lit = FST.lit; FST.st.say = FST.say; FST.st.view[0] = W; FST.st.view[1] = H;
-      FST.st.o[0] = (FST.xr + FST.X * FLG.w * FST.u - OX) * D / F - FLG.w / 2 * k; FST.st.o[1] = (OY - FST.yc) * D / F; FST.st.o[2] = 0; if (!FST.out) { FST.o0[0] = FST.st.o[0]; FST.o0[1] = FST.st.o[1]; FST.o0[3] = k; }
-      FST.done = !FST.out && (still || lt > FCATCH[0] + FCATCH[1] + FCATCH[2] + 0.1); FST.st.bare = FST.done; if (!FST.done) FLG.place();
     }
-    function flagGust(lt){ return 0.9 + 0.28 * Math.exp(-(lt - 0.6) * (lt - 0.6) / 0.16) + 0.2 * Math.sin(lt * 0.5 + 0.6) * Math.sin(lt * 0.23 + 1.1); }   /* 들릴 때 한 번 세게, 그 뒤로는 느리게 세졌다 잦아든다 */
 
     /* 3D 한 장 그리기. 칸마다 값 — 옮긴 거리(dx·dy·dz, dz 음수 = 객석 쪽) · 영상(md) · 작아짐(shr, 음수면 커짐) · 밝기(tn) · 높이 늘이기(zs: 앞면은 두고 뒤로) · 기울기(rx·ry) · 땅(ld) — 을 정해 스프링에 태워 넘긴다.
        크기 q 인 칸의 앞면을 zf, 두께를 th 로 두려면 dz = h·q - zf, zs = th / (2h·q) - 1 (h = 칸 반두께).
@@ -807,8 +813,8 @@
       }
       /* 01 ② 세계: 처음엔 선 그림뿐 → 왼쪽부터 땅이 솟아오른다 → 그 뒤로는 오른쪽 일부가 천천히 선으로 돌아갔다 다시 솟는다 */
       if (ldk > 0.02) WR[1] = still ? 5 : lt < 3.4 ? -24 + 48 * sstep(0.25, 3.4, lt) : 24 - 19 * (0.5 - 0.5 * Math.cos(Math.max(0, lt - 6) * 0.42)); else if (wD > 0) WR[1] = 60;
-      /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 깃발. 미리 바람을 조금씩 맞혀 두어(프레임마다 한 걸음) 처음 들어설 때 이미 물결치고 있다 */
-      if (FLG) { if (fk > 0.001) flagRun(t, lt, sdt, still, over, F, D, OX, OY); else { FST.on = false; if (introDone && !still && PH === undefined && FLG.age() < 3) FLG.run(1 / 60, 1, null); } }
+      /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 전시장. 첫 화면이 쉬는 동안 작품의 셰이더를 한 장에 하나씩 미리 준비해 둔다 (처음 들어설 때 멈칫하지 않게) */
+      if (HAL) { if (fk > 0.001 || HST.on) hallRun(t, lt, sdt, still, over, F, D, S, OX, OY); else if (introDone && !gTo) HAL.warm(); }
       /* 02 커리큘럼: 학년마다 알갱이가 바닥을 따라 흘러와 로고가 아래부터 자란다. 3학년에 완성되어 머물다가, 21초마다 처음부터. 학년에 커서를 올리면 그 학년까지 자란 모습 */
       LIVE = cak > 0.01;
       if (grk > 0.002 && SWA) {
@@ -848,11 +854,9 @@
           shr = 0.1 * tik; q = 0.2 / (0.9 * b.h) - 1; zs += (q - zs) * tik; dz += (b.h * 0.9 - 0.2 - wh * 3.2 - (b.h - FRONT)) * tik;
           tn += (-0.6 + 0.82 * Math.exp(-d / 120) + 0.5 * POOL.m[k] + Math.max(-0.16, Math.min(1.3, wh * 1.5))) * tik * (0.35 + 0.65 * g.mode);
         }
-        if (FLG && fk > 0.001) {                                                      /* 01 ④: 제자리에 떠 있던 칸을 깃대 쪽부터 천이 받아 안는다 — 얇은 조각이 되어 천의 자리와 기울기를 따라 물결치다가, 꼭 붙는 순간 인쇄가 된다. 떠날 때는 천에서 일어나 다음 모습으로 간다 */
-          a = FST.out ? 1 - easeInOut(lin(0, 0.5, lt)) : still ? 1 : sstep(0, 1, (lt - FCATCH[0] - FCATCH[1] * ((14.5 - b.gx) / 31 * 0.8 + (b.gy + 17) / 34 * 0.2)) / FCATCH[2]); FLG.print(i, FST.out ? (gTo.grow ? 1 - sstep(0, 0.17, lt) : 0) : sstep(0.35, 0.8, a));
-          var fo = FST.out ? FST.o0 : FST.st.o, fu = FST.out ? FST.o0[3] : FST.st.s, fs = FLG.spots, fi = i * 6, fw = FST.out ? a : Math.max(a, fk), fq = (1 + (FLG.k * fu / S - 1) * a) * (FST.out ? 1 : 1 + 0.07 * Math.min(1, a * 6)); q = 0.03 + 0.57 * (1 - a);   /* fw 얇은 조각이 된 정도 · fq 칸의 크기 (앉는 동안은 7% 크게 — 저마다 기운 칸 사이로 검은 틈이 보이지 않게) · q 두께 */
-          dx += ((fo[0] + fs[fi] * fu) / S - b.gx - dx) * a; dy += (-(fo[1] + fs[fi + 1] * fu) / S - b.gy - dy) * a; dz += (b.h * fq - q - fs[fi + 2] * fu / S * a - dz) * fw; zs += (q / (2 * b.h * fq) - 1 - zs) * fw; shr += (1 - fq - shr) * fw; tn += (1.45 - tn) * fw;
-          rx += (-Math.atan2(fs[fi + 4], Math.sqrt(fs[fi + 3] * fs[fi + 3] + fs[fi + 5] * fs[fi + 5])) - rx) * a; ry += (Math.atan2(fs[fi + 3], fs[fi + 5]) - ry) * a; if (FST.out ? gTo.grow : a > 0.93) shr = 1;
+        if (HAL && HST.on) {                                                          /* 01 ④: ③ 의 조각들이 반듯이 서며 켜져, 전시실 벽에 걸린 로고와 꼭 겹친다. 겹친 다음에는 벽의 로고가 넘겨받는다 */
+          if (HST.done) shr = 1; else if (!HST.ink) shr = Math.max(shr, HST.out ? 1 - sstep(0.3, 0.52, lt) : sstep(0, 0.28, lt));
+          else if ((a = HST.flat) > 0.001) { dx -= dx * a; dy -= dy * a; dz += (b.h - dz) * a; zs += (0.05 / b.h - 1 - zs) * a; shr -= shr * a; rx -= rx * a; ry -= ry * a; tn += (1.45 - tn) * a; }
         }
         if (grk > 0.001) { shr = Math.max(shr, sstep(0.5, 0.9, grk) * (1 - CF[i])); zs += (1 / b.h - 1 - zs) * grk; }   /* 02: 알갱이가 쌓아 올리고, 다 채워진 칸부터 로고의 칸이 넘겨받는다 */
         if (wE > 0.001) { a = twist(b.r, CU[1]) * wE; q = 0.6 / b.h - 1; zs += (q - zs) * wE; dx += (b.gx * Math.cos(a) + 0.75 * Math.sin(a) - b.gx) * wE; dz += (b.gx * Math.sin(a) - 0.75 * Math.cos(a) - b.h * q - dz) * wE; ry += a; }
@@ -875,7 +879,7 @@
         CM[i * 2] = shr; CM[i * 2 + 1] = tn; CZ[i] = zs; CR[i * 4] = rx; CR[i * 4 + 1] = ry; CR[i * 4 + 2] = ld; CR[i * 4 + 3] = i === PIX ? Math.max(tik, sdk) : 0;
       }
       /* 빛 (옛 좌표 → three: y·z 뒤집기): 평소엔 왼쪽 위에서 천천히 돈다 · 00 과 ③ 은 카메라에 달린 조명(g.head) · 재료와 물감에는 더 비스듬히 — 솟은 높이가 그림자로 읽힌다 ·
-         ② 땅에는 해가 뜬다: 땅을 기준으로 낮게 떠서 왼쪽 뒤에서 오른쪽으로 천천히 옮겨 가며 긴 그림자를 쓸고 간다 · ④ 는 깃발을 비추는 조명(homeFlag.js 의 LIGHT)과 같은 쪽 */
+         ② 땅에는 해가 뜬다: 땅을 기준으로 낮게 떠서 왼쪽 뒤에서 오른쪽으로 천천히 옮겨 가며 긴 그림자를 쓸고 간다 · ④ 는 왼쪽 위 */
       var hd = g.head, side = Math.max(cdk, wD * 0.9);
       LV[0] = L[0]; LV[1] = -L[1]; LV[2] = -L[2];
       LV[0] += (-0.27 - LV[0]) * hd; LV[1] += (0.38 - LV[1]) * hd; LV[2] += (0.88 - LV[2]) * hd;   /* 카메라에 달린 조명: 렌즈 약간 위·왼쪽 */
@@ -895,8 +899,8 @@
         for (var sz = 0; sz < N; sz++) { SVZ[sz] += a1 * (CZ[sz] - SZ[sz]) - b1 * SVZ[sz]; SZ[sz] = Math.max(-0.97, SZ[sz] + SVZ[sz] * sdt); }   /* 높이 늘이기도 같은 스프링 (-1 아래로 가면 칸이 뒤집힌다) */
         for (var sj = 0; sj < N * 2; sj++) { var ws = sj & 1; SVM[sj] += (ws ? a2 : a1) * (CM[sj] - SCM[sj]) - (ws ? b2 : b1) * SVM[sj]; SCM[sj] += SVM[sj] * sdt; if (!ws) SCM[sj] = Math.min(1, Math.max(-40, SCM[sj])); }   /* 밝기는 넘치지 않게 더 빠르게 · 크기는 0 아래로 가지 않게 (넘치면 큐브가 뒤집힌다) */
       }
-      /* 이어진 식으로 움직이는 것은 스프링을 거치지 않는다: 깃발에 앉는 칸(물결치는 천에 꼭 붙어 다닌다) · 비틀리는 줄(자리와 기울기가 어긋나면 줄이 벌어진다) · 뒤집히는 조각(모로 섰을 때 각이 반대로 건너뛴다) */
-      q = CAST.now === 1 || CAST.now === 2; DIR = PH !== undefined ? +q : DIR + (q - DIR) * (1 - Math.exp(-sdt0 * (q ? 9 : 4))); a = Math.max(sstep(0, 0.35, fk), DIR * Math.min(1, (wE + wP) * 1.6));
+      /* 이어진 식으로 움직이는 것은 스프링을 거치지 않는다: 전시실 벽의 로고와 겹치는 조각(어긋나면 두 겹으로 보인다) · 비틀리는 줄(자리와 기울기가 어긋나면 줄이 벌어진다) · 뒤집히는 조각(모로 섰을 때 각이 반대로 건너뛴다) */
+      q = CAST.now === 1 || CAST.now === 2; DIR = PH !== undefined ? +q : DIR + (q - DIR) * (1 - Math.exp(-sdt0 * (q ? 9 : 4))); a = Math.max(HST.on && HST.ink ? HST.flat : 0, HST.on && HST.done ? 1 : 0, DIR * Math.min(1, (wE + wP) * 1.6));
       if (a > 0.001) for (i = 0; i < N * 4; i++) { SFX[i] += (CFX[i] - SFX[i]) * a; SR[i] += (CR[i] - SR[i]) * a; SVF[i] *= 1 - a; SVR[i] *= 1 - a; if (i < N * 2) { SCM[i] += (CM[i] - SCM[i]) * a; SVM[i] *= 1 - a; } if (i < N) { SZ[i] += (CZ[i] - SZ[i]) * a; SVZ[i] *= 1 - a; } }
       if (wE > 0.004 && SWA) for (i = 0; i < N; i++) {                                 /* 03 그래픽 · 영상의 뒷면: 로고 칸 등에 붙은 먹빛 한 겹 (칸이 지금 놓인 자리 · 각을 그대로 따른다) */
         b = boxes[i]; q = b.h * (1 - SCM[i * 2]); a = SR[i * 4 + 1]; d = q * (1 + SZ[i]) + 0.6 * wE - 0.02; k = qrot(QM, b.gx + SFX[i * 4] - Math.sin(a) * d, -b.gy - SFX[i * 4 + 1], -SFX[i * 4 + 2] - q * SZ[i] - Math.cos(a) * d);
@@ -905,14 +909,14 @@
       /* 무대 바닥은 입장이 끝나며 서서히 켜지고(조명이 들어오듯), 빛 알갱이는 검정 위에선 흰빛 · 흰 바탕에선 먹. 유리판 자리는 지금 화면에서 읽는다 */
       var stIn = !introDone ? 0 : reduce ? 1 : sstep(0, 1.3, t - introAt);
       KEYV[0] = KEYV[1] = KEYV[2] = 0.004 + 0.996 * g.mode;
-      STG.k = g.floor * stIn * (FST.on ? 1 - FST.lit : 1); STG.word = WORD.ok ? g.word : 0; STG.y = g.fy; STG.refl = (active === I1 && MOBILE() ? 1.1 : 2.2) * (1 - grk); STG.wx = WORD.x; STG.wy = WORD.y; STG.ww = WORD.w * WORD.kw;   /* 02 의 비친 상은 알갱이를 뒤집어 직접 그린다 (homeScene.js MIRROR) */
+      STG.k = g.floor * stIn * (HST.on ? 1 - HST.dim : 1); STG.word = WORD.ok ? g.word : 0; STG.y = g.fy; STG.refl = (active === I1 && MOBILE() ? 1.1 : 2.2) * (1 - grk); STG.wx = WORD.x; STG.wy = WORD.y; STG.ww = WORD.w * WORD.kw;   /* 02 의 비친 상은 알갱이를 뒤집어 직접 그린다 (homeScene.js MIRROR) */
       glassCollect(t);
       MD[0] = reduce ? 2.4 : t % 1200; MD[1] = -10 + Math.max(0, lt - 0.6) * 10; MD[2] = shk > 0.5 ? SPITCH : 1;
       if (AR) { ARC[0] = AR.R; ARC[1] = AR.zc; ARC[2] = -SROWS * SPITCH / 2; ARC[3] = mdk * sstep(0.4, 1.8, lt); }
       SLAB[3] = AR ? 0 : sstep(0.9, 1, shk) * sstep(0, 0.5, t - flightEnd + 0.7); PT[0] = eye.x; PT[1] = -eye.y; PT[2] = PZ * (1 - 0.74 * eye.dip); PT[3] = tik;
       S3D.render({ t: t, dt: lastFrameT ? t - lastFrameT : 1 / 60, cx: OX, cy: OY, s: S, yaw: yaw, pitch: pitch, mode: g.mode, flat: g.flat, wall: g.wall, F: F, D: D, ext: extT, snapLight: STATIC,
         cellFx: SFX, cellM: SCM, cellZ: SZ, cellR: SR, spin: spin, light: LV, head: g.head, fade: g.alpha, key: KEYV, stage: STG, glass: GST, wire: WR, media: MD, arc: AR ? ARC : null, slab: SLAB, pt: tik > 0.002 ? PT : null, amb: 0.35 + 0.4 * ldk + 0.1 * cdk,
-        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, flag: FLG && FST.on && fk > 0.001 ? FST.st : null, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 || fk > 0.2 });
+        swarm: SWA && SWQ.n ? SWQ : null, frames: FRM.n ? FRM : null, flow: cak > 0.01 ? { t: PH !== undefined ? lt : t, dt: reduce ? 0 : sdt, show: wD > 0.002 } : null, hall: HAL && HST.on ? HST.st : null, search: cdk > 0.002 ? SRCH : 9, crisp: cdk > 0.6 || fk > 0.2 });
       S3D.mark();
       lastFrameT = t;
     }
@@ -1066,7 +1070,7 @@
       A.utils.remove(r); A.animate(r, { opacity: 0, duration: 160, ease: 'out(2)' });
       all(sec, '.kicker').forEach(function(el){ if (el.dataset.t) el.textContent = el.dataset.t; });   /* 뒤섞이던 도중에 떠나도 글자는 원래대로 */
     }
-    function holdFor(c){ return c && c.fest && FLG && g && g.mode > 0.5 ? 640 : 0; }                /* 01 ④ 로 검은 화면에서 넘어올 때: 화면을 덮은 깃발이 글자리에서 물러난 뒤에 글이 들어온다 (ms) */
+    function holdFor(c){ return c && c.fest && HAL && g && g.mode > 0.5 ? MOBILE() ? 1500 : 1150 : 0; }                /* 01 ④ 로 검은 화면에서 넘어올 때: 전시장이 글자리에서 물러난 뒤에 글이 들어온다 (ms) */
     function motionEnter(i, dir){
       var A = AM(), sec = chapters[i]; if (!A || !sec || i === 0) return;
       var R = all(sec, '.reveal'), lines = all(sec, '.reveal .ln > span'), rules = all(sec, '.set, .set li, .tools .col'), media = all(sec, '.card .media'), thumbs = all(sec, '.card .media canvas, .card .media img, .card .media video');
@@ -1150,8 +1154,8 @@
     function railOn(){                                                               /* 01 세부 인덱스: 01 에 있을 때만 펼치고, 보고 있는 단계를 켠다 */
       if (!rail) return;
       rail.classList.toggle('sub-open', active === I1);
-      var fl = !!FLG && active === I1 && c1step === 4, rc = document.documentElement.classList;   /* flagged: 깃발(검은 천)이 오른쪽 차례 뒤를 지난다 → 차례는 흰빛으로 · veiled: 검은 화면에서 막 넘어와 깃발이 아직 화면을 덮고 있다 → 머리줄도 흰빛으로 두고 글은 기다린다 (home.css) */
-      if (fl !== rc.contains('flagged')) { rc.toggle('flagged', fl); FST.veil = fl && introDone && !reduce && g.mode > 0.5; rc.toggle('veiled', FST.veil); }
+      var hl = !!HAL && active === I1 && c1step === 4, rc = document.documentElement.classList;   /* hall: 전시장이 화면을 덮은 사이에 바탕이 흰 벽이 된다 · veiled: 검은 화면에서 막 넘어와 아직 방 안이다 → 글은 기다린다 · passing: 전시장이 머리줄 뒤를 지나는 동안 → 머리줄과 차례는 뒤의 밝기를 뒤집어 읽히게 (home.css) */
+      if (hl !== rc.contains('hall')) { rc.toggle('hall', hl); HST.veil = hl && introDone && !reduce && g.mode > 0.5; rc.toggle('veiled', HST.veil); rc.toggle('passing', HST.veil); }
       railSub.forEach(function(a){ a.classList.toggle('on', active === I1 && +a.getAttribute('data-k') === c1step); });
     }
     function activate(i){
@@ -1183,14 +1187,14 @@
     window.addEventListener('scroll', function(){ if (!ticking) { ticking = true; requestAnimationFrame(pick); } }, { passive: true });
 
     /* ── 스크롤 단계: 01 전공소개 — 한 화면 스크롤마다 글 패널 하나, 조형물은 그 분야의 모습으로 (로고 플레이 12-28: 같은 픽셀이 분야마다 다른 것이 된다).
-       재료: 덩어리 하나가 쪼개져 로고가 된다 → ① 공간: 휜 미디어 월에 로고가 영상으로 뜬다 → ② 세계: 종이 위의 선 그림이 산맥으로 솟는다 → ③ 반응: 조각마다 커서를 바라보고 물결친다 → ④ 창작 스튜디오: 페스티벌의 깃발 하나 — 앞 화면의 검은 바탕이 깃발이 되어 바람에 들리고, 로고가 그 위에 찍힌다.
+       재료: 덩어리 하나가 쪼개져 로고가 된다 → ① 공간: 휜 미디어 월에 로고가 영상으로 뜬다 → ② 세계: 종이 위의 선 그림이 산맥으로 솟는다 → ③ 반응: 조각마다 커서를 바라보고 물결친다 → ④ 창작 스튜디오: 로고 모양의 전시장 — 방금 보던 로고가 전시실 한 칸의 벽에 걸린 작품이었고, 물러나면 방 백 개마다 작품이 하나씩 돌아간다.
        ink = 그 단계만 검은 무대 (챕터의 data-mode 를 단계마다 바꾼다 — 글 색 · 바탕 · 머리줄이 따라 바뀐다). 새 패널의 글은 한 줄씩 짧게 들어온다 (anime.js) ── */
     var C1 = CHAPTERS[I1], c1El = chapters[I1], c1step = -1;
     var C1_STEPS = [C1,
       { form: 'sheet', yaw: -0.16, pitch: 0.2,   sway: 0.02, live: 0, sMax: 1.3, sMin: 0.2, fit: 1,    wall: -5.5, sheet: 1, bend: 1, media: 1, floor: 1, fy: 10.1, ink: 1 },   /* 공간: 판이 휘어 미디어 월이 되고 영상이 바닥에 거울처럼 비친다. pitch = 바닥이 기운 각 (벽이 바닥에 곧게 선다) */
       { form: 'logo',  yaw: 0,     pitch: -0.86, sway: 0,    live: 0, sMax: 1.2, sMin: 0.2, fit: 1,    wall: 0, land: 1, spin: 0.3 },                                       /* 세계: 종이에 그린 로고가 땅으로 솟는다 — 비스듬히 내려다본다 */
       { form: 'logo',  yaw: 0,     pitch: -0.02, sway: 0,    live: 0, sMax: 1.0, sMin: 0.2, fit: 0.94, wall: -5.5, tiles: 1, floor: 1, ink: 1 },                            /* 반응: 조각 하나하나가 커서를 바라보고, 지나간 자리마다 물결이 인다 */
-      { form: 'logo',  yaw: 0,     pitch: 0,     sway: 0,    live: 0, sMax: 1.1, sMin: 0.2, fit: 1,    wall: -5.5, fest: 1 }];                                                  /* 창작 스튜디오: 디지털아트페스티벌의 깃발 (flagRun). 바탕은 흰 벽이지만 로고의 칸은 검은 천 위의 흰 칸이다 */
+      { form: 'logo',  yaw: 0,     pitch: 0,     sway: 0,    live: 0, sMax: 1.1, sMin: 0.2, fit: 1,    wall: -5.5, fest: 1 }];                                                  /* 창작 스튜디오: 디지털아트페스티벌의 전시장 (hallRun). 바탕은 흰 벽이지만 로고의 칸은 어두운 전시실 벽의 흰 칸이다 */
     function stepper(i, looks, onStep){
       var el = chapters[i], ps = el.querySelectorAll('.panel'), ds = el.querySelectorAll('.dots li'), n = ps.length, cur = -1;
       function set(k){

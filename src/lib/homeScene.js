@@ -27,7 +27,7 @@
      자유 상자 (SWARM · S3D.swarm) — 로고 칸에 매이지 않은 상자들. 자리 · 크기 · 방향을 home.js 가 프레임마다 채운다 (코드 글자의 픽셀과 거기서 풀려난 알갱이 · 학년의 알갱이 · 픽셀 커서 · 비틀린 줄의 뒷면). 바닥에 비친 상은 뒤집어 한 번 더 그린다 (MIRROR).
      물감 (FLOW_FS · st.flow) — 휘저은 흑백 물감을 작은 판에 풀어 땅처럼 솟게 한다. 솟은 결의 기울기대로 빛이 흐른다.
      여러 화면 (st.frames) — 같은 무대를 화면 조각마다 다른 카메라로 찍는다.
-     깃발 (st.flag · S3D.flag, 12-29) — 01 ④. 바람을 받는 천 한 장은 homeFlag.js 가 맡고, 여기서는 조형물보다 먼저 그려 준다. 로고가 다 찍힌 뒤에는(bare) 조형물과 그 그림자는 그리지 않는다. */
+     전시장 (st.hall · S3D.hall, 12-30) — 01 ④. 방과 작품은 homeHall.js 가 맡고, 여기서는 조형물보다 먼저 그려 준다. 전시실 벽의 로고가 조각들을 넘겨받은 뒤에는(bare) 조형물과 그 그림자는 그리지 않는다. */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, BoxGeometry, InstancedBufferGeometry,
   InstancedBufferAttribute, Mesh, PlaneGeometry, ShaderMaterial, WebGLRenderTarget, DepthTexture, UnsignedIntType,
@@ -35,7 +35,7 @@ import {
   BufferGeometry, BufferAttribute, CanvasTexture, DoubleSide, BackSide, CustomBlending, OneFactor, DynamicDrawUsage, ClampToEdgeWrapping
 } from 'three';
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js';
-import { createFlag } from './homeFlag.js';
+import { createHall } from './homeHall.js';
 
 const INTRO_END = 3.3, INTRO_RATE = 1.2;   /* 입장 시계 배율: 모든 입장 시각(초)을 이만큼 빨리 — 1.2 = 전체가 같은 비율로 약 0.5초 짧게 (사용자 2026-10-07) */
 const NOISE = /* glsl */`
@@ -684,7 +684,7 @@ export function createHomeScene({ canvas, cells, small }){
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
   let tier = /Mali-(G[1-5]\d|T\d)|Adreno \(TM\) ([1-5]\d\d|6[01]\d)\b|PowerVR|Intel.*(HD|UHD) Graphics|SwiftShader|llvmpipe/i.test(gpuName) || (navigator.deviceMemory || 8) <= 3 ? 0 : small ? 1 : 2, tierQ = /[?&]tier=([012])/.exec(location.search);
   if (tierQ) tier = +tierQ[1];   /* 검수용: ?tier=0|1|2 */
-  /* 3D 해상도의 상한 [화면 배율, 화소 수] (home.js resize). 애플 실리콘 · 전용 그래픽은 레티나 전체 화면도 제 해상도 그대로, 아이폰은 2배까지 — 깃발의 글자가 흐려 보이지 않게 */
+  /* 3D 해상도의 상한 [화면 배율, 화소 수] (home.js resize). 애플 실리콘 · 전용 그래픽은 레티나 전체 화면도 제 해상도 그대로, 아이폰은 2배까지 — 전시실 안의 가는 선이 흐려 보이지 않게 */
   const res = tier === 2 && /Apple (M\d|GPU)|RTX|Radeon (Pro|RX)/i.test(gpuName) ? [2, 8.3e6] : tier === 1 && /Apple/.test(gpuName) ? [2, 2.9e6] : [[1.25, 2.1e6], [1.6, 2.4e6], [2, 4.2e6]][tier];
   const rand = rng(11), N = cells.length, M = tier < 2 ? 3 : 4;   /* 한 칸 = M×M 픽셀 (폰·약한 기기는 3×3 — 알갱이 수가 절반 아래로) */
 
@@ -833,7 +833,7 @@ export function createHomeScene({ canvas, cells, small }){
   const fbTex = (v, old, mip) => { if (old && old.image.width === v.x && old.image.height === v.y) return old; if (old) old.dispose(); const t = new FramebufferTexture(v.x, v.y); t.magFilter = LinearFilter; t.minFilter = mip ? LinearMipmapLinearFilter : LinearFilter; return t; };
   const mipmap = (t) => { const wt = renderer.properties.get(t).__webglTexture; if (!wt) return; renderer.state.bindTexture(gl.TEXTURE_2D, wt); gl.generateMipmap(gl.TEXTURE_2D); renderer.state.unbindTexture(); };
   let gmip = null;
-  const flag = createFlag({ renderer, cells, tier });
+  const hall = createHall({ renderer, cells, tier });
 
   const camera = new PerspectiveCamera(30, 1, 1, 600);
   /* 셰이더를 미리 준비 (첫 장면 다음 프레임이 0.2초 멈춰 입장이 튀었다) */
@@ -845,7 +845,7 @@ export function createHomeScene({ canvas, cells, small }){
   renderer.setRenderTarget(shadowRT); renderer.render(shadowScene, lightCam); flowStep(0, 0, true); renderer.setRenderTarget(null);
   renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
   for (const g of [lod, geo]) { cubes.geometry = g; renderer.render(scene, camera); }
-  renderer.render(floorScene, camera); renderer.render(glassScene, camera); flag.draw({ s: 1, o: [0, 0, 0], lit: 1, say: 0, px: 1, view: [32, 32] }, camera);
+  renderer.render(floorScene, camera); renderer.render(glassScene, camera);
   renderer.setScissorTest(false); swGeo.instanceCount = gGeo.instanceCount = 0;
   swarm.visible = mirror.visible = shadowSwarm.visible = halo.visible = false;
   let W = 1, H = 1, radius = 24, simUntil = 0, snapNext = true;
@@ -873,7 +873,7 @@ export function createHomeScene({ canvas, cells, small }){
     isLite(){ return lite; },
     lite(){ if (lite) return; lite = true; for (const m of [cubeMat, swMat, mirMat]) { Object.assign(m.defines, { NB: 4, NP: 8 }); m.needsUpdate = true; } Object.assign(wallMat.defines, { NB: 4, NP: 6 }); wallMat.needsUpdate = true; },   /* 그림자 지도 크기는 그대로 — RenderTarget.setSize 가 깊이 텍스처 크기는 안 바꿔 그림자가 깨졌다(큐브가 검게) */
     grains: n, maxGlass: MAXG, glassBlur: MIP,
-    flag,                                                                                       /* 01 ④ 의 깃발 (homeFlag.js) */
+    hall,                                                                                       /* 01 ④ 의 전시장 (homeHall.js) */
     swarm: { max: SWN, pos: SWI[0].array, size: SWI[1].array, rot: SWI[2].array },   /* home.js 가 바로 채우는 상자 값 (SWARM_VS 의 iPos · iSize · iRot) */
     /* 바닥 글자: 흰 글자를 그린 캔버스 (home.js 가 글꼴이 준비되면 그려서 넘긴다) */
     setWord(cv){ if (wordTex.value) wordTex.value.dispose(); const t = new CanvasTexture(cv); t.anisotropy = renderer.capabilities.getMaxAnisotropy(); wordTex.value = t; wordAsp = cv.width / cv.height; },
@@ -987,7 +987,7 @@ export function createHomeScene({ canvas, cells, small }){
         const gu = glassMat.uniforms; gu.uView.value.set(W, H); gu.uCam.value.set(st.cx, st.cy, F); gu.uD.value = D; gu.uMode.value = st.mode;
       }
 
-      const fg = post ? null : st.flag, bare = !!fg && fg.bare;                                /* 깃발에 로고가 다 찍힌 뒤에는 조형물도 그 그림자도 그릴 것이 없다 */
+      const hl = post ? null : st.hall, bare = !!hl && hl.bare;                                /* 전시장이 로고를 넘겨받은 뒤에는 조형물도 그 그림자도 그릴 것이 없다 */
       if (!bare) { renderer.setRenderTarget(shadowRT); renderer.render(shadowScene, lightCam); }
       if (!post) {
         renderer.setRenderTarget(null);
@@ -999,7 +999,7 @@ export function createHomeScene({ canvas, cells, small }){
           ghostMat.uniforms.uDamp.value = fresh ? 0 : Math.pow(0.4, dt * 60) * gk;            /* 아주 약하게: 한 프레임마다 60%씩 사라진다 */
           ghostMat.uniforms.tC.value = ghost; quad.material = ghostMat; renderer.render(quadScene, camera);
         } else if (ghost) { ghost.dispose(); ghost = null; }
-        if (fg) flag.draw(fg, camera);
+        if (hl) { hall.draw(hl); renderer.clearDepth(); }                                      /* 로고의 조각은 늘 전시실 앞에 */
         const fr = st.frames;
         if (fr && fr.n) {
           /* 여러 화면 (03 기획·연출): 같은 무대를 화면마다 다른 카메라로 찍는다. base 자리를 다 맞춘 화면이 있다 — 그 자리는 전체 화면 한 장이 맡는다 · lod 칸을 상자 하나로 (물감이 솟아 있지 않을 때). rect 화면 자리 css px · cam [가운데 x, y, 배율, 도는 각 yaw, pitch, 바라보는 곳 x, y, z(칸)] · bg [바탕 밝기, 무대(1 = 검은 바탕), 바탕의 불투명도 — 0 이면 페이지 바탕이 그대로 비친다] */
@@ -1047,7 +1047,7 @@ export function createHomeScene({ canvas, cells, small }){
       post.i = 1 - post.i;
     },
     dispose(){
-      flag.dispose(); gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); common.tLand.value.dispose(); box.dispose(); geo.dispose();
+      hall.dispose(); gpu.dispose(); shadowRT.dispose(); tA.dispose(); tB.dispose(); tCell.dispose(); common.tLand.value.dispose(); box.dispose(); geo.dispose();
       cubeMat.dispose(); wallMat.dispose(); depthMat.dispose(); swGeo.dispose(); swMat.dispose(); mirMat.dispose(); swDepth.dispose(); flowMat.dispose(); flowRT.forEach(r => r.dispose()); wall.geometry.dispose(); freePost(); if (ghost) ghost.dispose(); if (grab) grab.dispose(); if (wordTex.value) wordTex.value.dispose();
       fGeo.dispose(); floorMat.dispose(); halo.geometry.dispose(); haloMat.dispose(); gGeo.dispose(); glassMat.dispose(); if (gmip) gmip.dispose(); ghostMat.dispose(); postMat.dispose(); copyMat.dispose(); quad.geometry.dispose(); renderer.dispose();
     }
