@@ -735,10 +735,10 @@
 
     /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 전시장 (방과 작품은 homeHall.js). 연도도 주제도 적지 않으니 해가 바뀌어도 고칠 것이 없다.
        방금 보던 로고가 실은 전시실 한 칸의 벽에 걸린 작품이었다: 조각들이 반듯이 서며 켜지고 → 그 방에 불이 들고 → 뒤로 물러나면 옆방, 또 옆방 — 방마다 작품이 하나씩 돌아가는 방 백 개가 모여 로고 모양의 전시장이다. 그 뒤로는 작품만 움직이고, 커서를 움직이면 눈이 따라가 방 안이 비껴 보인다.
-       모든 것은 이야기 시계 T 하나로 정해진다 (HT: 조각이 벽의 로고로 바뀌는 때 · 뒤로 물러나는 시간 · 폰에서는 짧게). 떠날 때는 그 시계를 빠르게 되감아 같은 방으로 걸어 들어가고, 그 방의 어둠이 다음 화면의 검은 바탕이 된다. 흰 화면에서 오갈 때는 종이에서 방이 하나씩 솟고 가라앉는다 (up).
+       모든 것은 이야기 시계 T 하나로 정해진다 (HT: 조각이 벽의 로고로 바뀌는 때 · 뒤로 물러나는 시간 · 폰에서는 짧게). 떠날 때는 그 시계를 빠르게 되감아 같은 방으로 걸어 들어가고, 그 방의 어둠이 다음 화면의 검은 바탕이 된다. 흰 화면에서 오갈 때는 종이에서 방이 하나씩 솟고 가라앉는다 (up. 둘 다 글자리가 있는 왼쪽부터).
        다 물러나면 글에 적힌 다섯 갈래(인스톨레이션 · 게임 …)를 하나씩 짚어 간다: 그 갈래의 방만 불이 남는다. 낱말이나 방에 커서를 올리면 그 갈래가 켜진다 (kind 지금 짚는 갈래 · kw 갈래마다의 불빛).
        on 보이는 중 · out 떠나는 중 · ink 검은 화면에서 왔다(간다) · z 물러난 정도(0 방 안 – 1 제자리) · flat 조각이 반듯이 선 정도 · dim 앞 화면의 바닥이 꺼진 정도 · done 조각 대신 벽의 로고가 보인다 · rest 제자리 */
-    var HAL = S3D ? S3D.hall : null, HR = 0, HT = [0.42, 2.1, 1.75], HST = { on: false, out: false, veil: false, ink: false, T: 0, T0: 0, up: 1, up0: 1, z: 1, flat: 0, dim: 0, done: false, fr: null, rest: null, ex: 0, ey: 0, kind: -1, kw: [1, 1, 1, 1, 1], over: -1, hi: HAL ? new Float32Array(HAL.count) : null, far: HAL ? HAL.box.map(function(b){ return Math.sqrt((b[0] - HAL.box[HR][0]) * (b[0] - HAL.box[HR][0]) + (b[1] - HAL.box[HR][1]) * (b[1] - HAL.box[HR][1])); }) : null, st: { k: 1, cx: 0, cy: 0, vx: 0, vy: 0, f: 1, rx: 0, ry: 0, day: 1, shade: 1, t: 0, view: [1, 1], bare: false } };
+    var HAL = S3D ? S3D.hall : null, HR = 0, HT = [0.42, 2.1, 1.75], HST = { on: false, out: false, veil: false, ink: false, T: 0, T0: 0, lt: 0, up: 1, up0: 1, z: 1, flat: 0, dim: 0, done: false, fr: null, rest: null, ex: 0, ey: 0, kind: -1, kw: [1, 1, 1, 1, 1], over: -1, hi: HAL ? new Float32Array(HAL.count) : null, far: HAL ? HAL.box.map(function(b){ return Math.sqrt((b[0] - HAL.box[HR][0]) * (b[0] - HAL.box[HR][0]) + (b[1] - HAL.box[HR][1]) * (b[1] - HAL.box[HR][1])); }) : null, st: { k: 1, cx: 0, cy: 0, vx: 0, vy: 0, f: 1, rx: 0, ry: 0, day: 1, shade: 1, t: 0, view: [1, 1], bare: false } };
     var KINDS = HAL ? Array.prototype.slice.call(document.querySelectorAll('#c1 .kinds i')) : [];
     KINDS.forEach(function(el, k){ el.addEventListener('pointerenter', function(){ HST.over = k; }); el.addEventListener('pointerleave', function(){ HST.over = -1; }); });
     function hallFrame(sec, F, D){                                                    /* 전시장의 제자리는 [data-logo] 상자에 꽉 차게. 로고의 칸은 ③ 에서 보던 그 자리 그대로 */
@@ -752,7 +752,11 @@
       else if (inn && (!HST.on || HST.out)) {                                           /* 들어온다 (떠나던 길이면 그 자리에서 되돌아온다) */
         if (!HST.on) { HST.ink = !!gFrom && gFrom.mode > 0.5; HST.T = HST.ink && !still ? 0 : T1; HST.up = HST.ink || still ? 1 : 0; HST.hi.fill(0); }
         HST.on = true; HST.out = false; HST.T0 = HST.T; HST.up0 = HST.up;
-      } else if (!inn && !HST.out) { HST.out = true; HST.T0 = Math.min(HST.T, T1); HST.up0 = HST.up; HST.ink = gTo ? gTo.mode > 0.5 : g.mode > 0.5; }
+      } else if (!inn && (!HST.out || lt < HST.lt)) {                                   /* 떠난다. 메뉴로 멀리 건너뛰면 사이의 화면들을 지나며 행선지가 바뀐다 → 아직 제자리면 새 행선지에 맞춰, 하던 데서부터 */
+        if (!HST.out || HST.z > 0.9) HST.ink = gTo ? gTo.mode > 0.5 : g.mode > 0.5;
+        HST.out = true; HST.T0 = Math.min(HST.T, T1); HST.up0 = HST.up;
+      }
+      HST.lt = lt;
       if (!HST.out) { T = still ? T1 + 9 : HST.T0 + lt; HST.up = Math.min(1, HST.up0 + lt / 1.1); }
       else if (HST.ink) { T = lt < 0.5 ? HT[0] + (HST.T0 - HT[0]) * (1 - Math.pow(lin(0, 0.5, lt), 1.3)) : HT[0] * (1 - sstep(0.5, 0.86, lt)); if (HST.T0 < HT[0]) T = Math.min(T, HST.T0); dark = 1 - sstep(0, 0.28, lt); if (gTo && !gTo.tiles) off = 1 - sstep(0.12, 0.36, lt); if (lt > 0.88) HST.on = false; }   /* 떠날 때는 다른 방과 바깥의 불이 먼저 꺼지고, 벽의 로고만 남아 다음 화면의 로고 자리로 간다 */
       else { T = HST.T0; HST.up = HST.up0 * (1 - lin(0, 0.5, lt)); if (lt > 0.52) HST.on = false; }
@@ -771,7 +775,7 @@
       if (e !== HST.kind) { HST.kind = e; KINDS.forEach(function(el, k){ el.classList.toggle('on', k === HST.kind); }); }
       for (k = 0; k < 5; k++) { a = e < 0 || (on >= 0 && HST.over < 0) ? 1 : k === e ? 2 : 0; HST.kw[k] = PH !== undefined ? a : HST.kw[k] + (a - HST.kw[k]) * (1 - Math.exp(-dt * 4.5)); }
       for (i = 0; i < HAL.count; i++) {
-        e = HST.up >= 1 ? 1 : easeOut4(lin(0, 1, HST.up * 1.7 - 0.7 * (HAL.box[i][0] + 16) / 32)); q = HST.hi[i] += ((i === on ? 1 : 0) - HST.hi[i]) * (1 - Math.exp(-dt * 8));
+        e = HST.up >= 1 ? 1 : easeOut4(lin(0, 1, HST.up * 1.7 - 0.7 * (HST.out ? 16 - HAL.box[i][0] : HAL.box[i][0] + 16) / 32)); q = HST.hi[i] += ((i === on ? 1 : 0) - HST.hi[i]) * (1 - Math.exp(-dt * 8));
         a = (i === HR ? sstep(0.26, 0.9, T) : sstep(0, 0.55, T - 0.6 - HST.far[i] * 0.016) * dark) * off * sstep(0.3, 1, e) ; b = HST.kw[HAL.kind[HAL.rooms[i][4]]]; a *= b > 1 ? 1 + 0.15 * (b - 1) : 0.42 + 0.58 * b; b = Math.max(0, b - 1); k = i * 4;
         d[k] = (e - 1) * 6.3 + Math.max(0.9 * q, 1.7 * b * b * (3 - 2 * b)); d[k + 1] = a * (1 + 0.5 * q); d[k + 2] = (i === HR ? sstep(0.2, 0.38, T) * off * e * Math.min(1, 0.42 + 0.58 * HST.kw[2]) : a) * (1 + 0.3 * q); d[k + 3] = 0.55 * q;
       }
