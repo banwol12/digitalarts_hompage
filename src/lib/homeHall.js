@@ -6,7 +6,7 @@
      굵기 — 가는 선은 화면 한 점의 크기를 재서 그보다 가늘어지지 않게 그리고, 그만큼 어둡게 한다. 방이 손톱만 하게 보여도 선이 끊기거나 지글거리지 않는다.
    눈금: 로고의 칸. 건물의 앞면이 z = 0, x 오른쪽 · y 위 · z 객석 쪽. 로고의 한가운데가 원점 */
 import {
-  BufferAttribute, BufferGeometry, CustomBlending, DataTexture, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter,
+  BufferAttribute, CustomBlending, DataTexture, FloatType, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter,
   Matrix4, Mesh, NearestFilter, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RGBAFormat, RedFormat, Scene, ShaderMaterial, UnsignedByteType, Vector3
 } from 'three';
 
@@ -165,8 +165,9 @@ void main(){
 }`;
 /* 방의 바깥벽: 왼쪽 위에서 드는 빛 — 윗면이 가장 밝고 오른쪽 · 아래가 어둡다. 뒤로 갈수록 조금 어두워진다. 종이보다 뒤로는 가지 않는다 (종이에서 솟아나는 방) */
 const SIDE_VS = /* glsl */`
-attribute vec4 aBox, aInf; attribute vec3 aSide; uniform sampler2D tDyn; varying vec2 vS;
-void main(){ vec4 dyn = texelFetch(tDyn, ivec2(int(aInf.x + 0.5), 0), 0); vec3 p = vec3(aBox.xy + position.xy * 2.0 * (aBox.zw - 0.003), max(dyn.x - 0.02 - ${DEEP.toFixed(1)} * position.z, ${PAPER.toFixed(1)}));   /* 앞면보다 살짝 안쪽 · 뒤쪽: 붙은 방 사이로 옆벽이 실선처럼 비치지 않게 */ vS = vec2(aSide.x, position.z); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+attribute vec4 aSeg; attribute vec3 aOf; uniform sampler2D tDyn; varying vec2 vS;                /* aSeg 토막의 두 끝 · aOf [방, 맞붙은 방(없으면 -1), 면의 밝기] */
+float front(float i){ return texelFetch(tDyn, ivec2(int(i + 0.5), 0), 0).x; }
+void main(){ float a = front(aOf.x), b = aOf.y < 0.0 ? a - ${DEEP.toFixed(1)} : min(a, front(aOf.y)), z = max(mix(a, b, position.y), ${PAPER.toFixed(1)}); vS = vec2(aOf.z, (a - z) / ${DEEP.toFixed(1)}); gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(aSeg.xy, aSeg.zw, position.x), z, 1.0); }`;
 const SIDE_FS = /* glsl */`uniform float uDay; varying vec2 vS; void main(){ gl_FragColor = vec4(vec3(pow(vS.x * uDay * (1.0 - 0.35 * vS.y), 1.0 / 2.2)), 1.0); }`;
 const SHADE_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const SHADE_FS = 'uniform sampler2D tShade; uniform float uK; varying vec2 vUv; void main(){ float a = texture2D(tShade, vUv).r * uK; if (a > 0.0004) a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; gl_FragColor = vec4(0.0, 0.0, 0.0, max(a, 0.0)); }';
@@ -193,17 +194,23 @@ export function createHall({ renderer, cells, tier }){
   const dyn = new Float32Array(N * 4), tDyn = new DataTexture(dyn, N, 1, RGBAFormat, FloatType); tDyn.minFilter = tDyn.magFilter = NearestFilter;
   const box = ROOMS.map(([x, y, w, h]) => [x + w / 2 - 16, 17 - y - h / 2, w / 2, h / 2]), rnd = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const inst = (geo, ids) => {
-    const g = new InstancedBufferGeometry(); for (const k of ['position', 'aSide']) if (geo.getAttribute(k)) g.setAttribute(k, geo.getAttribute(k)); g.setIndex(geo.getIndex()); g.instanceCount = ids.length;
+    const g = new InstancedBufferGeometry(); g.setAttribute('position', geo.getAttribute('position')); g.setIndex(geo.getIndex()); g.instanceCount = ids.length;
     g.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(ids.flatMap((i) => box[i])), 4)); g.setAttribute('aInf', new InstancedBufferAttribute(new Float32Array(ids.flatMap((i) => [i, Math.min(3.6, 0.8 + Math.min(ROOMS[i][2], ROOMS[i][3]) * 0.62), rnd(i + 0.3) * 6.28, 1])), 4)); return g;
   };
   const U = { tDyn: { value: tDyn }, tLogo: { value: tLogo }, uT: { value: 0 }, uPx: { value: 1e-3 }, uDay: { value: 1 }, uEye: { value: new Vector3() } }, front = new PlaneGeometry(1, 1), house = new Group(), mats = [], geos = [front], all = ROOMS.map((r, i) => i);
   for (let w = 0; w < KIND.length; w++) {
     const g = inst(front, all.filter((i) => ROOMS[i][4] === w)), m = new ShaderMaterial({ vertexShader: ROOM_VS, fragmentShader: ROOM_FS, uniforms: U, defines: { W: w, SS: tier > 1 ? 2 : 1, ...(tier > 0 ? { REFL: 1 } : {}) } }), q = new Mesh(g, m); q.frustumCulled = false; house.add(q); mats.push(m); geos.push(g);
   }
-  const side = new BufferGeometry(), sp = [], ss = [], si = [];
-  for (const [x0, y0, x1, y1, c] of [[-0.5, 0.5, 0.5, 0.5, 0.50], [-0.5, -0.5, -0.5, 0.5, 0.30], [0.5, 0.5, 0.5, -0.5, 0.115], [0.5, -0.5, -0.5, -0.5, 0.085]]) { const o = sp.length / 3; sp.push(x0, y0, 0, x1, y1, 0, x1, y1, 1, x0, y0, 1); for (let k = 0; k < 4; k++) ss.push(c, 0, 0); si.push(o, o + 1, o + 2, o, o + 2, o + 3); }
-  side.setAttribute('position', new BufferAttribute(new Float32Array(sp), 3)); side.setAttribute('aSide', new BufferAttribute(new Float32Array(ss), 3)); side.setIndex(si);
-  const sideMat = new ShaderMaterial({ vertexShader: SIDE_VS, fragmentShader: SIDE_FS, uniforms: U }), sg = inst(side, all), walls = new Mesh(sg, sideMat); walls.frustumCulled = false; house.add(walls); mats.push(sideMat); geos.push(side, sg);
+  /* 바깥벽은 보이는 데만: 방의 네 변을 맞붙은 방마다 토막 내고, 맞붙은 방이 있으면 그 방의 앞면까지만 그린다 (나란하면 없다). 속에 묻힌 벽까지 그리면 이음매마다 실선처럼 비친다 */
+  const own = new Int16Array(32 * 34).fill(-1), of = (x, y) => (x < 0 || y < 0 || x > 31 || y > 33 ? -1 : own[y * 32 + x]), seg = [], so = [];
+  ROOMS.forEach(([x, y, w, h], i) => { for (let r = y; r < y + h; r++) own.fill(i, r * 32 + x, r * 32 + x + w); });
+  ROOMS.forEach(([x, y, w, h], i) => {
+    for (const [n, near, at, tone] of [[w, (k) => of(x + k, y - 1), (k) => [x + k, y], 0.50], [h, (k) => of(x - 1, y + h - 1 - k), (k) => [x, y + h - k], 0.30], [h, (k) => of(x + w, y + k), (k) => [x + w, y + k], 0.115], [w, (k) => of(x + w - 1 - k, y + h), (k) => [x + w - k, y + h], 0.085]])
+      for (let a = 0, b; a < n; a = b) { const j = near(a); for (b = a + 1; b < n && near(b) === j; b++); const p = at(a), q = at(b); seg.push(p[0] - 16, 17 - p[1], q[0] - 16, 17 - q[1]); so.push(i, j, tone); }
+  });
+  const sg = new InstancedBufferGeometry(); sg.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); sg.setIndex([0, 1, 2, 0, 2, 3]); sg.instanceCount = so.length / 3;
+  sg.setAttribute('aSeg', new InstancedBufferAttribute(new Float32Array(seg), 4)); sg.setAttribute('aOf', new InstancedBufferAttribute(new Float32Array(so), 3));
+  const sideMat = new ShaderMaterial({ vertexShader: SIDE_VS, fragmentShader: SIDE_FS, uniforms: U }), walls = new Mesh(sg, sideMat); walls.frustumCulled = false; house.add(walls); mats.push(sideMat); geos.push(sg);
   const shadeMat = new ShaderMaterial({ vertexShader: SHADE_VS, fragmentShader: SHADE_FS, uniforms: { tShade: { value: tShade }, uK: { value: 0 } }, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor });
   const sheet = new PlaneGeometry(SX, SY); sheet.translate(SX / 2 - 26, 25 - SY / 2, PAPER); const shade = new Mesh(sheet, shadeMat); shade.frustumCulled = false; shade.renderOrder = -1; house.add(shade); mats.push(shadeMat); geos.push(sheet);
   const scene = new Scene(); scene.add(house); const cam = new PerspectiveCamera(), inv = new Matrix4(), eye = new Vector3(), dir = new Vector3(); let ready = 0, now = null;
