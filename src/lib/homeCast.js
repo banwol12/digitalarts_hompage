@@ -3,18 +3,19 @@
      0 기획 · 연출      벽이 서며 전시장이 되고 관객이 지날 길이 그어진다 → 불이 꺼지면 빛 하나가 그 길을 따라 문을 지나고, 지나간 방마다 조명이 켜진다
      1 그래픽 · 영상    하얀 덩어리의 도시 위로 한 줄이 지나가면, 지나간 자리부터 완성된 밤 장면이 된다 (클레이 렌더 → 완성 컷)
      2 인터랙션 · 테크  판이 기울면 공이 구르고, 공이 닿은 바닥이 켜진다 (커서가 있으면 그쪽으로 기운다)
-     3 미디어아트       상자에 물이 차오르고, 불이 꺼지면 위에 매단 빛의 줄이 하나씩 켜져 검은 물에 비친다. 박자마다 떨어진 울림이 로고의 벽에 부딪히며 줄을 휜다
+     3 미디어아트       로고 모양으로 오려 낸 종이판 수십 장이 나선 계단처럼 깊은 곳까지 펼쳐진다 → 불이 꺼지면 빛의 고리가 박자마다 깊은 곳에서 올라오며, 소리의 울림처럼 판을 밀고 지나간다
    그리는 법 — 상자 안은 높이의 지도 하나다 (tZone: 칸 안쪽과, 칸과 칸 사이의 가는 띠. 띠가 벽이나 골목이 된다). 화면의 점마다 시선을 그 지도 위로 한 토막씩 걸어가게 해 벽 · 바닥 · 지붕을 찾는다.
      그림자도 빛 쪽으로 같은 길을 걸어 찾는다. 모형일 때는 해와 하늘의 빛으로, 불이 꺼지면 그 안에서 나는 빛으로만 본다.
    눈금과 카메라는 전시장(homeHall.js)과 같다: 로고의 칸이 1, 상자의 앞면이 z = 0, 로고의 한가운데가 원점 */
 import {
   BufferAttribute, CustomBlending, DataTexture, FloatType, Group, HalfFloatType, InstancedBufferAttribute, InstancedBufferGeometry, LinearFilter, Matrix4, Mesh, NearestFilter,
-  OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RGBAFormat, RGFormat, RedFormat, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderTarget
+  OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RGBAFormat, RedFormat, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderTarget
 } from 'three';
 
 const CW = 32, CH = 34, ZW = CW * 2 + 1, ZH = CH * 2 + 1, D = 4.4, DEEP = 2.8, PAPER = -6.3, R = 0.1, Q = 4, BW = CW * Q, BH = CH * Q, PQ = 10, WALL = 1.8, FRONT = 1.35;   /* 바닥까지의 깊이 · 상자 바깥벽 · 종이 · 띠의 반너비 · 빛 지도의 촘촘함 · 길 지도의 촘촘함 · 방 사이 벽의 높이 · 로고 칸의 가운데에서 앞면까지 (home.js 와 같다) */
 export const SPAN = 6, AWAY = 0.45;                                                                            /* 진로 하나가 머무는 시간 · 그 앞머리에 지난 세계가 가라앉는 시간 (초) */
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+const EYE3 = [-8.5, 7.5];                                                                                     /* 겹겹의 판이 모이는 자리: 로고 몸통의 한가운데 (로고 좌표). 눈도 여기에 선다 (home.js 의 EYES) */
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, out3 = (x) => 1 - Math.pow(1 - cl(x), 3);
 
 /* 전시장의 평면: [왼쪽, 위, 너비, 높이, 조명]. 로고 밖의 칸은 저절로 빠지고, 앞에 적은 방이 먼저 차지한다. 앞의 열한 방은 관객이 지나는 차례다.
@@ -28,12 +29,8 @@ const TOWERS = [
   [6, 7, 2, 2, 3], [11, 7, 1, 2, 0], [7, 12, 2, 1, 0], [2, 7, 1, 2, 0], [10, 12, 1, 2, 2], [14, 7, 2, 1, 0], [10, 3, 2, 1, 1], [6, 3, 1, 1, 0], [15, 3, 1, 1, 0], [1, 13, 2, 1, 3], [5, 17, 2, 1, 0], [1, 17, 1, 1, 2], [2, 22, 1, 1, 0], [5, 22, 1, 1, 1], [14, 12, 1, 1, 0], [18, 4, 1, 2, 0], [16, 1, 1, 1, 2], [10, 17, 1, 1, 0], [12, 2, 1, 1, 0], [19, 13, 1, 1, 0],
   [21, 18, 1, 1, 1], [19, 22, 1, 1, 0], [22, 23, 1, 1, 2], [27, 8, 1, 1, 0], [25, 13, 1, 1, 0], [30, 14, 1, 1, 1], [22, 6, 1, 1, 0], [28, 15, 1, 1, 0], [30, 19, 1, 1, 2], [14, 16, 1, 1, 1], [3, 24, 1, 1, 0], [21, 29, 1, 1, 0], [13, 31, 1, 1, 0], [23, 21, 1, 1, 0], [8, 17, 1, 1, 2], [3, 12, 1, 1, 0], [12, 12, 1, 1, 0], [16, 8, 1, 1, 2], [10, 21, 1, 1, 0], [5, 11, 1, 1, 0]
 ];
-/* 미디어아트의 박자(초)와 물결의 빠르기(칸/초). 박자마다 울림이 떨어지는 자리 [x, y, 크기, 세기]. 좁고 세면 줄이 끊겨 동그랗게 말리며 눈알처럼 보이므로, 넓고 약하게 울린다 */
-const BEAT = 0.62, WAVE = 4.6, BEAT0 = 0.35, BEATS = [
-  [[8, 9, 3.2, 1.0], [20, 14, 1.4, 0.5]], [[4, 17, 3.2, 1.0], [21, 22, 1.4, 0.5]], [],
-  [[8, 11, 3.5, 1.1], [21, 14, 1.3, 0.6], [28, 9, 1.2, 0.6], [21, 31, 1.0, 0.6]], [[14, 4, 3.2, 1.0], [20, 20, 1.3, 0.6], [30, 15, 1.0, 0.6], [14.5, 26, 1.0, 0.6]], [[3, 19, 3.2, 1.1], [22, 25, 1.3, 0.6], [25, 14, 1.0, 0.6], [13, 31, 1.0, 0.6]],
-  [[7, 6, 3.5, 1.1], [20, 12, 1.3, 0.6], [29, 21, 1.0, 0.6], [15, 22, 1.0, 0.6]], [[9, 15, 3.6, 0.8], [21, 21, 1.3, 0.6], [27.5, 15, 1.0, 0.6], [9.5, 23, 1.0, 0.6]], [[3, 12, 3.2, 0.9], [19, 5, 2.0, 0.7], [30, 18, 1.0, 0.6], [22, 30, 1.0, 0.6]]
-];
+/* 미디어아트의 박자: 고리가 판을 미는 세기 · 첫 고리가 깊은 곳을 떠나는 때 · 고리와 고리 사이 · 맨 앞까지 오는 시간 · 뒤따르는 여린 고리의 늦음 (초) || 거리 지도의 여백 (칸) */
+const KICK = 0.12, RING0 = 1.62, BEAT = 0.88, RISE = 1.3, ECHO = 0.3, PAD = 4;
 /* 문: [가로 벽이면 0 · 세로 벽이면 1, 벽이 놓인 줄, 문이 시작하는 칸, 끝나는 칸] */
 const DOORS = [[0, 22, 3, 4], [0, 17, 2, 3], [0, 11, 3, 4], [0, 6, 5, 6], [1, 11, 2, 3], [0, 4, 18, 19], [1, 17, 4, 5], [0, 7, 11, 12], [0, 12, 8, 9], [0, 18, 9, 10], [0, 7, 14, 15], [0, 17, 19, 20], [0, 21, 20, 21], [0, 25, 21, 22]];
 /* 관객의 길이 지나는 점 (칸 좌표). 문의 한가운데를 지난다 */
@@ -43,7 +40,8 @@ const HEAD = /* glsl */`
 #define D ${D.toFixed(1)}
 #define R ${R.toFixed(3)}
 #define PI 3.14159265
-uniform sampler2D tZone, tForm, tBake, tGlow, tRoom, tPath, tSea; uniform vec3 uEye, uSun; uniform vec4 uPt; uniform vec2 uWipe, uWalk, uBar; uniform float uPx, uT, uDay, uLamp, uRim, uFade, uSea, uPool, uLid;
+#define SC 0.22
+uniform sampler2D tZone, tForm, tBake, tGlow, tRoom, tPath, tSea; uniform vec3 uEye, uSun; uniform vec4 uPt; uniform vec2 uWipe, uWalk; uniform float uPx, uT, uDay, uLamp, uRim, uFade, uSea, uLid;
 varying vec3 vP;
 float h11(float p){ p = fract(p * 0.1031); p *= p + 33.33; p *= p + p; return fract(p); }
 float h21(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -131,27 +129,28 @@ float facade(float u, float v, float W, float H, vec2 K, float side, float fu, f
   return e * in1;
 }
 #elif WHO == 3
-/* 물결의 기울기. 물결은 칸보다 성긴 눈금에서 계산하므로 둥글게 이어 읽는다 (이차 미분까지 매끈해야 비친 줄이 꺾이지 않는다) */
-vec2 slope(vec2 p){
-  vec2 S = vec2(textureSize(tSea, 0)), q = baked(p) * S - 0.5, i = floor(q), f = q - i, f2 = f * f, f3 = f2 * f, w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, u = (i - 0.5 + w1 / a) / S, v = (i + 1.5 + w3 / b) / S;
-  return a.y * (a.x * texture2D(tSea, u).rg + b.x * texture2D(tSea, vec2(v.x, u.y)).rg) + b.y * (a.x * texture2D(tSea, vec2(u.x, v.y)).rg + b.x * texture2D(tSea, v).rg);
-}
-/* 위에 매단 곧은 빛의 줄. 하나씩 켜진다 */
-float bars(vec2 p, float f){ float u = p.y / 2.0, k = floor(u), d = abs(u - k - 0.5); return smoothstep(0.235 + f, 0.235 - f, d) * smoothstep(0.0, 0.14, uBar.x - 0.055 * abs(k - 1.0)) * uBar.y; }
-float water(vec3 ro, vec3 rd, float t, float f){
-  vec3 P = ro + rd * t; vec2 g = slope(P.xy); vec3 n = normalize(vec3(-g * (1.0 + 1.6 * uDay), 1.0)); float sky = mix(texture2D(tBake, baked(P.xy)).r, 1.0, 0.55 * uSea), s = max(dot(n, uSun), 0.0); if (uDay > 0.003 && s > 0.0) s *= sunlit(P + vec3(0.0, 0.0, 0.01));
-  float v = 0.84 * (0.92 * s + 0.50 * sky * (0.5 + 0.5 * n.z)) * uDay;
-  if (uLamp > 0.003) { vec3 r = reflect(rd, n); float m = r.z > 0.05 ? 1.0 : 0.0; if (m > 0.0) { vec2 q = P.xy + r.xy / r.z * 7.5; const float e = 0.08; vec2 du = vec2(0.0, 1.12) - 15.0 * vec2(slope(P.xy + vec2(e, 0.0)).y - g.y, slope(P.xy + vec2(0.0, e)).y - g.y) / e; m = bars(q, f * clamp(length(du), 0.05, 14.0) * 0.42) * 1.25; if (m > 0.003) { vec3 o = P + vec3(0.0, 0.0, 0.01); vec2 gg = grid(o.xy), d = vec2(r.x, -r.y), sg = vec2(d.x < 0.0 ? -1.0 : 1.0, d.y < 0.0 ? -1.0 : 1.0), iv = 1.0 / (sg * max(abs(d), vec2(1e-5))); ivec2 z = zone(gg);
-      for (int i = 0; i < 10; i++) { vec2 hw = mix(vec2(R), vec2(0.5 - R), vec2(z & 1)), tb = (vec2(z) * 0.5 + sg * hw - gg) * iv; float tt = min(tb.x, tb.y), h = o.z + r.z * tt; if (h > 0.0) break; if (tb.x < tb.y) z.x += int(sg.x); else z.y += int(sg.y); if (h < texelFetch(tZone, z, 0).r - D) { m = 0.02; break; } } } }
-    v += uLamp * (m + 0.006); }
-  return tone(v);
+uniform vec4 uRing[NP], uLeaf[NP];                                                              /* 판마다 [깊이, 가장자리의 빛, 깊은 곳에서 번진 빛] · [도는 각의 cos, sin, 옮긴 거리] */
+/* 로고 모양으로 오려 낸 얇은 판이 깊은 곳까지 겹겹이 떠 있다. 시선이 판을 하나씩 지나며, 구멍을 벗어난 첫 판에 닿는다. 가장자리는 거리로 재므로 판이 어떻게 돌아도 또렷하다 */
+float hole(vec2 p){ return texture2D(tSea, (p + ${PAD}.0) / vec2(${CW + 8}.0, ${CH + 8}.0)).r - R; }                   /* 구멍의 가장자리까지 (칸, 안쪽이 +) */
+vec2 leaf(vec2 w, int n){ vec4 L = uLeaf[n]; return vec2(L.x * w.x + L.y * w.y, L.x * w.y - L.y * w.x) + L.zw; }       /* 그 판에서의 자리 */
+float deep(vec3 ro, vec3 rd, float dist){
+  vec2 g = grid(ro.xy), d = vec2(rd.x, -rd.y) / -rd.z, sun = vec2(uSun.x, -uSun.y) / uSun.z; float v = 0.0, T = 1.0, px = dist * uPx, hz = 0.0;
+  for (int n = 1; n < NP; n++) {
+    vec4 Y = uRing[n]; vec2 w = g + d * Y.x; float s = hole(leaf(w, n)), f = px * (1.0 + Y.x / uEye.z), k = n == NP - 1 ? 1.0 : clamp(0.5 - s / f, 0.0, 1.0); hz += T * Y.y * exp(-max(s, 0.0) * 2.4); if (k < 0.002) continue;
+    vec4 U = uRing[n - 1]; float gap = (Y.x - U.x) * SC, up = hole(leaf(w, n - 1)), E = 0.0, e = max(-s, 0.0), rim = smoothstep(0.10 + f * 0.5, 0.10 - f * 0.5, e) * min(1.0, 0.10 / f);   /* up: 바로 위 판의 가장자리에서 들어온 거리 · rim: 이 판의 가장자리 띠 */
+    if (uDay > 0.003) { float sh = 1.0, a = Y.x * SC; for (int i = 1; i < 5 && n - i >= 0; i++) { float h = (Y.x - uRing[n - i].x) * SC; sh *= smoothstep(-0.12 * h - f, 0.12 * h + f, hole(leaf(w + sun * h, n - i))); }
+      E += uDay * 0.84 * (0.80 * sh * uSun.z + 0.66 * (0.40 + 0.60 * smoothstep(-0.2 * gap, 1.6 * gap, up)) / (1.0 + a * a / 130.0) + 0.08 * rim); }
+    if (uLamp > 0.003) { float c = up / max(gap, 0.05); E += uLamp * (0.026 * smoothstep(-0.2 * gap, 1.8 * gap, up) + Y.y * (2.2 * rim + 0.24 * exp(-e * 2.4)) + U.y * 0.46 * pow(1.0 + 3.0 * c * c, -1.5) + Y.z); }        /* 제 가장자리의 빛 · 위 판에서 내려온 빛 · 깊은 곳에서 번진 빛 */
+    v += T * k * E; T *= 1.0 - k; if (T < 0.004) break;
+  }
+  return tone(v + uLamp * 0.035 * hz);
 }
 #endif
 float scene(vec3 ro, vec3 rd, float dist){
-  ivec2 z; vec4 Z; vec3 n; float t = walk(ro, rd, z, Z, n);
 #if WHO == 3
-  { float w = (uPool - ro.z) / rd.z; if (uSea > 0.002 && w < t) return water(ro, rd, w, (dist + w) * uPx); }
+  float D3 = uSea > 0.0 ? deep(ro, rd, dist) : 0.0; if (uSea > 0.999) return D3;                    /* 빈 상자에서 겹겹의 판으로 잠깐 스민다 */
 #endif
+  ivec2 z; vec4 Z; vec3 n; float t = walk(ro, rd, z, Z, n);
   vec3 P = ro + rd * t; vec2 g = grid(P.xy); float f = (dist + t) * uPx, h = P.z + D; bool top = n.z > 0.5 && Z.r > 0.02, flr = n.z > 0.5 && !top; int id = int(Z.g + 0.5);
   float day = uDay, lamp = uLamp;
 #if WHO == 1
@@ -197,13 +196,14 @@ float scene(vec3 ro, vec3 rd, float dist){
     else E = 0.10 * G * exp(-h * 0.8);
 #elif WHO == 2
     vec2 q = abs(fract(g) - 0.5); E = (n.z > 0.5 ? Z.b * 1.35 * (0.78 + 0.22 * smoothstep(0.42, 0.10, max(q.x, q.y))) * step(0.5, Z.a) : 0.0) + 0.46 * G * (n.z > 0.5 ? 0.45 : exp(-h * 0.5)) + 0.014 * sky;   /* 밟히면 켜지는 바닥 */
-#else
-    E = (0.05 + 0.10 * uBar.y * smoothstep(0.0, 0.5, uBar.x)) * exp(-max(P.z - uPool, 0.0) * 0.8) * (0.4 + 0.6 * max(-n.y, 0.0));                                   /* 물에 비친 빛이 안쪽 벽에 되비친다 */
 #endif
     v += E * lamp;
   }
 #if WHO == 1
   v += scan;
+#endif
+#if WHO == 3
+  return mix(top && uLid > 0.0 ? mix(tone(v), uRim, smoothstep(1.4, 0.0, -P.z) * uLid) : tone(v), D3, uSea);
 #endif
   v = tone(v); return top && uLid > 0.0 ? mix(v, uRim, smoothstep(1.4, 0.0, -P.z) * uLid) : v;
 }
@@ -324,23 +324,22 @@ export function createCast({ renderer, cells, tier, shade }){
   for (let k = 0; k < 2; k++) { for (let y = 0; y < BH; y++) soft(y * BW, BW, 1); for (let x = 0; x < BW; x++) soft(x, BH, BW); }
   const form = f32(NZ * 4); for (let z = 0; z < NZ; z++) form.set(frame[z] ? [D, D, D, 1] : [0, planH[z], cityH[z], 0], z * 4);
   const tForm = tex(form, ZW, ZH, RGBAFormat, true), sky = new WebGLRenderTarget(CW * 8, CH * 8, { type: HalfFloatType, depthBuffer: false }), VS2 = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', skyMat = new ShaderMaterial({ vertexShader: VS2, fragmentShader: BAKE_FS, uniforms: { tForm: { value: tForm } }, depthTest: false, depthWrite: false }), quad = new Mesh(new PlaneGeometry(2, 2), skyMat), flat = new Scene(); quad.frustumCulled = false; flat.add(quad);
-  /* 물결: 로고 모양의 물그릇에서 파동을 그대로 계산한다 (벽에 닿으면 되돌아온다). 칸마다 SQ × SQ 눈금 */
-  const SQ = tier > 0 ? 8 : 6, SW = CW * SQ, SH = CH * SQ, wet = [], wh = f32(SW * SH), wv = f32(SW * SH), wg = f32(SW * SH * 2); for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) if (at(Math.floor(x / SQ), Math.floor(y / SQ))) wet.push(y * SW + x);
-  const nW = wet.length, wI = Int32Array.from(wet), wN = new Int32Array(nW * 4); wet.forEach((i, k) => { const x = i % SW, y = (i - x) / SW, f = (a, b) => (at(Math.floor(a / SQ), Math.floor(b / SQ)) ? b * SW + a : i); wN.set([f(x - 1, y), f(x + 1, y), f(x, y - 1), f(x, y + 1)], k * 4); });
-  const tSea = new DataTexture(wg, SW, SH, RGFormat, FloatType); tSea.internalFormat = 'RG16F'; tSea.magFilter = tSea.minFilter = LinearFilter; tSea.needsUpdate = true;
-  function drop(x, y, r, a){ for (let j = Math.max(0, Math.floor((y - r * 2.5) * SQ)); j < Math.min(SH, (y + r * 2.5) * SQ); j++) for (let i = Math.max(0, Math.floor((x - r * 2.5) * SQ)); i < Math.min(SW, (x + r * 2.5) * SQ); i++) { const u = (i + 0.5) / SQ - x, v = (j + 0.5) / SQ - y, q = (u * u + v * v) / (r * r); wv[j * SW + i] -= a * (1 - q) * Math.exp(-q); } }
-  function ripple(dt){ const n = Math.max(1, Math.round(dt * 120)), h = dt / n, k = (WAVE * SQ) ** 2 * h, f = Math.exp(-h * 0.75); for (let s = 0; s < n; s++) { for (let i = 0, j = 0; i < nW; i++, j += 4) { const c = wI[i]; wv[c] = (wv[c] + k * (wh[wN[j]] + wh[wN[j + 1]] + wh[wN[j + 2]] + wh[wN[j + 3]] - 4 * wh[c])) * f; } for (let i = 0; i < nW; i++) { const c = wI[i]; wh[c] += wv[c] * h; } } }
-  function calm(){ wh.fill(0); wv.fill(0); beat = 0; }
-  let beat = 0;
+  /* 로고 모양 구멍의 가장자리까지의 거리 (칸, 구멍 안쪽이 +. 모서리가 각지게 남도록 네모난 거리로 잰다) */
+  const HQ = 8, HW = (CW + PAD * 2) * HQ, HH = (CH + PAD * 2) * HQ, far = f32(HW * HH), near = new Int8Array(98);
+  for (let b = -PAD; b < CH + PAD; b++) for (let a = -PAD; a < CW + PAD; a++) {
+    const me = !!at(a, b); let c = 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (!!at(a + i, b + j) !== me) { near[c++] = i; near[c++] = j; }
+    for (let y = 0; y < HQ; y++) for (let x = 0; x < HQ; x++) { const u = (x + 0.5) / HQ, v = (y + 0.5) / HQ; let m = 3; for (let n = 0; n < c; n += 2) { const i = near[n], j = near[n + 1], p = u < i ? i - u : u - i - 1, q = v < j ? j - v : v - j - 1, h = p > q ? p : q; if (h < m) m = h; } far[((b + PAD) * HQ + y) * HW + (a + PAD) * HQ + x] = me ? m : -m; }
+  }
+  const tSea = tex(far, HW, HH, RedFormat), NP = tier > 0 ? 34 : 24, rings = Array.from({ length: NP }, () => new Vector4()), leaves = rings.map(() => new Vector4(1, 0, 0, 0)); let taps = [];
   const bake = (mat, to) => { const rt = renderer.getRenderTarget(); quad.material = mat; renderer.setRenderTarget(to); renderer.render(flat, cam); renderer.setRenderTarget(rt); };
 
   /* ── 그릴 것 ── */
-  const U = { tZone: { value: tZone }, tForm: { value: tForm }, tBake: { value: sky.texture }, tGlow: { value: tGlow }, tRoom: { value: tRoom }, tPath: { value: tPath }, tSea: { value: tSea }, uEye: { value: new Vector3() }, uSun: { value: new Vector3() }, uPt: { value: new Vector4() }, uWipe: { value: [-99, -99] }, uWalk: { value: [0, 0] }, uPx: { value: 1e-3 }, uT: { value: 0 }, uDay: { value: 1 }, uLamp: { value: 0 }, uRim: { value: 0.395 }, uFade: { value: 1 }, uSea: { value: 0 }, uPool: { value: -D }, uBar: { value: [0, 0] }, uLid: { value: 0 } };
+  const U = { tZone: { value: tZone }, tForm: { value: tForm }, tBake: { value: sky.texture }, tGlow: { value: tGlow }, tRoom: { value: tRoom }, tPath: { value: tPath }, tSea: { value: tSea }, uEye: { value: new Vector3() }, uSun: { value: new Vector3() }, uPt: { value: new Vector4() }, uWipe: { value: [-99, -99] }, uWalk: { value: [0, 0] }, uPx: { value: 1e-3 }, uT: { value: 0 }, uDay: { value: 1 }, uLamp: { value: 0 }, uRim: { value: 0.395 }, uFade: { value: 1 }, uSea: { value: 0 }, uRing: { value: rings }, uLeaf: { value: leaves }, uLid: { value: 0 } };
   const scene = new Scene(), house = new Group(), cam = new PerspectiveCamera(), inv = new Matrix4(), piv = new Vector3(), mats = [skyMat], geos = [quad.geometry]; scene.add(house);
   const add = (g, m, o = 0, to = house) => { const q = new Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; to.add(q); mats.push(m); geos.push(g); return q; };
   const runs = []; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (at(x, y)) { const a = x; while (at(x, y)) x++; runs.push((a + x) / 2 - 16, 16.5 - y, (x - a) / 2, 0.5); }
   const fg = new InstancedBufferGeometry(), pl = new PlaneGeometry(1, 1); fg.setAttribute('position', pl.getAttribute('position')); fg.setIndex(pl.getIndex()); fg.instanceCount = runs.length / 4; fg.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(runs), 4));
-  const box = [0, 1, 2, 3].map((WHO) => add(fg, new ShaderMaterial({ vertexShader: BOX_VS, fragmentShader: BOX_FS, uniforms: WHO === 1 ? { ...U, tRoom: { value: tLot } } : U, defines: { WHO, SS: tier > 1 ? 2 : 1, NS: 26, NL: tier > 0 ? 34 : 20, NF: tier > 0 ? 22 : 14 } })));
+  const box = [0, 1, 2, 3].map((WHO) => add(fg, new ShaderMaterial({ vertexShader: BOX_VS, fragmentShader: BOX_FS, uniforms: WHO === 1 ? { ...U, tRoom: { value: tLot } } : U, defines: { WHO, NP, SS: tier > 1 && WHO !== 3 ? 2 : 1, NS: 26, NL: tier > 0 ? 34 : 20, NF: tier > 0 ? 22 : 14 } })));
   const seg = [], tones = []; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (at(x, y)) for (const [dx, dy, a, b, c, d, t] of [[0, -1, x, y, x + 1, y, 0.50], [-1, 0, x, y + 1, x, y, 0.30], [1, 0, x + 1, y, x + 1, y + 1, 0.115], [0, 1, x + 1, y + 1, x, y + 1, 0.085]]) if (!at(x + dx, y + dy)) { seg.push(a - 16, 17 - b, c - 16, 17 - d); tones.push(t); }
   const sg = new InstancedBufferGeometry(); sg.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); sg.setIndex([0, 1, 2, 0, 2, 3]); sg.instanceCount = tones.length; sg.setAttribute('aSeg', new InstancedBufferAttribute(new Float32Array(seg), 4)); sg.setAttribute('aTone', new InstancedBufferAttribute(new Float32Array(tones), 1));
   add(sg, new ShaderMaterial({ vertexShader: SIDE_VS, fragmentShader: SIDE_FS, uniforms: { uFade: U.uFade } }));
@@ -373,7 +372,7 @@ export function createCast({ renderer, cells, tier, shade }){
   /* ── 지금 모습 ── s: q 진로(0–3, 없으면 -1) · tau 그 진로가 들어선 뒤 흐른 시간 · out 물러나기 시작한 뒤 흐른 시간(아니면 -1) · open 뚜껑이 내려간 정도(0 = 민짜 로고, 1 = 빈 상자) · t */
   let who = 0;
   function pose(s){
-    const q = s.q, u = s.tau, o = s.out, gone = o < 0 ? 0 : ss(0.08, AWAY, o), night = q < 0 ? 0 : ss(...[[1.45, 1.95], [0, 0.01], [1.05, 1.5], [1.05, 1.6]][q], u) * (o < 0 ? 1 : 1 - ss(0, 0.30, o)), lid = s.open < 0.9999; who = Math.max(0, q); glow.fill(0); U.uT.value = s.t;
+    const q = s.q, u = s.tau, o = s.out, gone = o < 0 ? 0 : ss(0.08, AWAY, o), night = q < 0 ? 0 : ss(...[[1.45, 1.95], [0, 0.01], [1.05, 1.5], [1.3, 1.85]][q], u) * (o < 0 ? 1 : 1 - ss(0, 0.30, o)), lid = s.open < 0.9999; who = Math.max(0, q); glow.fill(0); U.uT.value = s.t;
     U.uSun.value.set(-0.44, 0.58, q === 1 ? 0.95 : 0.95 - 0.68 * (o < 0 ? night : 0)).normalize(); U.uLid.value = lid ? 1 : 0;
     U.uDay.value = q === 1 ? 1 : 1 - night; U.uLamp.value = q === 1 ? 0 : night; U.uWipe.value = [q === 1 ? -21 + 42 * ss(0, 1, (u - 1.45) / 1.25) : -99, q === 1 && o >= 0 ? -21 + 42 * ss(0, 1, o / 0.42) : -99];
     const walk = q === 0 ? ss(0, 1, 0.12 + (u - 1.75) / 3.1 * 0.88) * (u > 1.7 ? 1 : 0) : 0, lit = (k) => ss(0, 0.055, walk - info[k].at + 0.012); if (q === 0) { const p = spot(walk); U.uPt.value.set(p[0] - 16, 17 - p[1], -D + 0.95, night); U.uWalk.value = [cl((u - 0.5) / 0.95), walk]; } else U.uPt.value.w = 0;
@@ -387,9 +386,18 @@ export function createCast({ renderer, cells, tier, shade }){
     }
     if (q === 0 && night > 0.003) info.forEach((r, k) => { const v = r.n ? lit(k) * (k > 11 ? 0.62 : 1) : 0; if (v < 0.004) return; const l = lamps[k] || (lamps[k] = lampOf(k)); for (let y = 0; y < l.h; y++) for (let x = 0, i = y * l.w, g = (y + l.y0) * BW + l.x0; x < l.w; x++) glow[g + x] += v * l.a[i + x]; });
     if (q === 1) glow.set(street);
-    if (q === 3) {                                                                               /* 물: 차오르고, 박자마다 울린다 */
-      U.uSea.value = ss(0, 1, (u - 0.05) / 1.15) * (1 - gone); U.uPool.value = -D + (D - 1.25) * U.uSea.value; const b = (u - BEAT0) / BEAT, e = b < 3 ? 0 : Math.exp(-(b % 1) * 2.2); U.uBar.value = [u - 1.4, (0.86 + 0.34 * e) * (o < 0 ? 1 : 1 - ss(0, 0.26, o))];
-      for (let i = 0, j = 0; i < nW; i++, j += 4) { const c = wI[i], x = c % SW, y = (c - x) / SW, X = x / SQ, Y = y / SQ, w = 0.030 * night; wg[c * 2] = (wh[wN[j + 1]] - wh[wN[j]]) * SQ / 2 + w * Math.cos(X * 0.42 + Y * 0.31 + s.t * 0.9); wg[c * 2 + 1] = (wh[wN[j + 2]] - wh[wN[j + 3]]) * SQ / 2 + w * Math.sin(X * 0.36 - Y * 0.27 - s.t * 0.7); } tSea.needsUpdate = true;
+    if (q === 3) {                                                                               /* 겹겹의 판: 깊은 곳까지 펼쳐지며 부채처럼 돌았다가, 불이 꺼지면 깊은 곳에서 빛의 고리가 올라온다. 고리는 소리의 울림처럼 지나가는 판을 앞으로 밀어낸다 */
+      const ez = s.f / s.k, N = NP - 1, e0 = Math.log(1 + D / ez) / N, up = ss(0, 1, (u - 0.05) / 1.3) * (1 - gone), e = e0 * Math.pow(3.8 / N / e0, up), dim = o < 0 ? 1 : 1 - ss(0, 0.26, o), core = 1.5 * ss(1.55, 2.3, u) * dim, X = 16 + EYE3[0], Y = 17 - EYE3[1], now = [];
+      U.uSea.value = lid ? 0 : ss(0, 0.2, u) * (o < 0 ? 1 : 1 - ss(0.28, AWAY, o));
+      for (let k = Math.max(0, Math.ceil((u - RING0 - RISE - 0.6) / BEAT)); RING0 + k * BEAT < u; k++) now.push([RING0 + k * BEAT, 1.5], [RING0 + k * BEAT + ECHO, 0.4]);
+      now.push(...taps);
+      for (let n = 0; n < NP; n++) {
+        const m = n * 33 / N; let b = (0.022 + 0.05 * m / 33) * ss(1.5, 1.95, u), z = e * n, push = 0;
+        for (const [a, w] of now) { if (u <= a) continue; const at = 33 * (1 - (u - a) / RISE), x = at - m; b += w * (0.55 + 0.45 * m / 33) * (x > 0 ? Math.exp(-x * x / 1.4) : Math.exp(x / 1.7)) * ss(-9, 2, at); push += w * Math.exp(-(x + 1.2) * (x + 1.2) / 9) * ss(-6, 4, at); }
+        const th = m * (0.045 * Math.sin(Math.PI * cl(u / 1.9)) - 0.042 * ss(1.6, 3, u) * Math.sin(1.15 * (u - 1.6) - 0.06 * m)) * up, c = Math.cos(th), k = Math.sin(th);
+        z -= KICK * push * dim * (1 - Math.exp(-m / 4));
+        rings[n].set(ez * (Math.exp(z) - 1), b * dim, core * Math.pow(m / 33, 2.8), 0); leaves[n].set(c, k, X - c * X - k * Y, Y - c * Y + k * X);
+      }
     }
     shades.visible = marbles.visible = q === 2;
     if (q === 2) {
@@ -403,13 +411,13 @@ export function createCast({ renderer, cells, tier, shade }){
   function lidAt(z, k){ const x = cl(k * 1.75 - lidD[z] * 0.75); return D * (1 - x * x * x * (x * (6 * x - 15) + 10)); }
   let ready = 0, lampK = 0; const parts = [...house.children, ...(paper ? [paper] : [])];
   return {
-    span: SPAN, away: AWAY, front: FRONT, blocks, balls, lean, drop,
-    /* 진로 q 가 들어선다 · 그 진로의 u 초로 건너뛴다 (움직임 줄이기 · 검수. 공과 물결은 처음부터 거기까지 굴려 본다) */
-    start(q){ if (q === 2) rack(); if (q === 3) calm(); },
-    settle(q, u){ this.start(q); for (let a = 0; a < u && q > 1; a += 1 / 60) if (q === 2) { const [x, y] = lean(a); this.tilt(1 / 60, x, y, a); } else this.sway(1 / 60, a); },
+    span: SPAN, away: AWAY, front: FRONT, blocks, balls, lean,
+    /* 진로 q 가 들어선다 · 그 진로의 u 초로 건너뛴다 (움직임 줄이기 · 검수. 공은 처음부터 거기까지 굴려 본다) */
+    start(q){ if (q === 2) rack(); taps = []; },
+    settle(q, u){ this.start(q); for (let a = 0; a < u && q === 2; a += 1 / 60) { const [x, y] = lean(a); this.tilt(1 / 60, x, y, a); } },
     tilt(dt, x, y, u){ roll(dt, x * 34, y * 34, u > 1.05); },
-    /* 물결을 dt 초 앞으로. u 는 이 진로가 들어선 뒤 흐른 시간 — 박자가 되면 저절로 한 방울씩 떨어진다 */
-    sway(dt, u){ while (u >= BEAT0 + beat * BEAT) { for (const [x, y, r, a] of BEATS[beat < BEATS.length ? beat : 3 + (beat - 3) % (BEATS.length - 3)]) drop(x, y, r, a); beat++; } ripple(dt); },
+    /* 누르면 빛의 고리가 하나 더 올라온다 (u 는 이 진로가 들어선 뒤 흐른 시간) */
+    flash(u){ taps.push([u, 1.9]); if (taps.length > 4) taps.shift(); },
     /* 처음 그릴 때 준비가 필요한 것(셰이더 · 방마다의 불빛)을 쉬는 동안 하나씩. 다 했으면 false */
     warm(){
       if (ready < parts.length) { const m = parts[ready++], auto = renderer.autoClear; for (const c of parts) c.visible = c === m; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); this.show({ k: 10, cx: 0, cy: 0, vx: 0, vy: 0, f: 1000, rx: 0, ry: 0, view: [32, 32] }); renderer.setScissorTest(false); renderer.autoClear = auto; for (const c of parts) c.visible = true; return true; }

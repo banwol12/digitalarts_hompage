@@ -689,11 +689,11 @@
     }
     /* 03 진로 — 떠 있던 로고가 그대로 깊은 상자가 된다. 그 안의 세계 넷(모양 · 빛 · 셈)은 homeCast.js 가 맡고, 여기서는 언제 무엇이 보일지만 정한다.
        조각들이 제자리에 서면 같은 자리 · 같은 색의 뚜껑이 넘겨받고, 뚜껑의 칸들이 몸통 한가운데에서부터 가라앉으며 속이 드러난다. 진로마다 하얀 모형으로 시작해, 불이 꺼지면 그 세계가 살아난다:
-       기획 · 연출 — 도면의 벽이 서고, 빛 하나가 문을 지나 방마다 불을 켠다 · 그래픽 · 영상 — 하얀 도시 위로 한 줄이 지나가면 완성된 밤 장면이 된다 · 인터랙션 · 테크 — 판을 기울이면 공이 구르고, 닿은 바닥이 켜진다 (커서가 있으면 그쪽으로 기운다) · 미디어아트 — 로고 모양의 물에 빛의 줄이 비치고, 울림이 퍼지면 줄이 휜다.
+       기획 · 연출 — 도면의 벽이 서고, 빛 하나가 문을 지나 방마다 불을 켠다 · 그래픽 · 영상 — 하얀 도시 위로 한 줄이 지나가면 완성된 밤 장면이 된다 · 인터랙션 · 테크 — 판을 기울이면 공이 구르고, 닿은 바닥이 켜진다 (커서가 있으면 그쪽으로 기운다) · 미디어아트 — 로고 모양으로 오려 낸 판이 깊은 곳까지 겹겹이 펼쳐지고, 빛의 고리가 박자마다 깊은 곳에서 올라온다.
        떠날 때는 불이 먼저 꺼지고 바닥이 도로 차올라, 민짜 로고를 조각들에게 돌려준다. 앞면은 눈이 어디로 가든 화면의 제자리라서 로고는 늘 반듯하고, 눈이 비껴난 만큼 속의 벽이 보인다.
-       on 상자가 보이는 중 · mix 아직 조각이 보이는 정도(자리를 바꾸는 잠깐 겹쳐 스민다) · open 뚜껑이 내려간 정도 · q 지금 든 진로(없으면 -1) · u 그 진로의 시계 · o 물러나기 시작한 뒤 흐른 시간(아니면 -1) · x, y 눈이 로고 가운데에서 비껴난 거리(칸) · rx, ry 기울인 판 · wx, wy 커서가 마지막으로 물을 건드린 자리 */
-    var CST = { on: false, mix: 1, open: 0, q: -1, u: 0, o: -1, x: 0, y: 0, rx: 0, ry: 0, wx: 99, wy: 99, wt: 0, key: '', st: { k: 1, cx: 0, cy: 0, vx: 0, vy: 0, f: 1, rx: 0, ry: 0, shade: 1, fade: 1, cubes: 0, view: [1, 1], q: -1, tau: 0, out: -1, open: 0, t: 0 } };
-    var CAST0 = 0.3, SWAP = 0.15, LIDT = 0.75, SHUT = 0.42, EYES = [[-14, 16], [-16, 30], [-14, 20], [-14, 22]], STILLS = [5.2, 4.6, 4.2, 4.1];   /* 뚜껑이 넘겨받는 때 · 그때 조각이 스며 사라지는 시간 · 열리는 시간 · 닫히는 시간(초) · 진로마다 눈의 자리(왼쪽 아래에서 비스듬히 — 건물이 위로 서 보이고, 안쪽 벽이 드러난다) · 움직임 줄이기에서 보여 줄 때 */
+       on 상자가 보이는 중 · mix 아직 조각이 보이는 정도(자리를 바꾸는 잠깐 겹쳐 스민다) · open 뚜껑이 내려간 정도 · q 지금 든 진로(없으면 -1) · u 그 진로의 시계 · o 물러나기 시작한 뒤 흐른 시간(아니면 -1) · x, y 눈이 로고 가운데에서 비껴난 거리(칸) · rx, ry 기울인 판 */
+    var CST = { on: false, mix: 1, open: 0, q: -1, u: 0, o: -1, x: 0, y: 0, rx: 0, ry: 0, key: '', st: { k: 1, cx: 0, cy: 0, vx: 0, vy: 0, f: 1, rx: 0, ry: 0, shade: 1, fade: 1, cubes: 0, view: [1, 1], q: -1, tau: 0, out: -1, open: 0, t: 0 } };
+    var CAST0 = 0.3, SWAP = 0.15, LIDT = 0.75, SHUT = 0.42, EYES = [[-14, 16], [-16, 30], [-14, 20], [-8.5, -7.5]], STILLS = [5.2, 4.6, 4.2, 2.7];   /* 뚜껑이 넘겨받는 때 · 그때 조각이 스며 사라지는 시간 · 열리는 시간 · 닫히는 시간(초) · 진로마다 눈의 자리(왼쪽 아래에서 비스듬히 — 건물이 위로 서 보이고, 안쪽 벽이 드러난다. 미디어아트는 몸통 한가운데에서 곧장 들여다본다) · 움직임 줄이기에서 보여 줄 때 */
     function castRun(t, lt, dt, still, over, F, D, S, OX, OY, yaw, pitch){
       var C = S3D.cast, V = CST.st, inn = gTo ? !!gTo.cast : g.cast > 0.5, qa = PH !== undefined, k = F * S / (D - S * C.front), q, a, b, e, p = null;
       /* 지금 차례인 진로: 저절로 돌아가고, 커서를 올린 진로는 붙잡아 둔다. 커서를 떼면 거기서부터 다시 차례대로. 상자 쪽으로 가며 스쳐 지나간 항목에는 반응하지 않는다 (0.12초 넘게 머물러야 고른 것) */
@@ -712,23 +712,21 @@
         if (CST.on) { CST.mix = inn || CST.open > 0.1 ? Math.max(0, CST.mix - dt / SWAP) : Math.min(1, CST.mix + dt / SWAP); CST.open = !inn ? Math.max(0, CST.open - dt / SHUT) : CST.mix < 0.6 ? Math.min(1, CST.open + dt / LIDT) : CST.open; }
         if (CST.q >= 0 && CST.o < 0 && (!inn || CAST.now !== CST.q)) CST.o = 0;
         if (CST.o >= 0 && (CST.o += dt) > C.away) CST.q = CST.o = -1;
-        if (CST.q < 0 && inn && CAST.now >= 0 && CST.open > 0.62) { CST.q = CAST.now; CST.u = 0; CST.wx = 99; C.start(CST.q); } else if (CST.q >= 0) CST.u += dt;
+        if (CST.q < 0 && inn && CAST.now >= 0 && CST.open > (CAST.now === 3 ? 0.999 : 0.62)) { CST.q = CAST.now; CST.u = 0; C.start(CST.q); } else if (CST.q >= 0) CST.u += dt;
         if (!inn && CST.open <= 0 && CST.mix >= 1) CST.on = false;                                    /* 다 닫혔다: 이제부터는 조각들이 다시 로고 */
       }
       if (!CST.on) return;
       /* 눈: 진로마다 정해 둔 자리로 천천히. 커서를 움직이면 조금 따라가고, 없으면 저 혼자 느리게 떠다닌다 */
       q = CST.q >= 0 ? CST.q : Math.max(0, CAST.now); e = qa || still ? 1 : 1 - Math.exp(-dt * (inn ? 3.2 : 9)); a = over && inn ? (ptr.x / W - 0.5) * 7 : still ? 0 : 1.6 * Math.sin((qa ? lt : t) * 0.31); b = over && inn ? (ptr.y / H - 0.5) * 6 : still ? 0 : 1.2 * Math.sin((qa ? lt : t) * 0.23 + 1);
+      if (q === 3 && over && inn) { b = b * 0.4; a = a * 0.4; e = 1 - sstep(0, 8, Math.max(Math.abs(ptr.x - OX) / k - 16, Math.abs(ptr.y - OY) / k - 17)); a += e * Math.max(-5, Math.min(5, ((ptr.x - OX) / k - EYES[3][0]) * 0.3)); b += e * Math.max(-5, Math.min(5, ((ptr.y - OY) / k - EYES[3][1]) * 0.3)); e = 1 - Math.exp(-dt * 3.2); }   /* 로고에 커서를 올리면 깊은 곳이 커서 쪽으로 비낀다 */
       CST.x += ((inn ? EYES[q][0] + a : 0) - CST.x) * e; CST.y += ((inn ? EYES[q][1] + b : 0) - CST.y) * e;
-      if (over && inn && CST.q > 1) { e = F / k; a = (CST.q === 2 ? e + 3.5 : e + 1.3) / e; p = { x: CST.x + ((ptr.x - OX) / k - CST.x) * a, y: CST.y + ((ptr.y - OY) / k - CST.y) * a }; if (Math.abs(p.x) > 17.5 || Math.abs(p.y) > 18.5) p = null; }   /* 커서가 가리키는 자리: 판의 바닥 · 물의 겉 (로고 좌표, 아래로 갈수록 y 가 크다) */
+      if (over && inn && CST.q > 1) { e = F / k; a = CST.q === 2 ? (e + 3.5) / e : 1; p = { x: CST.x + ((ptr.x - OX) / k - CST.x) * a, y: CST.y + ((ptr.y - OY) / k - CST.y) * a }; if (Math.abs(p.x) > 17.5 || Math.abs(p.y) > 18.5) p = null; }   /* 커서가 가리키는 자리: 공이 구르는 바닥 · 겹겹의 판의 앞면 (로고 좌표, 아래로 갈수록 y 가 크다) */
       a = b = 0;
       if (CST.q === 2) {                                                              /* 판을 기울인다 */
         e = CST.o < 0 ? sstep(0.6, 1.1, CST.u) : 0; q = p ? [0.2 * Math.max(-1, Math.min(1, p.x / 13)) * e, 0.2 * Math.max(-1, Math.min(1, p.y / 13)) * e] : CST.o < 0 ? C.lean(CST.u) : [0, 0]; e = qa || still ? 1 : 1 - Math.exp(-dt * (CST.o < 0 ? 7 : 12)); CST.ry += (q[0] - CST.ry) * e; CST.rx += (q[1] - CST.rx) * e;
         if (!qa && !still && dt) C.tilt(dt, CST.ry, CST.rx, CST.u);
       } else { CST.rx *= Math.exp(-dt * 12); CST.ry *= Math.exp(-dt * 12); }
-      if (CST.q === 3 && !qa && !still && dt) {                                       /* 물을 건드린다: 지나가면 잔물결, 누르면 크게 */
-        if (p && CST.u > 1.5 && CST.o < 0) { q = Math.sqrt((p.x - CST.wx) * (p.x - CST.wx) + (p.y - CST.wy) * (p.y - CST.wy)); if (ptr.tap) C.drop(p.x + 17, p.y + 17, 3, 1.5); else if (q > 0.9 && t - CST.wt > 0.07) { if (q < 12) C.drop(p.x + 17, p.y + 17, 2.2, Math.min(0.55, 0.15 + q * 0.14)); CST.wt = t; CST.wx = p.x; CST.wy = p.y; } }
-        C.sway(dt, CST.u);
-      }
+      if (CST.q === 3 && p && ptr.tap && CST.u > 1.2 && CST.o < 0) C.flash(CST.u);    /* 누르면 빛의 고리가 하나 더 올라온다 */
       ptr.tap = 0;
       V.k = k; V.cx = OX - k; V.cy = OY; V.f = F; V.vx = OX + CST.x * k; V.vy = OY + CST.y * k; V.rx = pitch + CST.rx; V.ry = -yaw + CST.ry; V.cubes = a = CST.mix; V.fade = a < 1 ? g.alpha * (1 - a) / (1 - g.alpha * a) : 0; V.shade = 1 - g.mode; V.view[0] = W; V.view[1] = H;
       V.q = CST.q; V.tau = CST.u; V.out = CST.o; V.open = CST.open; V.t = qa ? lt : still ? 6 : t % 3600;
