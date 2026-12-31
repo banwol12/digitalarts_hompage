@@ -464,7 +464,7 @@
       var was = FAC.on; FAC.on = k; FSEC.classList.toggle('open', k >= 0); document.documentElement.classList.toggle('fa-open', k >= 0); if (k >= 0) FSEC.style.setProperty('--sel', k);
       FBTN.forEach(function(b, j){ b.setAttribute('aria-expanded', j === k ? 'true' : 'false'); });
       FCARD.forEach(function(c, j){ c.classList.toggle('on', j === k); c.inert = j !== k; });
-      if (k >= 0 && FSCR) FSCR.scrollTop = 0;
+      if (k >= 0 && FSCR) { FSCR.scrollTop = 0; facFit(); }
       if (quiet) return;
       if (active === IX.fa && introDone) reframe(IX.fa);
       var A = reduce ? null : AM(); if (!A || k < 0) return;
@@ -484,7 +484,13 @@
       fBox.addEventListener('click', function(e){ var k = Math.floor(fRow(e)); facOpen(FAC.on === k ? -1 : k); });
       FSEC.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.pf-x')) facClose(); });
       window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && FAC.on >= 0) facClose(); });
+      FSCR.addEventListener('scroll', facMore, { passive: true }); window.addEventListener('resize', facFit);
     }
+    function facFit(){                                                                /* 상세가 쓸 수 있는 높이: 이름 줄 아래로 화면 끝까지 (데스크톱) */
+      if (!FSCR || FAC.on < 0) return;
+      var w = FSCR.parentNode, st = w.parentNode; w.style.setProperty('--dn', MOBILE() ? '0px' : Math.max(0, Math.round(FSEC.getBoundingClientRect().bottom - st.getBoundingClientRect().bottom - 14)) + 'px'); facMore();
+    }
+    function facMore(){ if (FSCR) FSCR.classList.toggle('more', FAC.on >= 0 && FSCR.scrollHeight - FSCR.clientHeight - FSCR.scrollTop > 8); }
     function facHint(k){ FBTN.forEach(function(b, j){ b.classList.toggle('hint', j === k); }); }
     function facClose(){ var k = FAC.on; if (k < 0) return; facOpen(-1); if (FBTN[k]) FBTN[k].focus({ preventScroll: true }); }
     function unpick(id){ PICK[id] = -1; if (LISTS[id].length) LISTS[id][0].parentNode.classList.remove('pick'); }
@@ -761,19 +767,20 @@
 
     /* 05 교수진 — 아홉 분이 로고를 이룬다. 로고의 34줄을 넷씩(맨 위와 맨 아래는 셋) 나눠 한 분에 서랍 하나. 이름에 커서를 올리면 그 칸이 앞으로 나오고, 누르면 끝까지 열리며 그 옆에 담당 과목과 이력이 펼쳐진다.
        나오는 움직임은 이름이 있는 왼쪽 끝에서 시작해 칸을 따라 오른쪽으로 번진다 (C: 칸마다 32열의 값이 왼쪽에서 오른쪽으로 흘러간다). 아무도 누르지 않으면 물결 하나가 위에서 아래로 천천히 지나간다.
-       on 열린 분(-1 = 없음) · y 커서가 놓인 줄(0–9, 없으면 null) · E 칸마다 나온 길이(로고 칸) · V 그 빠르기 */
-    var FAC = { on: -1, y: null, E: new Float32Array(9), V: new Float32Array(9), C: new Float32Array(9 * 32), T: new Float32Array(9) };
+       on 열린 분(-1 = 없음) · y 커서가 놓인 줄(0–9, 없으면 null) · E 칸마다 나온 길이(로고 칸) · V 그 빠르기 · S 느린 물결(w 그 세기, ph 그 자리): 서랍이 통째로 움직인다 — 열마다 늦추면 느린 움직임에서는 실금만 보인다 */
+    var FAC = { on: -1, y: null, E: new Float32Array(9), V: new Float32Array(9), C: new Float32Array(9 * 32), T: new Float32Array(9), S: new Float32Array(9), w: 0, ph: 0 };
     boxes.forEach(function(b){ b.dw = Math.min(8, (b.r + 1) >> 2); });
     function facRun(lt, dt, still){
-      var now = PH !== undefined || still, inn = gTo ? gTo.nine > 0.5 : g.nine > 0.5, k, c, i, a, q, e, p, y = FAC.y, C = FAC.C, move = false;
+      var now = PH !== undefined || still, inn = gTo ? gTo.nine > 0.5 : g.nine > 0.5, k, c, i, a, q, e, p, y = FAC.y, C = FAC.C, move = false, idle = inn && !now && y === null && FAC.on < 0 && lt > 3.4;
+      FAC.w = now ? 0 : FAC.w + ((idle ? 1 : 0) - FAC.w) * (1 - Math.exp(-dt * 6)); if (idle) FAC.ph = -2.2 + 13.2 * ((lt - 3.4) % 8) / 5.2;
       for (k = 0; k < 9; k++) {
         a = inn && k === FAC.on ? FOUT : 0;
         if (!inn) q = 0;                                                              /* 떠나는 동안은 모두 닫힌다 */
         else if (y !== null && k !== FAC.on) { q = (k + 0.5 - y) / (FAC.on >= 0 ? 0.6 : 0.95); a += (FAC.on >= 0 ? 1.4 : 3.8) * Math.exp(-q * q); }   /* 커서: 그 줄이 가장 많이, 위아래 줄이 조금 따라 나온다 */
         else if (FAC.on < 0 && !still) {                                            /* 물결: 들어설 때 이름이 나타나는 차례에 맞춰 한 번 빠르게, 그 뒤로는 8초마다 느리게 */
           q = (k - (-1.6 + 12 * (lt - 0.15) / 1.15)) / 1.25; a += 3.2 * Math.exp(-q * q);
-          if (lt > 3.4) { q = (k - (-2.2 + 13.2 * ((lt - 3.4) % 8) / 5.2)) / 1.5; a += 2.3 * Math.exp(-q * q); }
         }
+        q = (k - FAC.ph) / 1.5; q = FAC.w * 2.3 * Math.exp(-q * q); if (q > 0.004 || FAC.S[k] > 0.004) move = true; FAC.S[k] = q;
         if (now) { FAC.E[k] = a; FAC.V[k] = 0; for (c = 0; c < 32; c++) C[k * 32 + c] = a; }
         else {
           for (i = 0; i < 2; i++) { FAC.V[k] += ((a - FAC.E[k]) * 90 - 19 * FAC.V[k]) * dt / 2; FAC.E[k] += FAC.V[k] * dt / 2; }   /* 무거운 서랍: 넘치지 않게 */
@@ -904,7 +911,7 @@
           else if ((a = HST.flat) > 0.001) { dx -= dx * a; dy -= dy * a; dz += (b.h - dz) * a; zs += (0.05 / b.h - 1 - zs) * a; shr -= shr * a; rx -= rx * a; ry -= ry * a; tn += (1.45 - tn) * a; }
         }
         if (grk > 0.001) { shr = Math.max(shr, sstep(0.5, 0.9, grk) * (1 - CF[i])); zs += (1 / b.h - 1 - zs) * grk; }   /* 02: 알갱이가 쌓아 올리고, 다 채워진 칸부터 로고의 칸이 넘겨받는다 */
-        if (nnk > 0.001) { q = Math.max(0, FAC.C[b.dw * 32 + b.c]) * nnk; dz -= q; a = 3.2 / (2 * b.h) - 1; zs += (a - zs) * nnk + q / (2 * b.h); q = FAC.T[b.dw]; tn += (q < 0 ? -0.42 * q : 0.06 * q) * nnk; }   /* 05: 앞면은 나오고 뒤는 벽 쪽에 그대로 — 속이 찬 서랍. 두께는 모두 같게 */
+        if (nnk > 0.001) { q = Math.max(0, FAC.C[b.dw * 32 + b.c] + FAC.S[b.dw]); a = Math.min(1, q / 0.45); q *= a * a * (3 - 2 * a) * nnk; dz -= q; a = 3.2 / (2 * b.h) - 1; zs += (a - zs) * nnk + q / (2 * b.h); q = FAC.T[b.dw]; tn += (q < 0 ? -0.42 * q : 0.06 * q) * nnk; }   /* 05: 앞면은 나오고 뒤는 벽 쪽에 그대로 — 속이 찬 서랍. 두께는 모두 같게. 아주 조금 나온 것(물결의 꼬리)은 닫힌 것으로 본다: 칸 사이에 실금만 남아 지저분해 보인다 */
         if (sdk > 0.001) {                                                            /* 06: 물결은 마지막 픽셀에서 시작해 멀어질수록 잦아든다 */
           if (i === PIX) {                                                            /* 글이 다 들어올 때까지는 숨어 있다가, 마침표와 같은 크기로 떠나 제 크기로 자라며 난다 */
             dz -= 0.5 * sdk;
