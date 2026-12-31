@@ -8,8 +8,8 @@
 
 <div class="scene" aria-hidden="true"><canvas id="scene3d"></canvas><canvas id="scene"></canvas></div>
 
-<!-- 리뉴얼 (2026-12-25 · 시안 B 무대 + C 유리): 검은 전시장 무대(잉크 챕터)와 밝은 종이(페이퍼 챕터)가 번갈아 나온다. 픽셀 로고 플레이는 01 전공소개에서 (12-28 다시 만듦).
-     유리판 = [data-glass] 자리를 3D 캔버스가 읽어 그 뒤의 조형물을 실제로 꺾어 그린다 (home.js → homeScene.js). 로고 자리는 [data-logo] 상자. -->
+<!-- 리뉴얼 (2026-12-25 · 시안 B 무대): 검은 전시장 무대(잉크 챕터)와 밝은 종이(페이퍼 챕터)가 번갈아 나온다. 글은 언제나 바탕 위에 바로 놓는다 (유리판은 2027-01-01 에 모두 뺐다).
+     로고 자리는 [data-logo] 상자 (home.js → homeScene.js). -->
 <header class="site-header" id="header">
   <div class="shell row">
     <a class="brand" href="#c0" aria-label="서울예술대학교 디지털아트전공 홈">
@@ -161,39 +161,88 @@
       <div class="stack">
         <div class="rowhead reveal" style="--i:0"><div><p class="mono kicker">04 — Students</p><h2 class="h2">Students</h2></div><a class="btn ghost" href="portfolio.html">전체 보기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div>
         <div class="cards" aria-live="polite"></div>
-        <p class="glass works-empty reveal" style="--i:2" data-glass="clear" hidden><span>아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.</span> <a href="submit.html">작품 게시하기 ↗</a></p>
+        <p class="works-empty reveal" style="--i:2" hidden><span>아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.</span> <a href="submit.html">작품 게시하기 ↗</a></p>
       </div>
     </div>
   </section>
 
-  <!-- 05 · 교수진 (유리): 조형물 앞에 선 유리 명판 아홉 — 구분 · 이름 (대학 홈페이지 전공 교수진 그대로. 학력은 뺐다, 12-27) -->
+  <!-- 05 · 교수진: 왼쪽에 이름 아홉 줄, 그 옆에 서랍 아홉 칸이 된 로고(이름 한 줄 = 로고 네 줄), 이름을 누르면 그 칸이 열리며 오른쪽에 상세(담당 과목 · 이력 · 학력 · 작품)가 펼쳐진다. 폰은 아래에서 종이 한 장이 올라온다 (home.js 의 facOpen · facRun).
+       구분과 학력은 대학 홈페이지 전공 교수진 기준. 이력과 작품은 대학원 교수 소개 · 출판사와 전시 기관의 소개에서 확인한 것만 적는다 -->
   <section class="chapter info" id="fa" data-mode="paper">
     <div class="shell">
       <div class="stack">
-        <div class="rowhead">
-          <div class="reveal" style="--i:0"><p class="mono kicker">05 — Faculty</p><h2 class="h2">교수진</h2></div>
+        <div class="fa-h">
+          <p class="mono kicker reveal" style="--i:0">05 — Faculty</p>
+          <h2 class="h2 reveal" style="--i:0">교수진</h2>
           <p class="lead reveal" style="--i:1">기술과 예술 양쪽에서 공부한 교수진이 함께 가르칩니다.</p>
         </div>
-        <ul class="fac stg" data-logo data-gy="0.3">
-          <li class="glass reveal" style="--i:2" data-glass="frost"><span class="role">전임교수 · 책임교수</span><b>유미</b></li>
-          <li class="glass reveal" style="--i:3" data-glass="frost"><span class="role">전임교수</span><b>김재하</b></li>
-          <li class="glass reveal" style="--i:4" data-glass="frost"><span class="role">전임교수</span><b>허재훈</b></li>
-          <li class="glass reveal" style="--i:5" data-glass="frost"><span class="role">전임교수</span><b>오준현</b></li>
-          <li class="glass reveal" style="--i:6" data-glass="frost"><span class="role">전임교수</span><b>김보슬</b></li>
-          <li class="glass reveal" style="--i:7" data-glass="frost"><span class="role">초빙교수</span><b>박주혜</b></li>
-          <li class="glass reveal" style="--i:8" data-glass="frost"><span class="role">초빙교수</span><b>김승범</b></li>
-          <li class="glass reveal" style="--i:9" data-glass="frost"><span class="role">겸임교수</span><b>박민혁</b></li>
-          <li class="glass reveal" style="--i:10" data-glass="frost"><span class="role">겸임교수</span><b>김호남</b></li>
+        <ul class="fac">
+          <li class="reveal" style="--i:2"><button type="button" aria-expanded="false" aria-controls="pf-yumi"><b>유미</b><span class="role">전임교수 · 책임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:3"><button type="button" aria-expanded="false" aria-controls="pf-jaeha"><b>김재하</b><span class="role">전임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:4"><button type="button" aria-expanded="false" aria-controls="pf-jaehoon"><b>허재훈</b><span class="role">전임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:5"><button type="button" aria-expanded="false" aria-controls="pf-junhyun"><b>오준현</b><span class="role">전임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:6"><button type="button" aria-expanded="false" aria-controls="pf-boseul"><b>김보슬</b><span class="role">전임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:7"><button type="button" aria-expanded="false" aria-controls="pf-juhye"><b>박주혜</b><span class="role">초빙교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:8"><button type="button" aria-expanded="false" aria-controls="pf-seungbum"><b>김승범</b><span class="role">초빙교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:9"><button type="button" aria-expanded="false" aria-controls="pf-minhyuk"><b>박민혁</b><span class="role">겸임교수</span><i aria-hidden="true"></i></button></li>
+          <li class="reveal" style="--i:10"><button type="button" aria-expanded="false" aria-controls="pf-honam"><b>김호남</b><span class="role">겸임교수</span><i aria-hidden="true"></i></button></li>
         </ul>
+        <div class="lbox" data-logo></div>
+        <div class="pfw"><div class="pfs">
+          <article class="pf" id="pf-yumi" aria-labelledby="pn-yumi" inert>
+            <header class="pf-h"><div><h3 id="pn-yumi">유미</h3><span class="role">전임교수 · 책임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">VR 영상과 CG 애니메이션</p>
+            <dl class="pf-d"><div><dt>학력</dt><dd><ul><li>한국과학기술원(KAIST) 문화기술대학원 공학박사</li><li>홍익대학교 회화과, 애니메이션과</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>저서 『VR 영상 콘텐츠』</li><li>단편 애니메이션 〈Captain Banana〉, SIGGRAPH ASIA 2010 상영</li><li>단편 애니메이션 〈Taming the Cat〉, SIGGRAPH 2009 상영</li><li>KBS 드라마 〈구미호: 여우누이뎐〉 (2010)</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-jaeha" aria-labelledby="pn-jaeha" inert>
+            <header class="pf-h"><div><h3 id="pn-jaeha">김재하</h3><span class="role">전임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">디지털콘텐츠와 컴퓨터 그래픽스</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>컴팩코리아 컨설턴트</li><li>컴퓨터그래픽산업협의회 회장</li><li>영화진흥위원회 위원, 한국콘텐츠진흥원 비상임이사</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>숭실대학교 대학원 컴퓨터공학 박사</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-jaehoon" aria-labelledby="pn-jaehoon" inert>
+            <header class="pf-h"><div><h3 id="pn-jaehoon">허재훈</h3><span class="role">전임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">영상디자인과 아트 앤 테크놀로지</p>
+            <dl class="pf-d"><div><dt>학력</dt><dd><ul><li>연세대학교 대학원 영상디자인 석사 수료</li><li>시카고예술대학 Art and Technology 학사</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-junhyun" aria-labelledby="pn-junhyun" inert>
+            <header class="pf-h"><div><h3 id="pn-junhyun">오준현</h3><span class="role">전임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">인터랙션 디자인</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>삼성 에스원 글로벌사업</li><li>SK홀딩스 (서울, 애틀랜타)</li><li>TODA 인터랙션 디자이너 (뉴욕)</li><li>하인츠 역사센터 인터랙션 디자이너 (피츠버그)</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>뉴욕대학교 ITP 석사</li><li>카네기멜런대학교 커뮤니케이션 디자인 학사</li><li>서울예술대학 연극과</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>미디어 파사드 〈하늘에서 떨어지는 별똥별〉 총감독 (2022)</li><li>오픈미디어아트페스티벌 개막작 〈Black Swan〉 연출 (2020)</li><li>파라다이스 아트랩 선정 (2019)</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-boseul" aria-labelledby="pn-boseul" inert>
+            <header class="pf-h"><div><h3 id="pn-boseul">김보슬</h3><span class="role">전임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">공연 영상과 확장현실 퍼포먼스</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>컬처허브 한국 디렉터</li><li>제일기획 글로벌 디지털 그룹 아트 디렉터</li><li>디스트릭트 라이브센터 기획, 영상연출</li><li>모드 스튜디오 영상디자이너 (미국 시애틀)</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>칼아츠 실험애니메이션 석사</li><li>홍익대학교 동양화, 산업디자인</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>XR 퍼포먼스 〈Invisible Touch〉, 〈Vital Signs〉 총감독</li><li>오페라 〈마술피리〉 영상디자인 (예술의전당)</li><li>A. R. 라만 월드투어 〈Jai Ho〉 영상디자인</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-juhye" aria-labelledby="pn-juhye" inert>
+            <header class="pf-h"><div><h3 id="pn-juhye">박주혜</h3><span class="role">초빙교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">영상디자인</p>
+            <dl class="pf-d"><div><dt>학력</dt><dd><ul><li>홍익대학교 광고홍보대학원 영상디자인 석사</li><li>서울대학교 동양화과 학사</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>XR 댄스필름 제작 참여 (2025), 국제영화제 3곳 수상</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-seungbum" aria-labelledby="pn-seungbum" inert>
+            <header class="pf-h"><div><h3 id="pn-seungbum">김승범</h3><span class="role">초빙교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">컴퓨팅을 매체로 다루는 교육과 창작</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>프로토룸(PROTOROOM) 활동</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>고려대학교 컴퓨터교육학과 이학석사</li><li>고려대학교 생명과학부 학사</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>직접 만지며 배우는 컴퓨팅 키트 제작, 워크숍과 전시</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-minhyuk" aria-labelledby="pn-minhyuk" inert>
+            <header class="pf-h"><div><h3 id="pn-minhyuk">박민혁</h3><span class="role">겸임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">AI와 UI/UX, 문화기술</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>앝랩 대표</li><li>스토리요 CTO</li><li>스튜디오아텍, 한국예술융합연구센터 책임연구원</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>성균관대학교 예술학협동과정 박사수료</li><li>연세대학교 정보대학원 UX 석사</li><li>서울예술대학교 디지털아트전공 졸업</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>미디어아트 〈In,fluence〉 (2022)</li><li>인터랙티브 인스톨레이션 〈나,⁠비; 날아오르다〉 (2017)</li><li>바이오아트 국제공모전 본상 (2017)</li></ul></dd></div></dl>
+          </article>
+          <article class="pf" id="pf-honam" aria-labelledby="pn-honam" inert>
+            <header class="pf-h"><div><h3 id="pn-honam">김호남</h3><span class="role">겸임교수</span></div><button type="button" class="pf-x"><span>닫기</span><i aria-hidden="true"></i></button></header>
+            <p class="pf-f">사운드와 데이터를 다루는 미디어아트</p>
+            <dl class="pf-d"><div><dt>이력</dt><dd><ul><li>미디어아트 팀 트라이어드 (2017~)</li><li>인천아트플랫폼 입주 작가 (2019~2020)</li></ul></dd></div><div><dt>학력</dt><dd><ul><li>연세대학교 커뮤니케이션대학원 미디어아트 석사</li><li>서울예술대학 디지털아트 전공 졸업</li></ul></dd></div><div><dt>작품과 연구</dt><dd><ul><li>〈도시재생장치〉 연작 (2018~)</li><li>오디오비주얼 퍼포먼스 〈도시의악보들: 종로구〉 (2018)</li></ul></dd></div></dl>
+          </article>
+        </div></div>
       </div>
     </div>
   </section>
 
-  <!-- 06 · 입학 + 꼬리말 (유리): 세로 골 유리판에 조형물이 걸쳐 서 있다 (시안 C 의 첫 화면). 입학 세부 내용은 입학처로 넘긴다 -->
+  <!-- 06 · 입학 + 꼬리말: 왼쪽에 로고, 오른쪽에 글. 비어 있던 마지막 픽셀(= 당신)이 날아와 로고를 채운다. 입학 세부 내용은 입학처로 넘긴다 -->
   <section class="chapter last" id="c4" data-mode="paper">
     <div class="shell main">
       <div class="lbox" data-logo></div>
-      <div class="glass flute" data-glass="flute" data-veil="0.5" data-blur="2.6"></div>
       <div class="stack">
         <p class="mono kicker reveal" style="--i:0">06 — Admission</p>
         <h2 class="h2 reveal" style="--i:1">새로운 매체,<br>당신으로부터.</h2>
