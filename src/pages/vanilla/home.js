@@ -726,7 +726,7 @@
         if (!qa && !still && dt) C.tilt(dt, CST.ry, CST.rx, CST.u);
       } else { CST.rx *= Math.exp(-dt * 12); CST.ry *= Math.exp(-dt * 12); }
       if (CST.q === 3 && !qa && !still && dt) {                                       /* 물을 건드린다: 지나가면 잔물결, 누르면 크게 */
-        if (p && CST.u > 1.5 && CST.o < 0) { q = Math.sqrt((p.x - CST.wx) * (p.x - CST.wx) + (p.y - CST.wy) * (p.y - CST.wy)); if (ptr.tap) C.drop(p.x + 17, p.y + 17, 2, 7); else if (q > 0.9 && t - CST.wt > 0.07) { if (q < 12) C.drop(p.x + 17, p.y + 17, 1.3, Math.min(2.4, 0.6 + q * 0.5)); CST.wt = t; CST.wx = p.x; CST.wy = p.y; } }
+        if (p && CST.u > 1.5 && CST.o < 0) { q = Math.sqrt((p.x - CST.wx) * (p.x - CST.wx) + (p.y - CST.wy) * (p.y - CST.wy)); if (ptr.tap) C.drop(p.x + 17, p.y + 17, 3, 1.5); else if (q > 0.9 && t - CST.wt > 0.07) { if (q < 12) C.drop(p.x + 17, p.y + 17, 2.2, Math.min(0.55, 0.15 + q * 0.14)); CST.wt = t; CST.wx = p.x; CST.wy = p.y; } }
         C.sway(dt, CST.u);
       }
       ptr.tap = 0;

@@ -80,6 +80,7 @@ html[data-at="c0"] .progress::before{display:none}
 .progress>a i{display:block;order:3;width:14px;height:1px;background:currentColor;transition:width .4s var(--ease)}   /* 눈금은 맨 오른쪽, 이름은 그 왼쪽으로 펼쳐진다 */
 .progress>a.is-active{color:var(--fg)}
 .progress>a.is-active i{width:22px}
+html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 03: 눈금이 상자의 어두운 속 위에 놓여도 보이게 */
 .progress:hover>a b,.progress:hover>a span,.progress:focus-within>a b,.progress:focus-within>a span{max-width:12em;opacity:1}
 .progress>a:hover{color:var(--fg)}
 .rail-sub{display:grid;grid-template-rows:0fr;margin-bottom:-13px;transition:grid-template-rows .45s var(--ease) .12s,margin-bottom .45s var(--ease) .12s}   /* 접혔을 땐 빈칸 하나 몫(gap)을 지운다 */
