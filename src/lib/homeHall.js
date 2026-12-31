@@ -217,7 +217,7 @@ export function createHall({ renderer, cells, tier }){
   renderer.compile(scene, cam);                                                                 /* 셰이더 만들기는 여기서 맡겨 두고 (그래픽 드라이버가 뒤에서 나눠 만든다), 처음 그리는 준비는 warm 이 하나씩 */
 
   return {
-    rooms: ROOMS, kind: KIND, box, dyn, count: N,
+    rooms: ROOMS, kind: KIND, box, dyn, count: N, shade: { tex: tShade, w: SX, h: SY },              /* shade: 로고가 종이에 드리우는 그림자 (진로의 상자도 쓴다 — homeCast.js) */
     /* 방 i 안쪽 벽의 로고(작품 10)가 화면에서 한 칸에 size px 로, 가운데가 (x, y) 에 보이게 서는 자리. 앞 화면의 로고와 꼭 겹치게 시작할 때 쓴다 */
     facing(i, x, y, size, vx, vy, f){
       const [cx, cy, hw, hh] = box[i], w = hw - RIM, h = hh - RIM, d = Math.min(3.6, 0.8 + Math.min(ROOMS[i][2], ROOMS[i][3]) * 0.62), kb = size * 38 / (2 * Math.min(w * 1.06, h)), ez = f / kb - d, k = f / ez;   /* kb: 안쪽 벽에서 건물 한 칸의 px */

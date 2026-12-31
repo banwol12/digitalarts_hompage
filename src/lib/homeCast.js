@@ -12,8 +12,8 @@ import {
   OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, RGBAFormat, RGFormat, RedFormat, Scene, ShaderMaterial, Vector3, Vector4, WebGLRenderTarget
 } from 'three';
 
-const CW = 32, CH = 34, ZW = CW * 2 + 1, ZH = CH * 2 + 1, D = 4.4, DEEP = 2.8, PAPER = -6.3, R = 0.1, Q = 4, BW = CW * Q, BH = CH * Q, PQ = 10, WALL = 1.8;   /* 바닥까지의 깊이 · 상자 바깥벽 · 종이 · 띠의 반너비 · 빛 지도의 촘촘함 · 길 지도의 촘촘함 · 방 사이 벽의 높이 */
-export const SPAN = 6;                                                                            /* 진로 하나가 머무는 시간 (초). home.css 의 .jobs.run 과 같아야 한다 */
+const CW = 32, CH = 34, ZW = CW * 2 + 1, ZH = CH * 2 + 1, D = 4.4, DEEP = 2.8, PAPER = -6.3, R = 0.1, Q = 4, BW = CW * Q, BH = CH * Q, PQ = 10, WALL = 1.8, FRONT = 1.35;   /* 바닥까지의 깊이 · 상자 바깥벽 · 종이 · 띠의 반너비 · 빛 지도의 촘촘함 · 길 지도의 촘촘함 · 방 사이 벽의 높이 · 로고 칸의 가운데에서 앞면까지 (home.js 와 같다) */
+export const SPAN = 6, AWAY = 0.45;                                                                            /* 진로 하나가 머무는 시간 · 그 앞머리에 지난 세계가 가라앉는 시간 (초) */
 const rng = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const cl = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); }, out3 = (x) => 1 - Math.pow(1 - cl(x), 3);
 
@@ -218,7 +218,7 @@ void main(){
     for (int i = 0; i < SS; i++) { vec2 o = SS == 1 ? vec2(0.0) : i == 0 ? vec2(0.25, 0.125) : vec2(-0.25, -0.125); vec2 q = vP.xy + jx * o.x + jy * o.y, gq = clamp(grid(q) - c, lo, hi) + c; vec3 P = vec3(gq.x - 16.0, 17.0 - gq.y, 0.0), rd = P - uEye; float L = length(rd); v += scene(P, rd / L, L) / float(SS); }
   }
   v = mix(v, uRim, k);
-  gl_FragColor = vec4(vec3(pow(v, 1.0 / 2.2)) + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
+  gl_FragColor = vec4(vec3(pow(v, 1.0 / 2.2)) + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0) * uFade;
 }`;
 /* 구르는 공 (인터랙션 · 테크). 네모 한 장에 시선과 공이 만나는 곳을 계산해 그린다. 상자의 벽에 가리는지는 같은 길 찾기로 안다. SHADOW: 바닥에 닿는 그늘만 */
 const BALL_VS = /* glsl */`
@@ -237,10 +237,10 @@ void main(){
     if (n.z < 0.5 || Z.r > 0.5) continue; vec3 P = P0 + rd * w; float r = vC.w, d = length(P.xy - vC.xy) / r, s = 1.0 / (1.0 + d * d * 0.9); vec2 e = P.xy - vC.xy + uSun.xy / uSun.z * r; float sh = smoothstep(1.12, 0.80, length(e - uSun.xy * dot(e, uSun.xy) / dot(uSun.xy, uSun.xy) * 0.25) / r); sum.a += uFade * (s * s * s * mix(0.85, 0.55, uDay) + (1.0 - s * s * s) * sh * 0.42 * uDay) * smoothstep(BIG, BIG * 0.6, d);
 #else
     vec3 oc = P0 - vC.xyz; float b = dot(oc, rd), h = b * b - dot(oc, oc) + vC.w * vC.w; if (h < 0.0) continue; float t = -b - sqrt(h); if (t > w + 0.02 && Z.r > 0.5) continue;
-    vec3 P = P0 + rd * t; if (P.z < -D) continue; n = (P - vC.xyz) / vC.w; vec3 l = turn(n, vQ); float bd = smoothstep(0.17, 0.14, abs(l.y)), pole = smoothstep(0.915, 0.935, abs(l.y)), v = 0.0;
-    if (uDay > 0.003) { float s = max(dot(n, uSun), 0.0); if (s > 0.0) s *= sunlit(P + n * 0.02); v += uDay * (0.86 - 0.52 * max(bd, pole)) * (0.92 * s + 0.36 * (0.5 + 0.5 * n.z) + 0.16 * (0.5 - 0.5 * n.z)); }
-    if (uLamp > 0.003) { vec3 rf = reflect(rd, n); float mk = max(bd, pole), fr = 0.04 + 0.96 * pow(1.0 - max(-dot(n, rd), 0.0), 5.0), G = texture2D(tGlow, baked(P.xy + n.xy * vC.w * 0.9)).r, hi = pow(max(dot(rf, normalize(vec3(-0.36, 0.5, 0.79))), 0.0), 120.0);
-      v += uLamp * (G * (0.10 + 0.95 * pow(0.5 - 0.5 * n.z, 1.4)) * mix(0.10, 1.0, mk) + 0.012 + 0.30 * mk * (0.4 + 0.6 * max(n.z, 0.0)) + 0.8 * hi + fr * 0.55 * G * step(rf.z, 0.25)); }
+    vec3 P = P0 + rd * t; if (P.z < -D) continue; n = (P - vC.xyz) / vC.w; vec3 l = turn(n, vQ); float mk = smoothstep(0.19, 0.17, abs(l.y)), v = 0.0;                                /* 흰 띠 하나: 구르는 것이 보인다 (양 끝에 점까지 찍으니 눈알처럼 보였다) */
+    if (uDay > 0.003) { float s = max(dot(n, uSun), 0.0); if (s > 0.0) s *= sunlit(P + n * 0.02); v += uDay * (0.86 - 0.52 * mk) * (0.92 * s + 0.36 * (0.5 + 0.5 * n.z) + 0.16 * (0.5 - 0.5 * n.z)); }
+    if (uLamp > 0.003) { vec3 rf = reflect(rd, n); float fr = 0.04 + 0.96 * pow(1.0 - max(-dot(n, rd), 0.0), 5.0), G = texture2D(tGlow, baked(P.xy + n.xy * vC.w * 0.9)).r, hi = pow(max(dot(rf, normalize(vec3(-0.36, 0.5, 0.79))), 0.0), 120.0);
+      v += uLamp * (G * (0.10 + 0.95 * pow(0.5 - 0.5 * n.z, 1.4)) * mix(0.10, 1.0, mk) + 0.012 + 0.30 * mk * (0.4 + 0.6 * max(n.z, 0.0)) + 0.8 * hi + fr * 0.55 * G * smoothstep(0.7, -0.3, rf.z)); }
     sum += vec4(vec3(tone(v)), 1.0) * uFade;
 #endif
   }
@@ -249,7 +249,7 @@ void main(){
 const SIDE_VS = /* glsl */`
 attribute vec4 aSeg; attribute float aTone; varying vec2 vS;
 void main(){ float z = -position.y * ${DEEP.toFixed(1)}; vS = vec2(aTone, position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(mix(aSeg.xy, aSeg.zw, position.x), z, 1.0); }`;
-const SIDE_FS = /* glsl */`varying vec2 vS; void main(){ gl_FragColor = vec4(vec3(pow(vS.x * (1.0 - 0.35 * vS.y), 1.0 / 2.2)), 1.0); }`;
+const SIDE_FS = /* glsl */`uniform float uFade; varying vec2 vS; void main(){ gl_FragColor = vec4(vec3(pow(vS.x * (1.0 - 0.35 * vS.y), 1.0 / 2.2)), 1.0) * uFade; }`;
 const SHADE_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const SHADE_FS = 'uniform sampler2D tShade; uniform float uK; varying vec2 vUv; void main(){ float a = texture2D(tShade, vUv).r * uK; if (a > 0.0004) a += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; gl_FragColor = vec4(0.0, 0.0, 0.0, max(a, 0.0)); }';
 
@@ -266,7 +266,7 @@ export function createCast({ renderer, cells, tier, shade }){
   for (let k = 1; k < way.length; k++) way[k][2] = way[k - 1][2] + Math.hypot(way[k][0] - way[k - 1][0], way[k][1] - way[k - 1][1]); const LEN = way[way.length - 1][2]; way.forEach((p) => { p[2] /= LEN; });
   const spot = (s) => { let a = 0, b = way.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (way[m][2] > s) b = m; else a = m; } const u = cl((s - way[a][2]) / Math.max(1e-6, way[b][2] - way[a][2])); return [way[a][0] + (way[b][0] - way[a][0]) * u, way[a][1] + (way[b][1] - way[a][1]) * u]; };
   const PW = CW * PQ, PH = CH * PQ, path = f32(PW * PH * 4); for (let i = 0; i < PW * PH; i++) path[i * 4] = 2;
-  for (let k = 1; k < way.length; k++) { const [ax, ay, as] = way[k - 1], [bx, by, bs] = way[k], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, m = 0.45; for (let y = Math.max(0, Math.floor((Math.min(ay, by) - m) * PQ)); y <= Math.min(PH - 1, (Math.max(ay, by) + m) * PQ); y++) for (let x = Math.max(0, Math.floor((Math.min(ax, bx) - m) * PQ)); x <= Math.min(PW - 1, (Math.max(ax, bx) + m) * PQ); x++) { const u = (x + 0.5) / PQ, v = (y + 0.5) / PQ, s = cl(((u - ax) * dx + (v - ay) * dy) / l2), d = Math.hypot(u - ax - dx * s, v - ay - dy * s), o = (y * PW + x) * 4; if (d < path[o]) { path[o] = d; path[o + 1] = as + (bs - as) * s; } } }
+  for (let k = 1; k < way.length; k++) { const [ax, ay, as] = way[k - 1], [bx, by, bs] = way[k], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, m = 0.45; for (let y = Math.max(0, Math.floor((Math.min(ay, by) - m) * PQ)); y <= Math.min(PH - 1, (Math.max(ay, by) + m) * PQ); y++) for (let x = Math.max(0, Math.floor((Math.min(ax, bx) - m) * PQ)); x <= Math.min(PW - 1, (Math.max(ax, bx) + m) * PQ); x++) { const u = (x + 0.5) / PQ, v = (y + 0.5) / PQ, s = cl(((u - ax) * dx + (v - ay) * dy) / l2), ex = u - ax - dx * s, ey = v - ay - dy * s, d = Math.sqrt(ex * ex + ey * ey), o = (y * PW + x) * 4; if (d < path[o]) { path[o] = d; path[o + 1] = as + (bs - as) * s; } } }
   const room = new Int8Array(CW * CH).fill(-1), rm = (x, y) => (at(x, y) ? room[y * CW + x] : -1);
   PLAN.forEach(([x, y, w, h], k) => { for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (at(c, r) && room[r * CW + c] < 0) room[r * CW + c] = k; });
   for (let again = 1; again;) { again = 0; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (at(x, y) && room[y * CW + x] < 0) { const n = [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]].map(([a, b]) => rm(a, b)).find((v) => v >= 0); if (n !== undefined) { room[y * CW + x] = n; again = 1; } } }
@@ -319,7 +319,9 @@ export function createCast({ renderer, cells, tier, shade }){
     return { x0, y0, w, h: y1 - y0, a };
   };
   /* 거리에서 번지는 빛 */
-  const street = f32(BW * BH); { const t = f32(BW * BH); for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) t[y * BW + x] = lot[Math.floor(y / Q) * CW + Math.floor(x / Q)] === -2 ? 1 : 0; const r = 4, b = f32(BW * BH); let s = t; for (let k = 0; k < 2; k++) { for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { let v = 0; for (let i = -r; i <= r; i++) v += x + i >= 0 && x + i < BW ? s[y * BW + x + i] : 0; b[y * BW + x] = v / (2 * r + 1); } for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { let v = 0; for (let i = -r; i <= r; i++) v += y + i >= 0 && y + i < BH ? b[(y + i) * BW + x] : 0; street[y * BW + x] = v / (2 * r + 1); } s = Float32Array.from(street); } }
+  const street = f32(BW * BH); for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) street[y * BW + x] = lot[Math.floor(y / Q) * CW + Math.floor(x / Q)] === -2 ? 1 : 0;
+  const line = f32(Math.max(BW, BH)), soft = (o, n, step) => { const r = 4; let v = 0; for (let i = 0; i < n; i++) line[i] = street[o + i * step]; for (let i = 0; i < r; i++) v += line[i]; for (let i = 0; i < n; i++) { if (i + r < n) v += line[i + r]; if (i > r) v -= line[i - r - 1]; street[o + i * step] = v / (2 * r + 1); } };
+  for (let k = 0; k < 2; k++) { for (let y = 0; y < BH; y++) soft(y * BW, BW, 1); for (let x = 0; x < BW; x++) soft(x, BH, BW); }
   const form = f32(NZ * 4); for (let z = 0; z < NZ; z++) form.set(frame[z] ? [D, D, D, 1] : [0, planH[z], cityH[z], 0], z * 4);
   const tForm = tex(form, ZW, ZH, RGBAFormat, true), sky = new WebGLRenderTarget(CW * 8, CH * 8, { type: HalfFloatType, depthBuffer: false }), VS2 = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }', skyMat = new ShaderMaterial({ vertexShader: VS2, fragmentShader: BAKE_FS, uniforms: { tForm: { value: tForm } }, depthTest: false, depthWrite: false }), quad = new Mesh(new PlaneGeometry(2, 2), skyMat), flat = new Scene(); quad.frustumCulled = false; flat.add(quad);
   /* 물결: 로고 모양의 물그릇에서 파동을 그대로 계산한다 (벽에 닿으면 되돌아온다). 칸마다 SQ × SQ 눈금 */
@@ -334,14 +336,14 @@ export function createCast({ renderer, cells, tier, shade }){
 
   /* ── 그릴 것 ── */
   const U = { tZone: { value: tZone }, tForm: { value: tForm }, tBake: { value: sky.texture }, tGlow: { value: tGlow }, tRoom: { value: tRoom }, tPath: { value: tPath }, tSea: { value: tSea }, uEye: { value: new Vector3() }, uSun: { value: new Vector3() }, uPt: { value: new Vector4() }, uWipe: { value: [-99, -99] }, uWalk: { value: [0, 0] }, uPx: { value: 1e-3 }, uT: { value: 0 }, uDay: { value: 1 }, uLamp: { value: 0 }, uRim: { value: 0.395 }, uFade: { value: 1 }, uSea: { value: 0 }, uPool: { value: -D }, uBar: { value: [0, 0] }, uLid: { value: 0 } };
-  const scene = new Scene(), house = new Group(), cam = new PerspectiveCamera(), inv = new Matrix4(), mats = [skyMat], geos = [quad.geometry]; scene.add(house);
+  const scene = new Scene(), house = new Group(), cam = new PerspectiveCamera(), inv = new Matrix4(), piv = new Vector3(), mats = [skyMat], geos = [quad.geometry]; scene.add(house);
   const add = (g, m, o = 0, to = house) => { const q = new Mesh(g, m); q.frustumCulled = false; q.renderOrder = o; to.add(q); mats.push(m); geos.push(g); return q; };
   const runs = []; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (at(x, y)) { const a = x; while (at(x, y)) x++; runs.push((a + x) / 2 - 16, 16.5 - y, (x - a) / 2, 0.5); }
   const fg = new InstancedBufferGeometry(), pl = new PlaneGeometry(1, 1); fg.setAttribute('position', pl.getAttribute('position')); fg.setIndex(pl.getIndex()); fg.instanceCount = runs.length / 4; fg.setAttribute('aBox', new InstancedBufferAttribute(new Float32Array(runs), 4));
   const box = [0, 1, 2, 3].map((WHO) => add(fg, new ShaderMaterial({ vertexShader: BOX_VS, fragmentShader: BOX_FS, uniforms: WHO === 1 ? { ...U, tRoom: { value: tLot } } : U, defines: { WHO, SS: tier > 1 ? 2 : 1, NS: 26, NL: tier > 0 ? 34 : 20, NF: tier > 0 ? 22 : 14 } })));
   const seg = [], tones = []; for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) if (at(x, y)) for (const [dx, dy, a, b, c, d, t] of [[0, -1, x, y, x + 1, y, 0.50], [-1, 0, x, y + 1, x, y, 0.30], [1, 0, x + 1, y, x + 1, y + 1, 0.115], [0, 1, x + 1, y + 1, x, y + 1, 0.085]]) if (!at(x + dx, y + dy)) { seg.push(a - 16, 17 - b, c - 16, 17 - d); tones.push(t); }
   const sg = new InstancedBufferGeometry(); sg.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3)); sg.setIndex([0, 1, 2, 0, 2, 3]); sg.instanceCount = tones.length; sg.setAttribute('aSeg', new InstancedBufferAttribute(new Float32Array(seg), 4)); sg.setAttribute('aTone', new InstancedBufferAttribute(new Float32Array(tones), 1));
-  add(sg, new ShaderMaterial({ vertexShader: SIDE_VS, fragmentShader: SIDE_FS }));
+  add(sg, new ShaderMaterial({ vertexShader: SIDE_VS, fragmentShader: SIDE_FS, uniforms: { uFade: U.uFade } }));
   let paper = null; if (shade) { const g = new PlaneGeometry(shade.w, shade.h); g.translate(shade.w / 2 - 26, 25 - shade.h / 2, PAPER); paper = add(g, new ShaderMaterial({ vertexShader: SHADE_VS, fragmentShader: SHADE_FS, uniforms: { tShade: { value: shade.tex }, uK: { value: 0.52 } }, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor }), -1, scene); }
   bake(skyMat, sky);
 
@@ -365,19 +367,20 @@ export function createCast({ renderer, cells, tier, shade }){
     }
     const f = Math.exp(-dt * 2.6); for (let i = 0; i < tile.length; i++) tile[i] *= tile[i] < 0.006 ? 0 : f;
   }
+  const lean = (u) => { const k = ss(0.6, 1.2, u); return [0.20 * Math.sin(u * 1.5 + 0.4) * k, 0.17 * Math.cos(u * 1.15) * k]; };                                         /* [좌우, 앞뒤] 라디안 */
   const KS = 13, kern = f32((KS * 2 + 1) ** 2); for (let y = -KS; y <= KS; y++) for (let x = -KS; x <= KS; x++) { const d2 = (x * x + y * y) / (Q * Q); kern[(y + KS) * (KS * 2 + 1) + x + KS] = 0.34 * Math.pow(1 / (1 + d2 * 0.9), 1.5) * cl(4 - Math.sqrt(x * x + y * y) / KS * 4); }
 
   /* ── 지금 모습 ── s: q 진로(0–3, 없으면 -1) · tau 그 진로가 들어선 뒤 흐른 시간 · out 물러나기 시작한 뒤 흐른 시간(아니면 -1) · open 뚜껑이 내려간 정도(0 = 민짜 로고, 1 = 빈 상자) · t */
   let who = 0;
   function pose(s){
-    const q = s.q, u = s.tau, o = s.out, gone = o < 0 ? 0 : ss(0.12, 0.55, o), night = q < 0 ? 0 : ss(...[[1.45, 1.95], [0, 0.01], [1.05, 1.5], [1.6, 2.3]][q], u) * (o < 0 ? 1 : 1 - ss(0, 0.42, o)), lid = s.open < 0.9999; who = Math.max(0, q); glow.fill(0); U.uT.value = s.t;
+    const q = s.q, u = s.tau, o = s.out, gone = o < 0 ? 0 : ss(0.08, AWAY, o), night = q < 0 ? 0 : ss(...[[1.45, 1.95], [0, 0.01], [1.05, 1.5], [1.05, 1.6]][q], u) * (o < 0 ? 1 : 1 - ss(0, 0.30, o)), lid = s.open < 0.9999; who = Math.max(0, q); glow.fill(0); U.uT.value = s.t;
     U.uSun.value.set(-0.44, 0.58, q === 1 ? 0.95 : 0.95 - 0.68 * (o < 0 ? night : 0)).normalize(); U.uLid.value = lid ? 1 : 0;
-    U.uDay.value = q === 1 ? 1 : 1 - night; U.uLamp.value = q === 1 ? 0 : night; U.uWipe.value = [q === 1 ? -21 + 42 * ss(0, 1, (u - 1.45) / 1.25) : -99, q === 1 && o >= 0 ? -21 + 42 * ss(0, 1, o / 0.55) : -99];
+    U.uDay.value = q === 1 ? 1 : 1 - night; U.uLamp.value = q === 1 ? 0 : night; U.uWipe.value = [q === 1 ? -21 + 42 * ss(0, 1, (u - 1.45) / 1.25) : -99, q === 1 && o >= 0 ? -21 + 42 * ss(0, 1, o / 0.42) : -99];
     const walk = q === 0 ? ss(0, 1, 0.12 + (u - 1.75) / 3.1 * 0.88) * (u > 1.7 ? 1 : 0) : 0, lit = (k) => ss(0, 0.055, walk - info[k].at + 0.012); if (q === 0) { const p = spot(walk); U.uPt.value.set(p[0] - 16, 17 - p[1], -D + 0.95, night); U.uWalk.value = [cl((u - 0.5) / 0.95), walk]; } else U.uPt.value.w = 0;
     for (let z = 0; z < NZ; z++) {
       const m = z * 4; if (frame[z]) { zone[m] = D; zone[m + 1] = 0; continue; } let h = 0, id = 0, e = 0, a = 0;
       if (q === 0) { h = planH[z] * out3((u - 0.1 - planAt[z] * 0.75) / 0.6) * (1 - gone); id = planId[z]; const k = id > 100 ? id - 101 : id - 1; a = k >= 0 ? lit(k) * (k > 11 ? 0.7 : 1) : 0; }
-      else if (q === 1) { h = cityH[z] * out3((u - 0.1 - cityAt[z] * 0.32) / 0.75) * (o < 0 ? 1 : 1 - ss(0.12, 0.42, o - 0.16 * (wx[z] + 18) / 36)); id = cityId[z]; e = road[z]; a = 1; }
+      else if (q === 1) { h = cityH[z] * out3((u - 0.1 - cityAt[z] * 0.32) / 0.75) * (o < 0 ? 1 : 1 - ss(0.06, 0.34, o - 0.11 * (wx[z] + 18) / 36)); id = cityId[z]; e = road[z]; a = 1; }
       else if (q === 2) { const i = z % ZW, j = (z - i) / ZW; if (i & 1 && j & 1) { e = tile[(j - 1) / 2 * CW + (i - 1) / 2]; h = 0.14 * ss(0, 0.5, u) * (1 - gone) * (1 - 0.8 * e); a = 1; } }
       if (lid) h = Math.max(h, lidAt(z, s.open));
       zone[m] = h; zone[m + 1] = id; zone[m + 2] = e; zone[m + 3] = a;
@@ -385,7 +388,7 @@ export function createCast({ renderer, cells, tier, shade }){
     if (q === 0 && night > 0.003) info.forEach((r, k) => { const v = r.n ? lit(k) * (k > 11 ? 0.62 : 1) : 0; if (v < 0.004) return; const l = lamps[k] || (lamps[k] = lampOf(k)); for (let y = 0; y < l.h; y++) for (let x = 0, i = y * l.w, g = (y + l.y0) * BW + l.x0; x < l.w; x++) glow[g + x] += v * l.a[i + x]; });
     if (q === 1) glow.set(street);
     if (q === 3) {                                                                               /* 물: 차오르고, 박자마다 울린다 */
-      U.uSea.value = ss(0, 1, (u - 0.05) / 1.35) * (1 - gone); U.uPool.value = -D + (D - 1.25) * U.uSea.value; const b = (u - BEAT0) / BEAT, e = b < 3 ? 0 : Math.exp(-(b % 1) * 2.2); U.uBar.value = [u - 1.95, (0.86 + 0.34 * e) * (o < 0 ? 1 : 1 - ss(0, 0.3, o))];
+      U.uSea.value = ss(0, 1, (u - 0.05) / 1.15) * (1 - gone); U.uPool.value = -D + (D - 1.25) * U.uSea.value; const b = (u - BEAT0) / BEAT, e = b < 3 ? 0 : Math.exp(-(b % 1) * 2.2); U.uBar.value = [u - 1.4, (0.86 + 0.34 * e) * (o < 0 ? 1 : 1 - ss(0, 0.26, o))];
       for (let i = 0, j = 0; i < nW; i++, j += 4) { const c = wI[i], x = c % SW, y = (c - x) / SW, X = x / SQ, Y = y / SQ, w = 0.030 * night; wg[c * 2] = (wh[wN[j + 1]] - wh[wN[j]]) * SQ / 2 + w * Math.cos(X * 0.42 + Y * 0.31 + s.t * 0.9); wg[c * 2 + 1] = (wh[wN[j + 2]] - wh[wN[j + 3]]) * SQ / 2 + w * Math.sin(X * 0.36 - Y * 0.27 - s.t * 0.7); } tSea.needsUpdate = true;
     }
     shades.visible = marbles.visible = q === 2;
@@ -400,9 +403,13 @@ export function createCast({ renderer, cells, tier, shade }){
   function lidAt(z, k){ const x = cl(k * 1.75 - lidD[z] * 0.75); return D * (1 - x * x * x * (x * (6 * x - 15) + 10)); }
   let ready = 0, lampK = 0; const parts = [...house.children, ...(paper ? [paper] : [])];
   return {
-    pose, info, blocks, balls, roll, rack, tile, calm, drop,
+    span: SPAN, away: AWAY, front: FRONT, blocks, balls, lean, drop,
+    /* 진로 q 가 들어선다 · 그 진로의 u 초로 건너뛴다 (움직임 줄이기 · 검수. 공과 물결은 처음부터 거기까지 굴려 본다) */
+    start(q){ if (q === 2) rack(); if (q === 3) calm(); },
+    settle(q, u){ this.start(q); for (let a = 0; a < u && q > 1; a += 1 / 60) if (q === 2) { const [x, y] = lean(a); this.tilt(1 / 60, x, y, a); } else this.sway(1 / 60, a); },
+    tilt(dt, x, y, u){ roll(dt, x * 34, y * 34, u > 1.05); },
     /* 물결을 dt 초 앞으로. u 는 이 진로가 들어선 뒤 흐른 시간 — 박자가 되면 저절로 한 방울씩 떨어진다 */
-    sway(dt, u){ while (beat < BEATS.length && u >= BEAT0 + beat * BEAT) { for (const [x, y, r = 1.0, a = 2.6] of BEATS[beat]) drop(x, y, r, a); beat++; } ripple(dt); },
+    sway(dt, u){ while (u >= BEAT0 + beat * BEAT) { for (const [x, y, r, a] of BEATS[beat < BEATS.length ? beat : 3 + (beat - 3) % (BEATS.length - 3)]) drop(x, y, r, a); beat++; } ripple(dt); },
     /* 처음 그릴 때 준비가 필요한 것(셰이더 · 방마다의 불빛)을 쉬는 동안 하나씩. 다 했으면 false */
     warm(){
       if (ready < parts.length) { const m = parts[ready++], auto = renderer.autoClear; for (const c of parts) c.visible = c === m; renderer.autoClear = false; renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1); this.show({ k: 10, cx: 0, cy: 0, vx: 0, vy: 0, f: 1000, rx: 0, ry: 0, view: [32, 32] }); renderer.setScissorTest(false); renderer.autoClear = auto; for (const c of parts) c.visible = true; return true; }
@@ -413,7 +420,7 @@ export function createCast({ renderer, cells, tier, shade }){
     show(st){
       const W = st.view[0], H = st.view[1], ez = st.f / st.k; cam.position.set((st.vx - st.cx) / st.k, (st.cy - st.vy) / st.k, ez);
       const near = Math.max(0.02, ez * 0.12), far = ez + 40; cam.projectionMatrix.set(2 * st.f / W, 0, 1 - 2 * st.vx / W, 0, 0, 2 * st.f / H, 2 * st.vy / H - 1, 0, 0, 0, -(far + near) / (far - near), -2 * far * near / (far - near), 0, 0, -1, 0);
-      house.rotation.set(st.rx || 0, st.ry || 0, 0); house.updateMatrixWorld(true); U.uEye.value.copy(cam.position).applyMatrix4(inv.copy(house.matrixWorld).invert()); U.uPx.value = 1 / (st.f * renderer.getPixelRatio()); if (paper) paper.material.uniforms.uK.value = 0.52 * (st.shade === undefined ? 1 : st.shade); renderer.render(scene, cam);
+      house.rotation.set(st.rx || 0, st.ry || 0, 0); house.position.set(1, 0, -FRONT).sub(piv.set(1, 0, -FRONT).applyEuler(house.rotation)); house.updateMatrixWorld(true); U.uFade.value = st.fade === undefined ? 1 : st.fade; U.uEye.value.copy(cam.position).applyMatrix4(inv.copy(house.matrixWorld).invert()); U.uPx.value = 1 / (st.f * renderer.getPixelRatio()); if (paper) paper.material.uniforms.uK.value = 0.52 * (st.shade === undefined ? 1 : st.shade) * U.uFade.value; renderer.render(scene, cam);
     },
     dispose(){ for (const x of [tZone, tForm, tPath, sky, tSea, tGlow, tRoom, tLot, ...mats, ...geos]) x.dispose(); }
   };

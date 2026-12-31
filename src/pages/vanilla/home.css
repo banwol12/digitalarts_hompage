@@ -218,14 +218,14 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
 #c2 .stack{position:relative;width:min(54%,740px);padding:clamp(8px,2vh,24px) 0}
 .jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,4.6vh,50px) clamp(20px,2.6vw,44px);margin-top:clamp(26px,5.6vh,64px)}
 .jobs li{position:relative;padding-top:clamp(12px,1.9vh,18px);border-top:1px solid var(--fg)}
-/* 조형물이 진로마다 분야의 모습으로 갈아입는 동안(.run): 지금 보이는 진로(.on)의 윗줄이 왼쪽부터 차오른다. 커서를 올린 진로는 바로 찬다 */
+/* 조형물 속의 세계가 진로마다 바뀌는 동안(.run): 지금 보이는 진로(.on)의 윗줄이 왼쪽부터 차오른다 (--span 은 진로 하나가 머무는 시간 — home.js). 커서를 올린 진로는 바로 찬다 */
 .jobs li::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:0 0}
 .jobs.run li{border-top-color:var(--line)}
-.jobs.run li.on::before{transform:none;transition:transform 4.8s linear}
+.jobs.run li.on::before{transform:none;transition:transform var(--span,6s) linear}
 .jobs.run.pick li.on::before{transition:transform .4s var(--ease)}
 .jobs .jk{display:block;font:600 12.5px/1 var(--font-core);color:var(--fg3)}
 .jobs b{display:block;margin-top:clamp(10px,1.6vh,15px);font:700 clamp(16px,1.42vw,22px)/1.32 var(--font-core);letter-spacing:-.02em}
-.jobs p{margin-top:clamp(8px,1.2vh,12px);font:500 clamp(13px,.98vw,15px)/1.65 var(--font-core);color:var(--fg2);max-width:30ch}
+.jobs p{margin-top:clamp(8px,1.2vh,12px);font:500 clamp(13px,.98vw,15px)/1.65 var(--font-core);color:var(--fg2);max-width:30ch;text-wrap:balance}
 
 /* ── 02 · 커리큘럼 (무대): 왼쪽에 돌아선 조형물, 오른쪽에 학년 셋 — 큰 낱말 하나 + 대표 과목 다섯 ── */
 #cu .lbox{position:absolute;left:var(--pad);width:31%;top:7%;bottom:16%}
@@ -360,7 +360,7 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .tabs .jk{position:relative;padding:12px 0 13px;border-top:1px solid var(--line);font-size:14px;transition:color .3s var(--ease)}
   .tabs .jk::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:0 0}
   .tabs .jobs:not(.run) .now .jk::before{transform:none}
-  .tabs .jobs.run .on .jk::before{transform:none;transition:transform 4.8s linear}
+  .tabs .jobs.run .on .jk::before{transform:none;transition:transform var(--span,6s) linear}
   .tabs .yr ul,.tabs .jd{grid-column:1/-1;padding-top:12px;opacity:0;pointer-events:none;transition:opacity .25s var(--ease)}
   .tabs .yr ul{grid-row:2}
   .tabs .jd{grid-row:3;border-top:1px solid var(--line)}
@@ -396,4 +396,5 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .js .reveal,.js #c0 .label>*,.js #c0 .hl .ln>span,.js #c0 .hint{opacity:1;transform:none;transition:none}
   #c0 .hint i::after{animation:none}
   .btn,.card,.idx .nm{transition:none}
+  .jobs.run li.on::before,.tabs .jobs.run .on .jk::before{transition:none}
 }
