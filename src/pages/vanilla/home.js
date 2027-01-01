@@ -1463,8 +1463,7 @@
       cardsContainer.hidden = false;
       if (emptyEl) emptyEl.hidden = true;
       cardsContainer.innerHTML = items.map(function(w, idx){
-        var category = (w.category || w.meta || 'Artwork').toUpperCase();
-        var catYear = category + (w.year ? ' · ' + w.year : '');
+        var category = { installation: '설치', mapping: '매핑', animation: '애니메이션', vfx: 'VFX', game: '게임' }[String(w.category || '').toLowerCase()] || w.category || '';   /* 작품 페이지와 같은 이름으로 (portfolio.js 의 CAT) */
         var title = w.title || '(제목 없음)';
         var student = (w.student || '').replace(/\s*[·•,]\s*/g, ' · ');   /* 이름 사이: 'A·B' → 'A · B' (붙어 보였다) */
         var href = w.slug ? 'portfolio.html#/work/' + encodeURIComponent(w.slug) : 'portfolio.html#/works';
@@ -1473,9 +1472,9 @@
           : '<canvas class="thumb" data-seed="' + (w.seed || ((idx + 1) * 7 + 3)) + '" aria-hidden="true"></canvas>';
         return '<a class="card reveal" style="--i:' + (idx + 2) + '" href="' + href + '">' +
           '<div class="media">' + mediaHtml + '</div>' +
-          '<span class="cs-caption">' + esc(catYear) + '</span>' +
+          '<span class="cs-caption ko">' + (category ? '<span>' + esc(category) + '</span>' : '') + (category && w.year ? ' · ' : '') + esc(w.year) + '</span>' +
           '<span class="title">' + esc(title) + '</span>' +
-          '<span class="cs-caption">' + esc(student) + '</span>' +
+          '<span class="cs-caption ko">' + esc(student) + '</span>' +
           '</a>';
       }).join('');
       cardsContainer.querySelectorAll('canvas.thumb').forEach(drawThumb);

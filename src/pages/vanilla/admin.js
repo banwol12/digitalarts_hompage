@@ -243,14 +243,8 @@
   }
 
   function SiteForm(){
-    var c = siteVal('contact') || {};
     return '<form class="form" id="sf"><div class="label">site</div>' +
       field('statement · 목록 페이지 첫 문장', 'statement', (siteVal('statement') || []).join('\n'), { textarea: true, rows: 2, hint: '줄바꿈이 그대로 줄 나눔이 됩니다' }) +
-      field('taglines · 첫 화면 왼쪽 아래에 번갈아 뜨는 문장', 'taglines', (siteVal('taglines') || []).join('\n'), { textarea: true, rows: 4, hint: '한 줄에 하나' }) +
-      field('strapline · 첫 화면 가운데 아래 한 줄', 'strapline', siteVal('strapline') || '') +
-      field('intro · 목록 페이지 소개', 'intro', siteVal('intro') || '', { textarea: true, rows: 3 }) +
-      '<div class="grid2">' + field('contact email', 'email', c.email || '') + field('instagram (주소)', 'instagram', c.instagram || '') + '</div>' +
-      '<div class="grid2">' + field('youtube (주소)', 'youtube', c.youtube || '') + field('address · 주소', 'address', (c.address || []).join('\n'), { textarea: true, rows: 2, hint: '한 줄에 하나' }) + '</div>' +
       '<div class="actions"><button class="btn primary" type="submit">저장</button></div><div class="msg" id="smsg" role="alert"></div></form>';
   }
   function bindSite(){
@@ -258,8 +252,7 @@
     f.addEventListener('submit', function(e){
       e.preventDefault();
       var g = function(n){ return f.elements[n].value.trim(); };
-      var map = { statement: lines(g('statement')), taglines: lines(g('taglines')), strapline: g('strapline'), intro: g('intro'),
-        contact: { email: g('email'), instagram: g('instagram'), youtube: g('youtube'), address: lines(g('address')) } };
+      var map = { statement: lines(g('statement')) };                                 /* 화면에 쓰이는 것만 남겼다 (번갈아 뜨던 문장·주소·이메일 칸은 이제 쓰이는 곳이 없다) */
       msg.className = 'msg'; msg.textContent = '저장 중…';
       API.saveSite(map).then(function(){ toast('저장했습니다'); return load(); }).catch(function(err){ msg.className = 'msg err'; msg.textContent = '저장 실패: ' + errText(err); });
     });

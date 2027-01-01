@@ -1,56 +1,20 @@
-/* 제작진 페이지 (Credits / Colophon) — Cipher 디자인 토큰 */
-:root{--black:#000;--bone:#e9eae4;--b70:rgba(233,234,228,.7);--b45:rgba(233,234,228,.45);--b24:rgba(233,234,228,.24);--b12:rgba(233,234,228,.12);--b6:rgba(233,234,228,.06);--key:#f4ff53;--font:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--mono:"Space Mono","Geist Mono",monospace;--pm:40px}
-*{box-sizing:border-box}
-html,body{margin:0;background:var(--black);color:var(--bone);font:400 14px/1.6 var(--font);-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration:none}
-
-.hdr{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:15px var(--pm);background:linear-gradient(to bottom,rgba(0,0,0,.95),rgba(0,0,0,.85));border-bottom:1px solid var(--b12)}
-.brand{display:flex;align-items:center;gap:12px;font-weight:500;font-size:16px;letter-spacing:.14em;text-transform:uppercase}
-.brand .mark{width:30px;height:32px;flex:none}
-.brand .mark svg{width:100%;height:100%;fill:currentColor}
-
-.wrap{padding:48px var(--pm) 140px;max-width:1040px;margin:0 auto}
-
-.top-action{margin-bottom:36px}
-
-.intro{display:grid;gap:16px;margin-bottom:54px}
-.intro .kicker{font:500 11px/1.6 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--b45)}
-.intro h1{font:600 clamp(2.2rem,5vw,3.6rem)/1.1 var(--font);letter-spacing:-.02em;margin:0}
-.intro p{color:var(--b70);font-size:16px;max-width:64ch;margin:8px 0 0}
-
-.crew-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:28px;margin-bottom:70px}
-.crew-card{background:rgba(255,255,255,.02);border:1px solid var(--b12);padding:32px 28px;display:grid;gap:18px;transition:border-color .25s,background .25s}
-.crew-card:hover{border-color:var(--b24);background:rgba(255,255,255,.035)}
-.crew-card .role-badge{font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--b45)}
-.crew-card .name-wrap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--b12);padding-bottom:16px}
-.crew-card .name{font:600 clamp(1.8rem,3vw,2.4rem)/1.2 var(--font);margin:0;letter-spacing:-.01em}
-.crew-card .role-sub{font:500 12px/1.4 var(--mono);color:var(--b70);text-transform:uppercase}
-.crew-card .desc{color:var(--b70);font-size:14px;line-height:1.7;margin:0;word-break:keep-all}
-.crew-card .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
-.crew-card .tag{font:500 10px/1 var(--mono);letter-spacing:.08em;padding:5px 9px;background:var(--b6);border:1px solid var(--b12);border-radius:2px;color:var(--b70);text-transform:uppercase}
-
-.section-divider{height:1px;background:var(--b12);margin-bottom:54px}
-
-.colophon-grid{display:grid;grid-template-columns:200px 1fr;gap:40px;margin-bottom:60px;align-items:start}
-.colophon-grid .label{font:500 11px/1.6 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--b45)}
-.colophon-grid .content{display:grid;gap:22px}
-.colophon-grid .item{display:grid;gap:6px}
-.colophon-grid .item-title{font:500 13px/1.4 var(--font);color:var(--bone)}
-.colophon-grid .item-desc{font:400 13px/1.6 var(--font);color:var(--b70);margin:0}
-
-.btn{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--b24);padding:12px 22px;font:500 11px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;color:var(--bone);transition:border-color .2s,background .2s}
-.btn:hover{border-color:var(--bone)}
-.btn.primary{background:var(--bone);color:var(--black);border-color:var(--bone)}
-.btn.primary:hover{background:#fff}
-.btn.sm{padding:8px 14px;font-size:10px}
-
-.ftr{border-top:1px solid var(--b12);padding:28px var(--pm);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;font:500 11px/1.6 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--b45)}
-
-@media (max-width:767px){
-  :root{--pm:18px}
-  .brand{gap:6px;font-size:12px;letter-spacing:.1em;white-space:nowrap}
-  .brand .mark{width:20px;height:22px}
-  .wrap{padding:32px var(--pm) 80px}
-  .crew-grid{grid-template-columns:1fr;gap:18px;margin-bottom:44px}
-  .colophon-grid{grid-template-columns:1fr;gap:14px}
-}
+/* ═══ 제작진 페이지 — 머리 · 발 · 글꼴 · 색은 chrome.css (홈과 같다) ═══ */
+.wrap{padding-top:calc(var(--hdr) + clamp(28px,7vh,72px))}
+.intro .lead{text-wrap:balance}
+.intro{display:grid;gap:14px;margin-bottom:clamp(36px,7vh,64px)}
+.crew-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
+.crew-card{display:grid;gap:14px;align-content:start;border-top:1px solid var(--line2);padding:20px 0 40px}
+.crew-card .role-badge{font:500 11px/1.3 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--key)}
+.crew-card .name-wrap{display:flex;align-items:baseline;gap:12px}
+.crew-card .name{font:700 clamp(22px,2.2vw,32px)/1.2 var(--font);letter-spacing:-.025em}
+.crew-card .role-sub{font:500 13px/1.4 var(--font);color:var(--fg3)}
+.crew-card .desc{font:500 14.5px/1.7 var(--font);color:var(--fg2)}
+.crew-card .tags{display:flex;gap:6px 14px;flex-wrap:wrap}
+.crew-card .tag{font:500 12.5px/1.5 var(--font);color:var(--fg3)}
+.section-divider{display:none}
+.colophon-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px 40px;align-items:start;border-top:1px solid var(--line);padding-top:24px}
+.colophon-grid .content{display:grid;gap:20px}
+.colophon-grid .item{display:grid;gap:4px}
+.colophon-grid .item-title{font:600 14px/1.5 var(--font);color:var(--fg)}
+.colophon-grid .item-desc{font:500 13.5px/1.7 var(--font);color:var(--fg2)}
+@media (max-width:799px){.wrap{padding-top:calc(var(--hdr) + 26px)}.crew-grid,.colophon-grid{grid-template-columns:minmax(0,1fr)}.crew-card{padding-bottom:30px}}

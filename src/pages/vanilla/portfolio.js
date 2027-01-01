@@ -1,12 +1,11 @@
 (function(start){ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start(); })(function(){   /* anime.js(defer) 가 실행된 뒤에 시작 */
   'use strict';
-  var D = window.PORTFOLIO_DATA || { works: [], taglines: [], contact: {} };
+  var D = window.PORTFOLIO_DATA || { works: [] };
   var app = document.getElementById('app');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var Q = new URLSearchParams(location.search), STATIC = Q.get('static') === '1';   /* 검수용: ?static=1 → 진입 화면 생략·한 프레임만, &ang=라디안, &hot=타일번호 */
   var raf = 0;
   var AN = function(){ return STATIC ? null : window.anime; };                    /* anime.js 4.5 — 못 불러오면 null, 그땐 예전처럼 즉시 바뀐다 */
-  var fresh = false; try { fresh = !sessionStorage.getItem('pf-entered'); } catch (e) {}   /* 이번 세션 첫 방문: 진입 화면이 걷힌 뒤에 궤도가 펼쳐진다 */
   function all(root, sel){ return Array.prototype.slice.call(root.querySelectorAll(sel)); }
 
   function getEmbedInfo(url){
@@ -20,7 +19,7 @@
     return null;
   }
 
-  /* 자리표시 썸네일: 검정 위 본색 픽셀 필드 (work.video → mp4/webm, work.image → jpg/gif 가 있으면 그것을 우선) */
+  /* 자리표시 썸네일: 검정 위 밝은 픽셀 필드 (work.video → mp4/webm, work.image → jpg/gif 가 있으면 그것을 우선) */
   function media(work, w, h){
     if (work.video && !getEmbedInfo(work.video)) { var v = document.createElement('video'); v.src = work.video; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (work.image) v.poster = work.image; return v; }
     if (work.image) { var im = document.createElement('img'); im.src = work.image; im.alt = work.title; im.loading = 'lazy'; im.decoding = 'async'; return im; }
@@ -29,7 +28,7 @@
     g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
     var cols = Math.max(8, Math.round(w / 14)), rows = Math.max(6, Math.round(h / 14)), cw = w / cols, ch = h / rows;
     var ccx = cols * (0.3 + rnd() * 0.4), ccy = rows * (0.3 + rnd() * 0.4), rr = Math.min(cols, rows) * (0.4 + rnd() * 0.22), stripes = 2 + Math.floor(rnd() * 4), ang = rnd() * Math.PI;
-    var pal = ['rgba(233,234,228,.22)', 'rgba(233,234,228,.42)', 'rgba(233,234,228,.68)', 'rgba(233,234,228,.95)'];
+    var pal = ['rgba(244,244,242,.22)', 'rgba(244,244,242,.42)', 'rgba(244,244,242,.68)', 'rgba(244,244,242,.95)'];
     for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
       var dx = c + 0.5 - ccx, dy = r + 0.5 - ccy, d = Math.sqrt(dx*dx + dy*dy);
       var band = Math.sin((dx * Math.cos(ang) + dy * Math.sin(ang)) * stripes * 0.9 + d * 0.5);
@@ -49,17 +48,12 @@
     if (caption || index) { var fc = document.createElement('figcaption'); fc.innerHTML = '<span>' + esc(caption || '') + '</span><span>' + esc(index || '') + '</span>'; f.appendChild(fc); }
     return f;
   }
-  function rowItem(w){ return '<a class="row-item" href="#/work/' + esc(w.slug) + '"><span class="n">' + w.n + '</span><span class="t">' + esc(w.title) + '</span><span class="m">' + esc(w.student) + ' · ' + esc(w.meta) + '</span></a>'; }
-  function marquee(items, big, rev){ var run = items.concat(items, items).map(function(t){ return '<span>' + esc(t) + '</span>'; }).join(''); return '<div class="marquee' + (big ? ' big' : '') + (rev ? ' rev' : '') + '"><div class="track">' + run + '</div></div>'; }
-  function footer(){
-    var C = D.contact || {};
-    return '<footer class="ftr"><div class="big"><span class="ln"><span>DIGITAL</span> <span>ARTS</span></span></div><div class="cols">' +
-      '<div class="caption">' + (C.address || []).map(esc).join('<br>') + '</div>' +
-      '<div class="caption">for the screen<br>and beyond</div>' +
-      '<div><div class="label">work with us</div><div style="margin-top:7px;display:grid;gap:7px;justify-items:start">' + (C.email && C.email.indexOf('@') > 0 ? '<a class="btn" href="mailto:' + esc(C.email) + '">' + esc(C.email) + '</a>' : '') + '<a class="btn" href="submit.html">submit a work ↗</a></div></div>' +
-      '<div style="display:grid;gap:7px;justify-items:start"><a class="btn" href="' + safeUrl(C.instagram) + '">instagram</a><a class="btn" href="' + safeUrl(C.youtube) + '">youtube</a><a class="btn" href="credits.html">credits ↗</a></div>' +
-      '</div><div class="bottom micro"><span>© seoul institute of the arts · digital arts ' + new Date().getFullYear() + '</span><div style="display:flex;gap:18px"><a class="micro" href="credits.html">credits</a><a class="micro" href="index.html">back to main site</a></div></div></footer>';
-  }
+  function fit(f, w){ var m = f.querySelector('img,video'); if (m && w.ratio) m.style.aspectRatio = 'auto ' + w.ratio[0] + ' / ' + w.ratio[1]; return f; }   /* 그림은 자르지 않고 제 비율로. 오기 전에는 적힌 비율로 자리를 잡아 둔다 */
+  /* 분야는 DB 에 영어로 들어 있다 (submit.js 의 CATS) → 화면에는 한국어로 (영어판은 i18n-en.js) */
+  var CAT = { all: '전체', installation: '설치', mapping: '매핑', animation: '애니메이션', vfx: 'VFX', game: '게임' };
+  function cat(c){ return esc(CAT[String(c).toLowerCase()] || c || ''); }
+  function rowItem(w){ return '<a class="row-item" href="#/work/' + esc(w.slug) + '"><span class="n">' + w.n + '</span><span class="t">' + esc(w.title) + '</span><span class="m"><span>' + esc(w.student) + '</span><span>' + cat(w.meta) + '</span></span></a>'; }
+  function lines(v){ return String(v || '').split('\n').map(function(t){ return t.trim(); }).filter(Boolean).map(esc).join('\n'); }
 
   /* ── 홈: 전시장 (2026-12-27 — 사용자: 첫 입장 화면의 느낌은 살리되, 3D 갤러리처럼 작품이 걸려 있게)
      검은 원형 전시장. 둥근 벽에 작품이 줄로 걸려 있고, 바닥에 비치고, 바닥에는 로고와 Students 가 누워 있다 (홈 첫 화면의 무대와 같은 문법).
@@ -67,9 +61,8 @@
      실제 원근(CSS 3D)으로 그린다. 방은 열두 모 기둥이고 칸(bay) 하나가 벽 조각 한 장이다. 세로 벽이 수평 바닥에 비친 상은 같은 면을 바닥 아래로 이어 붙인 것이므로,
      칸마다 벽 조각을 뒤집은 사본(.g-mirror)을 바로 아래에 붙여 비친 상으로 쓴다. 프레임마다 바뀌는 값은 보이는 칸의 회전(transform)뿐이라 합성 단계에서만 움직인다 */
   var TAU = Math.PI * 2;
-  var spin = { vel: 0, ang: 0, last: 0, dir: 1, to: null, step: 0, per: TAU };    /* ang: 벽이 흐른 각 (+ = 왼쪽으로 흐른다 = 다음 작품이 오른쪽에서 들어온다). dir: 손대지 않을 때 흐르는 방향. to: 가운데로 데려올 목표 각. step: 칸 사이 각. per: 작품이 한 번씩 다 지나가는 각 */
-  var SCRAMBLE = '0123456789/·—ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-  var relayout = null, homeShown = false;                                                            /* 창 크기가 바뀌면 전시장 치수를 다시 잰다 (홈 화면일 때만) */
+  var spin = { vel: 0, ang: 0, last: 0, rest: 0, dir: 1, to: null, step: 0, per: TAU };    /* ang: 벽이 흐른 각 (+ = 왼쪽으로 흐른다 = 다음 작품이 오른쪽에서 들어온다). dir: 손대지 않을 때 흐르는 방향. to: 가운데로 데려올 목표 각. step: 칸 사이 각. per: 작품이 한 번씩 다 지나가는 각 */
+  var relayout = null;                                                            /* 창 크기가 바뀌면 전시장 치수를 다시 잰다 (홈 화면일 때만) */
   function nearAng(t){ var p = spin.per, d = (t - spin.ang) % p; if (d > p / 2) d -= p; if (d < -p / 2) d += p; return spin.ang + d; }   /* 같은 자리를 가리키는 각 중 지금 각에서 가장 가까운 값 */
   /* 바닥에 비칠 사본: 그림은 같은 주소를 한 번 더 쓰고, 자리표시 캔버스는 베껴 그리고, 영상은 작은 캔버스에 프레임을 옮겨 그린다 (영상을 두 번 틀지 않는다) */
   function mirrorOf(m, ar){
@@ -84,9 +77,9 @@
     document.body.classList.add('is-home');
     app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
       '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
-      (D.works.length ? '' : '<p class="g-empty" role="status"><span>' + none() + '</span> <a href="submit.html">작품 게시하기 ↗</a></p>') +
-      '<div class="foot micro"><span class="l" id="tagline"></span><span class="c">' + esc(D.strapline || '') + '</span><span class="r">seoul institute of the arts · digital arts</span></div></section>';
-    var home = document.getElementById('home'), ring = document.getElementById('gring'), tagEl = document.getElementById('tagline');
+      (D.works.length ? '' : '<p class="g-empty" role="status">' + none() + '</p>') +
+      '<div class="g-bar shell" id="gbar"><a href="#/works">목록으로 보기</a>' + (D.works.length ? '<span class="how"><span class="m">스크롤하면 작품이 넘어갑니다</span><span class="t">밀면 작품이 넘어갑니다</span></span>' : '<span></span>') + '<a href="/submit.html">작품 게시하기</a></div></section>';
+    var home = document.getElementById('home'), ring = document.getElementById('gring');
     var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
     var STEP = TAU / 12;                                                    /* 칸 사이 각. 방은 늘 열두 모 기둥이고, 작품은 그 벽을 따라 흐른다 — 작품이 몇 점이든 같은 구도 */
     var works = D.works.slice(0, 15), real = works.length;
@@ -106,7 +99,7 @@
       var b = { el: bay, a: a, ma: bay.querySelector('.g-mirror .g-work'), ar: ar, kw: ar >= 1.4 ? 0.8 : ar >= 1 ? 0.62 : 0.52, i: i, v: m.tagName === 'VIDEO' ? m : null, mc: mm._v ? mm : null, on: null, tr: '', op: '' };
       a.addEventListener('mouseenter', function(){ home.classList.add('is-hot'); bay.classList.add('hot'); });
       a.addEventListener('mouseleave', function(){ home.classList.remove('is-hot'); bay.classList.remove('hot'); });
-      a.addEventListener('focus', function(){ if (a.matches && a.matches(':focus-visible')) { spin.to = nearAng(i * STEP); spin.vel = 0; } });   /* 탭으로 옮겨 가면 그 작품이 가운데로 온다 */
+      a.addEventListener('focus', function(){ if (a.matches && a.matches(':focus-visible')) { spin.to = nearAng(i * STEP); } });   /* 탭으로 옮겨 가면 그 작품이 가운데로 온다 */
       ring.appendChild(bay); bays.push(b);
     });
     /* 치수: 화면 px 로 정하고 맞은편 벽의 배율(S0)로 나눠 세계 px 로 바꾼다. 눈은 방 가운데에서 DC 만큼 물러서 맞은편 벽을 본다 */
@@ -139,23 +132,24 @@
     }
     layout(); relayout = layout;
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (relayout === layout) layout(); });   /* 글꼴이 늦게 오면 바닥 글자의 너비가 달라진다 */
-    var tags = (D.taglines || []).map(function(t){ return String(t).toLowerCase(); }), tagI = -1, tagT = -1e9;
-    if (!tags.length) tags = [String(D.strapline || '').toLowerCase()];
-    spin.last = performance.now();
+    spin.last = performance.now(); spin.rest = spin.last + 1500;                       /* rest: 가운데에 멈춘 때 (첫 작품은 조명이 켜지는 동안을 더 준다) */
     if (STATIC) { spin.ang = parseFloat(Q.get('ang') || '0') || 0; var hi = parseInt(Q.get('hot') || '-1', 10); if (bays[hi]) { bays[hi].el.classList.add('hot'); home.classList.add('is-hot'); } }
     /* 첫 등장: 조명이 맞은편 가운데부터 양옆으로 켜지고(lit), 벽이 조금 흘러 들어와 멈춘다(k) */
     var ent = { k: 1, lit: 1 }, A0 = AN(), tick = 0;
     if (A0 && !reduce) {
       ent.k = 0; ent.lit = 0; floor.style.opacity = '0';
-      var wait = fresh && !homeShown ? 1500 : 120;                                    /* 이번 세션 첫 방문이면 진입 화면이 걷힐 때에 맞춘다 */
-      A0.animate(ent, { k: 1, duration: 2400, ease: 'out(4)', delay: wait });
-      A0.animate(ent, { lit: 1, duration: 1900, ease: 'linear', delay: wait });
+      A0.animate(ent, { k: 1, duration: 2400, ease: 'out(4)', delay: 120 });
+      A0.animate(ent, { lit: 1, duration: 1900, ease: 'linear', delay: 120 });
     }
-    homeShown = true;
     function frameFn(now){
       var dt = Math.min(0.05, (now - spin.last) / 1000); spin.last = now; tick++;
-      var base = (reduce || STATIC) ? 0 : (TAU / 150) * spin.dir;                       /* 손대지 않으면 12.5초에 한 칸 */
-      if (spin.to !== null) { var dd = spin.to - spin.ang; spin.ang += dd * Math.min(1, dt * 5); spin.vel = 0; if (Math.abs(dd) < 0.0008) { spin.ang = spin.to; spin.to = null; } }
+      var one = G.W < 768, base = (reduce || STATIC || one) ? 0 : (TAU / 150) * spin.dir;   /* 손대지 않으면 12.5초에 한 칸 */
+      /* 좁은 화면에는 작품이 하나만 들어온다 → 흐르게 두면 반씩 잘린 두 점을 보는 때가 많아서, 한 점씩 가운데 세우고 4초 뒤 다음으로 (밀면 가까운 작품에서 멈춘다) */
+      if (one && !STATIC && spin.to === null && tY === null && Math.abs(spin.vel) < 0.5) {
+        var at = spin.ang / STEP, near1 = Math.round(at + (Math.abs(spin.vel) > 0.08 ? 0.3 * (spin.vel > 0 ? 1 : -1) : 0));
+        if (Math.abs(at - near1) > 0.002) spin.to = near1 * STEP; else if (!reduce && now - spin.rest > 4000) spin.to = (near1 + spin.dir) * STEP;
+      }
+      if (spin.to !== null) { var dd = spin.to - spin.ang, om = 4.4; spin.vel += (om * om * dd - 2 * om * spin.vel) * dt; spin.ang += spin.vel * dt; if (Math.abs(dd) < 0.001 && Math.abs(spin.vel) < 0.004) { spin.ang = spin.to; spin.to = null; spin.vel = 0; spin.rest = now; } }   /* 되튀지 않는 용수철 */
       else { spin.ang += (base + spin.vel) * dt; spin.vel *= Math.pow(0.25, dt); }    /* 휠·터치로 얻은 속도는 2초쯤에 걸쳐 사라진다 */
       var ang = spin.ang - (1 - ent.k) * 0.55 * spin.dir, lt = ent.lit * 1.9, hw = G.W / 2 + 4, near = G.P * 0.08;
       bays.forEach(function(b){
@@ -175,18 +169,13 @@
         if (b.mc && tick % 3 === 0 && b.v.readyState >= 2) { try { b.mc.getContext('2d').drawImage(b.v, 0, 0, b.mc.width, b.mc.height); } catch (e) {} }
       });
       if (ent.lit < 1) floor.style.opacity = Math.max(0, Math.min(1, (lt - 0.6) / 1.1)).toFixed(3); else if (floor.style.opacity) floor.style.opacity = '';
-      /* 왼쪽 아래 태그라인: 6초마다 다음 문장으로, 글자가 흩어졌다가 자리 잡는다 */
-      if (now - tagT > 6000) { tagI = (tagI + 1) % tags.length; tagT = now; }
-      var txt = tags[tagI], pr = (reduce || STATIC) ? 1 : Math.min(1, (now - tagT) / 900), n = Math.floor(pr * txt.length), out = '';
-      for (var i = 0; i < txt.length; i++) out += (i < n || txt[i] === ' ') ? txt[i] : SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)].toLowerCase();
-      if (pr < 1 || tagEl.textContent !== txt) tagEl.textContent = out;
       if (!STATIC) raf = requestAnimationFrame(frameFn);
     }
     if (STATIC) frameFn(spin.last + 16); else raf = requestAnimationFrame(frameFn);
   }
   window.addEventListener('resize', function(){ if (relayout && document.body.classList.contains('is-home')) relayout(); });
   /* 휠: 아래로 굴리면 벽이 왼쪽으로 흐르고(다음 작품이 들어온다), 위로 굴리면 반대로. 터치: 쓸어 넘긴 방향으로. 마지막으로 민 방향이 그 뒤의 느린 흐름 방향이 된다 */
-  function push(v){ spin.to = null; spin.vel = Math.max(-1.6, Math.min(1.6, spin.vel + v)); if (Math.abs(v) > 0.003) spin.dir = v > 0 ? 1 : -1; }
+  function push(v){ spin.to = null; spin.vel = Math.max(-1.6, Math.min(1.6, spin.vel + v)); if (Math.abs(v) > 0.003) { spin.dir = v > 0 ? 1 : -1; var bar = document.getElementById('gbar'); if (bar) bar.classList.add('used'); } }   /* 한 번 넘겨 보면 넘기는 법 안내는 사라진다 */
   window.addEventListener('wheel', function(e){ if (!document.body.classList.contains('is-home')) return; e.preventDefault(); push((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0016); }, { passive: false });
   var tY = null, tX = null;
   window.addEventListener('touchstart', function(e){ var t = e.touches[0]; tY = t.clientY; tX = t.clientX; }, { passive: true });
@@ -195,7 +184,7 @@
   /* 좌우 화살표: 한 칸씩 (오른쪽 = 다음 작품) */
   window.addEventListener('keydown', function(e){
     if (!document.body.classList.contains('is-home') || !spin.step || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    spin.to = (Math.round((spin.to !== null ? spin.to : spin.ang) / spin.step) + (e.key === 'ArrowRight' ? 1 : -1)) * spin.step; spin.vel = 0; e.preventDefault();
+    spin.to = (Math.round((spin.to !== null ? spin.to : spin.ang) / spin.step) + (e.key === 'ArrowRight' ? 1 : -1)) * spin.step; e.preventDefault();
   });
 
   /* ── works: 큰 프레임 세로 스택 ── */
@@ -207,19 +196,20 @@
     var pool = D.works.filter(function(w){ return (w.zone || 'current') === zone; });
     var metas = ['all'].concat(pool.map(function(w){ return w.meta; }).filter(function(m, i, a2){ return a2.indexOf(m) === i; }));
     var list = pool.filter(function(w){ return filter === 'all' || w.meta === filter; });
-    var zoneTabs = '<nav class="zones" aria-label="구분">' + ZONES.map(function(z){ var n = D.works.filter(function(w){ return (w.zone || 'current') === z[0]; }).length; return '<a class="' + (z[0] === zone ? 'is-active" aria-current="true' : '') + '" href="#/works/' + z[0] + '">' + z[1] + '<sup>' + n + '</sup></a>'; }).join('') + '</nav>';
-    app.innerHTML = '<section class="page"><h1 class="display" style="max-width:30ch">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1>' +
-      '<p class="micro" style="margin:12px 0 0"><a href="submit.html" style="border-bottom:1px solid var(--border-hairline)">학생 작품 게시하기 ↗</a></p>' +
-      zoneTabs + '<div class="filters">' + metas.map(function(m){ return '<a class="' + (m === filter ? 'is-active" aria-current="true' : '') + '" href="#/works/' + zone + '/' + esc(m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' +
-      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="body">' + (D.state === 'wait' || D.state === 'fail' ? none() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>' + footer();
+    var tab = function(on, href, text, n){ return '<a class="' + (on ? 'is-active" aria-current="true' : '') + '" href="' + href + '">' + text + (n === undefined ? '' : '<sup>' + n + '</sup>') + '</a>'; };
+    app.innerHTML = '<section class="page shell"><p class="mono kicker">04 — Students</p><div class="head"><h1 class="h1">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1><div class="acts"><a class="tlink" href="#/">전시장으로 보기</a><a class="btn ghost" href="/submit.html">작품 게시하기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>' +
+      '<div class="pick"><nav class="zones" aria-label="구분">' + ZONES.map(function(z){ return tab(z[0] === zone, '#/works/' + z[0], z[1], D.works.length || !D.state ? D.works.filter(function(w){ return (w.zone || 'current') === z[0]; }).length : undefined); }).join('') + '</nav>' +
+      (metas.length > 2 ? '<nav class="filters" aria-label="분야">' + metas.map(function(m){ return tab(m === filter, '#/works/' + zone + '/' + esc(m), cat(m)); }).join('') + '</nav>' : '') + '</div>' +   /* 분야가 하나뿐이면 고를 것이 없다 */
+      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="none">' + (D.state === 'wait' || D.state === 'fail' ? none() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>';
     var pv = document.getElementById('preview');
     /* 미리보기: 새 작품을 위에 겹쳐 흐림에서 또렷하게 (0.32초), 다 나타나면 아래 것을 치운다 */
     function peek(w){
       if (!w || pv.getAttribute('data-slug') === w.slug) return; pv.setAttribute('data-slug', w.slug);
-      var f = frame(w, 'r45', w.title, w.n), old = all(pv, ':scope > .frame'), A = AN(); pv.appendChild(f); pv.classList.add('is-on');
+      var f = fit(frame(w, 'peek'), w), old = all(pv, ':scope > .frame'), A = AN(); pv.appendChild(f); pv.classList.add('is-on');
       if (!old.length) return;
       var drop = function(){ old.forEach(function(o){ if (o.parentNode) o.parentNode.removeChild(o); }); };
       if (!A || reduce) return drop();
+      A.animate(old, { opacity: 0, duration: 260, ease: 'out(2)' });                 /* 비율이 다른 그림이 아래로 비어져 나오지 않게 */
       A.animate(f, { opacity: [0, 1], filter: ['blur(8px)', 'blur(0px)'], scale: [1.015, 1], duration: 320, ease: 'out(3)', onComplete: function(){ drop(); f.removeAttribute('style'); } });
     }
     peek(list[0]);                                                                    /* 처음부터 첫 작품을 보여 준다 */
@@ -232,38 +222,36 @@
   /* ── 상세 ── */
   function Work(slug){
     cancelAnimationFrame(raf); document.body.classList.remove('is-home');
-    var w = D.works.filter(function(x){ return x.slug === slug; })[0] || D.works[0]; if (!w) { Works(); return; }
+    var w = D.works.filter(function(x){ return x.slug === slug; })[0]; if (!w) { Works(); return; }   /* 내려간 작품의 주소면 목록으로 (전에는 첫 작품이 대신 나왔다) */
+    document.title = w.title + (w.student ? ' — ' + w.student : '');
     var more = D.works.filter(function(x){ return x.slug !== w.slug; }).slice(0, 3);
     var embed = getEmbedInfo(w.video_url || w.video);
     var hasVideo = Boolean(embed || (w.video && !getEmbedInfo(w.video)));
-    app.innerHTML = '<section class="page tight"><a class="navlink back" href="#/works">← works</a>' +
-      '<div class="work-head"><span class="label">' + esc(w.n) + '</span><h1 class="work-title"><span class="ln"><span>' + esc(w.title) + '</span></span></h1></div><div id="hero"></div>' +
-      '<section class="section"><div class="label">about</div><div class="prose">' + (w.statement ? '<h2 class="display">' + esc(w.statement) + '</h2>' : '') + (w.paragraphs || []).map(function(p){ return '<p class="body">' + esc(p) + '</p>'; }).join('') + '</div></section>' +
-      (hasVideo ? '<section style="margin-top:var(--space-8x)" id="second"></section>' : '') +
-      '<section class="section"><div class="label">credits</div><div class="credits">' +
-        '<div class="credit"><div class="label">student</div><ul><li>' + esc(w.student) + '</li></ul></div>' +
-        '<div class="credit"><div class="label">discipline</div><ul><li>' + esc(w.meta) + '</li></ul></div>' +
-        '<div class="credit"><div class="label">year</div><ul><li>' + esc(w.year) + '</li></ul></div>' +
-        (w.dimensions ? '<div class="credit"><div class="label">dimensions</div><ul>' + String(w.dimensions).split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' : '') +
-        '<div class="credit"><div class="label">tools</div><ul>' + (w.tools || []).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
-        (w.exhibition ? '<div class="credit"><div class="label">exhibition</div><ul>' + String(w.exhibition).split('\n').map(function(s){ return s.trim(); }).filter(Boolean).map(function(s){ return '<li>' + esc(s) + '</li>'; }).join('') + '</ul></div>' : '') +
-      '</div></section>' +
-      '<section style="margin-top:var(--space-8x)"><div class="label">more to discover</div><div class="rows">' + more.map(rowItem).join('') + '</div></section></section>' + footer();
+    var facts = [['규격과 재료', lines(w.dimensions)], ['도구', (w.tools || []).map(esc).join(', ')], ['전시', lines(w.exhibition)]].filter(function(f){ return f[1]; });
+    var text = (w.statement ? '<h2>' + esc(w.statement) + '</h2>' : '') + (w.paragraphs || []).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('');
+    var about = text ? '<section class="section"><h2 class="sub">작품 소개</h2><div class="prose">' + text + '</div></section>' : '';
+    var clip = hasVideo ? '<section class="section"><h2 class="sub">영상</h2><div id="second"></div></section>' : '';
+    var info = facts.length ? '<section class="section"><h2 class="sub">작품 정보</h2><dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></section>' : '';
+    var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
+    app.innerHTML = '<section class="page shell"><a class="back" href="#/works' + (w.zone === 'alumni' ? '/alumni' : '') + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
+      '<div class="work-head"><h1 class="h1"><span class="ln"><span>' + esc(w.title) + '</span></span></h1><p class="work-by"><span>' + esc(w.student) + '</span>' + (w.meta ? ' · <span>' + cat(w.meta) + '</span>' : '') + (w.year ? ' · ' + esc(w.year) : '') + '</p></div>' +
+      (beside ? '<div class="beside"><div id="hero"></div><div>' + about + info + '</div></div>' + clip : '<div id="hero"></div>' + about + clip + info) +
+      (more.length ? '<section class="more"><h2 class="sub">다른 작품</h2><div class="rows">' + more.map(rowItem).join('') + '</div></section>' : '') + '</section>';
     var heroWork = w.image ? Object.assign({}, w, { video: null }) : w;
-    var fr = frame(heroWork, 'full', w.title, w.n), im = fr.querySelector('img'); if (im && w.ratio) im.style.aspectRatio = 'auto ' + w.ratio[0] + ' / ' + w.ratio[1];   /* 그림은 자르지 않고 제 비율로 (.frame.full). 오기 전에는 적힌 비율로 자리를 잡아 둔다 */
-    document.getElementById('hero').appendChild(fr);
+    document.getElementById('hero').appendChild(fit(frame(heroWork, 'full'), w));
     if (embed) {
       var secEl = document.getElementById('second');
       if (secEl) {
         var fig = document.createElement('figure'); fig.className = 'frame';
         fig.innerHTML = '<div class="well" style="aspect-ratio:16/9;position:relative;background:#000;overflow:hidden">' +
           '<iframe src="' + esc(embed.embedUrl) + '" title="' + esc(w.title) + '" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>' +
-          '</div><figcaption><span>' + esc(embed.type.toUpperCase() + ' · ' + w.title) + '</span><span>VIDEO</span></figcaption>';
+          '</div>';
         secEl.appendChild(fig);
       }
     } else if (w.video) {
-      var second = frame(Object.assign({}, w, { image: null }), 'r219', '', '', true);
-      second.querySelector('.well').insertAdjacentHTML('beforeend', '<div class="player"><span class="pill">play</span><span class="grp"><span class="pill">sound : off</span><span class="pill">full screen</span></span></div>');
+      /* 올린 영상: 브라우저의 재생 단추로 틀고 소리를 켠다 (전에는 눌러도 아무 일 없는 play · sound · full screen 글자만 있었다) */
+      var second = frame(Object.assign({}, w, { image: null }), 'clip'), v2 = second.querySelector('video');
+      if (v2) { v2.controls = true; v2.loop = false; v2.autoplay = false; v2.removeAttribute('autoplay'); v2.muted = false; v2.removeAttribute('muted'); v2.preload = 'metadata'; if (!/#/.test(v2.src)) v2.src += '#t=0.1'; }   /* #t: 아이폰도 첫 장면을 보여 주게 (대표 그림은 바로 위에 있으니 또 깔지 않는다) */
       var secEl = document.getElementById('second');
       if (secEl) secEl.appendChild(second);
     }
@@ -272,12 +260,12 @@
   /* ── 화면 전환 (anime.js): 제목은 줄마다 마스크 안에서 올라오고, 목록은 선이 그어지며 한 줄씩, 큰 이미지는 가려진 판이 걷히듯 열린다 ── */
   function enterPage(){
     var A = AN(); if (!A || reduce) return;
-    var lines = all(app, '.page .ln > span'), rows = all(app, '.row-item'), wells = all(app, '#hero .well, .preview .well'), fades = all(app, '.page > .micro, .filters, .back, .work-head .label');
+    var lines = all(app, '.page .ln > span'), rows = all(app, '.row-item'), wells = all(app, '#hero .well, .preview .well'), fades = all(app, '.page > .kicker, .head .acts, .pick, .back, .work-by');
     if (lines.length) { A.utils.set(lines, { y: '108%' }); A.animate(lines, { y: '0%', duration: 1100, ease: 'out(4)', delay: A.stagger(90, { start: 60 }) }); }   /* 전시장(홈)에는 이런 줄이 없다 — 빈 대상으로 부르면 anime 가 경고를 낸다 */
     if (fades.length) { A.utils.set(fades, { opacity: 0, y: 8 }); A.animate(fades, { opacity: 1, y: 0, duration: 700, ease: 'out(3)', delay: A.stagger(60, { start: 200 }) }); }
-    rows.forEach(function(r, k){                                                        /* 끝나면 인라인 값을 모두 지워 CSS 의 .78·hover 가 다시 먹게 (cleanInlineStyles 는 시작 전 값으로 되돌려서 못 씀) */
+    rows.forEach(function(r, k){                                                        /* 끝나면 인라인 값을 모두 지워 CSS 의 .86·hover 가 다시 먹게 (cleanInlineStyles 는 시작 전 값으로 되돌려서 못 씀) */
       r.style.transition = 'none'; A.utils.set(r, { opacity: 0, y: 10, '--rule': 0 });
-      A.animate(r, { opacity: 0.78, y: 0, '--rule': 1, duration: 800, ease: 'out(3)', delay: 260 + 35 * k, onComplete: function(){ r.removeAttribute('style'); } });
+      A.animate(r, { opacity: 0.86, y: 0, '--rule': 1, duration: 800, ease: 'out(3)', delay: 260 + 35 * k, onComplete: function(){ r.removeAttribute('style'); } });
     });
     wells.forEach(function(w){
       var m = w.firstElementChild;
@@ -285,19 +273,13 @@
       A.animate(w, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1100, ease: 'inOut(3)', delay: 180 });
       if (m) { A.utils.set(m, { scale: 1.12 }); A.animate(m, { scale: 1, duration: 1600, ease: 'out(3)', delay: 180 }); }
     });
-    var big = all(app, '.ftr .big .ln > span');
-    if (big.length && 'IntersectionObserver' in window) {
-      A.utils.set(big, { y: '108%' });
-      var io = new IntersectionObserver(function(es){ if (!es[0].isIntersecting) return; io.disconnect(); A.animate(big, { y: '0%', duration: 1200, ease: 'out(4)', delay: A.stagger(110) }); }, { threshold: 0.4 });
-      io.observe(big[0].parentNode);
-    }
   }
-  var routed = false;
+  var routed = false, TITLE = document.title;
   function route(){
     var h = location.hash.replace(/^#\/?/, ''), parts = h.split('/'), name = parts[0] || 'home', A = AN();
     var show = function(){
+      document.title = TITLE;
       if (name === 'works') Works(parts[1], parts[2]); else if (name === 'work') Work(parts[1]); else Home();
-      var c = document.querySelector('.hdr .center a'); if (c) c.classList.toggle('is-active', name === 'works' || name === 'work');
       window.scrollTo(0, 0); enterPage();
     };
     if (A && !reduce && routed) { A.utils.remove(app); A.animate(app, { opacity: 0, duration: 160, ease: 'out(2)', onComplete: function(){ show(); A.utils.set(app, { opacity: 1 }); } }); }
@@ -308,7 +290,7 @@
      연결이 없거나 아직 작품이 없으면 그렇다고 알려 준다 (D.state: wait 기다리는 중 · fail 못 읽음) ── */
   function pad3(n){ return ('00' + n).slice(-3); }
   function applyRemote(rows, site){
-    if (rows && rows.length) D.works = rows.map(function(r, i){
+    if (Array.isArray(rows)) D.works = rows.map(function(r, i){
       var rt = String(r.ratio || '16:10').split(':').map(Number);
       return { n: pad3(i + 1), slug: r.slug, title: r.title || '', student: r.student || '', zone: r.zone === 'alumni' ? 'alumni' : 'current', meta: r.category || 'installation', year: r.year || '', tools: r.tools || [],
         statement: r.statement || '', dimensions: r.dimensions || '', exhibition: r.exhibition || '', video_url: r.video_url || '', paragraphs: r.paragraphs || [], seed: i * 7 + 3, ratio: (rt.length === 2 && rt[0] > 0 && rt[1] > 0) ? rt : null, image: r.image || '', video: r.video || '' };
@@ -344,22 +326,4 @@
     }, function(){ clearTimeout(late); D.state = 'fail'; if (!started) start(); else if (!D.works.length) route(); });
   }
   loadRemote(function(){ window.addEventListener('hashchange', route); route(); });
-
-  /* ── 진입: 퍼센트 카운터 → 페이드 (세션당 한 번) ── */
-  var entry = document.getElementById('entry'), pct = document.getElementById('pct');
-  if (D.strapline) document.getElementById('strap').textContent = D.strapline;
-  var seen = !fresh, AE = AN();
-  if (reduce || seen || STATIC) entry.classList.add('is-done');
-  if (STATIC) entry.style.display = 'none';
-  else if (AE && !seen && !reduce) {                                                   /* 숫자가 가속·감속하며 차오르고, 판이 위로 걷힌다 */
-    var cnt = { v: 0 };
-    AE.animate(cnt, { v: 100, duration: 1100, ease: 'inOut(2)', onUpdate: function(){ pct.textContent = Math.round(cnt.v) + '%'; },
-      onComplete: function(){ entry.style.transition = 'none'; AE.animate(entry, { clipPath: ['inset(0% 0% 0% 0%)', 'inset(0% 0% 100% 0%)'], duration: 850, ease: 'inOut(4)', delay: 120, onComplete: function(){ entry.classList.add('is-done'); } }); } });
-    try { sessionStorage.setItem('pf-entered', '1'); } catch (e) {}
-  }
-  else {
-    var e0 = performance.now();
-    (function tick(now){ var p = Math.min(1, (now - e0) / 900); pct.textContent = Math.round(p * 100) + '%'; if (p < 1) requestAnimationFrame(tick); else setTimeout(function(){ entry.classList.add('is-done'); }, 150); })(e0);
-    try { sessionStorage.setItem('pf-entered', '1'); } catch (e) {}
-  }
 });

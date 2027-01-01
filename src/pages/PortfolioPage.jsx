@@ -1,4 +1,6 @@
 import React from 'react';
+import CHROME_CSS from './vanilla/chrome.css?raw';
+import { pageHeader, pageFooter } from './vanilla/chrome';
 import PORTFOLIO_CSS from './vanilla/portfolio.css?raw';
 import PORTFOLIO_MARKUP from './vanilla/portfolio.html?raw';
 import PORTFOLIO_SCRIPT from './vanilla/portfolio.js?raw';
@@ -13,7 +15,10 @@ function setup() {
   installAnime();
 }
 
+/* 머리 · 발은 홈과 같은 것을 함께 쓴다 (vanilla/chrome.js) */
+const CSS = CHROME_CSS + PORTFOLIO_CSS, MARKUP = pageHeader('c3') + PORTFOLIO_MARKUP + pageFooter();
+
 export default function PortfolioPage() {
-  useVanillaPage({ title: 'Digital Arts · Works', css: PORTFOLIO_CSS, script: PORTFOLIO_SCRIPT, setup });
-  return <div className="portfolio-vanilla-wrapper" dangerouslySetInnerHTML={{ __html: PORTFOLIO_MARKUP }} />;
+  useVanillaPage({ title: 'Students · 서울예술대학교 디지털아트전공', css: CSS, script: PORTFOLIO_SCRIPT, setup });
+  return <div className="portfolio-vanilla-wrapper" dangerouslySetInnerHTML={{ __html: MARKUP }} />;
 }
