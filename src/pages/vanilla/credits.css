@@ -1,20 +1,16 @@
-/* ═══ 제작진 페이지 — 머리 · 발 · 글꼴 · 색은 chrome.css (홈과 같다) ═══ */
-.wrap{padding-top:calc(var(--hdr) + clamp(28px,7vh,72px))}
-.intro .lead{text-wrap:balance}
-.intro{display:grid;gap:14px;margin-bottom:clamp(36px,7vh,64px)}
+/* ═══ 제작진 페이지 — 글자 · 단추 · 머리 · 발은 base.css (홈과 같다). 글자 크기를 따로 적지 말고 거기 있는 여섯 가지에서 고른다 ═══ */
+.intro{margin-bottom:clamp(36px,6.4vh,60px)}
 .crew-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
 .crew-card{display:grid;gap:14px;align-content:start;border-top:1px solid var(--line2);padding:20px 0 40px}
-.crew-card .role-badge{font:500 11px/1.3 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--key)}
 .crew-card .name-wrap{display:flex;align-items:baseline;gap:12px}
-.crew-card .name{font:700 clamp(22px,2.2vw,32px)/1.2 var(--font);letter-spacing:-.025em}
-.crew-card .role-sub{font:500 13px/1.4 var(--font);color:var(--fg3)}
-.crew-card .desc{font:500 14.5px/1.7 var(--font);color:var(--fg2)}
+.crew-card .role-sub{font:var(--ts);color:var(--fg3)}
+.crew-card .desc{color:var(--fg2)}
 .crew-card .tags{display:flex;gap:6px 14px;flex-wrap:wrap}
-.crew-card .tag{font:500 12.5px/1.5 var(--font);color:var(--fg3)}
+.crew-card .tag{font:var(--ts);color:var(--fg3)}
 .section-divider{display:none}
 .colophon-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px 40px;align-items:start;border-top:1px solid var(--line);padding-top:24px}
 .colophon-grid .content{display:grid;gap:20px}
-.colophon-grid .item{display:grid;gap:4px}
-.colophon-grid .item-title{font:600 14px/1.5 var(--font);color:var(--fg)}
-.colophon-grid .item-desc{font:500 13.5px/1.7 var(--font);color:var(--fg2)}
-@media (max-width:799px){.wrap{padding-top:calc(var(--hdr) + 26px)}.crew-grid,.colophon-grid{grid-template-columns:minmax(0,1fr)}.crew-card{padding-bottom:30px}}
+.colophon-grid .item{display:grid;gap:2px}
+.colophon-grid .item-title{font-weight:600;color:var(--fg)}
+.colophon-grid .item-desc{color:var(--fg2)}
+@media (max-width:799px){.crew-grid,.colophon-grid{grid-template-columns:minmax(0,1fr)}.crew-card{padding-bottom:30px}}

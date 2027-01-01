@@ -1,8 +1,11 @@
 import React from 'react';
+import BASE_CSS from './vanilla/base.css?raw';
+import { siteHeader, siteFooter } from './vanilla/chrome';
 import HOME_CSS from './vanilla/home.css?raw';
 import HOME_MARKUP from './vanilla/home.html?raw';
 import HOME_SCRIPT from './vanilla/home.js?raw';
 import { useVanillaPage } from './vanilla/useVanillaPage';
+import { tieDots } from '../lib/i18n';
 import { installAnime } from '../lib/anime';
 import { createHomeScene } from '../lib/homeScene';
 
@@ -23,7 +26,10 @@ function setup() {
   };
 }
 
+/* 머리 · 발 · 글자 · 단추는 다른 페이지와 같은 것을 쓴다 (vanilla/chrome.js · base.css) */
+const CSS = BASE_CSS + HOME_CSS, MARKUP = HOME_MARKUP.replace(/>[^<]+</g, tieDots).replace('<!--@header-->', () => siteHeader()).replace('<!--@footer-->', () => siteFooter(true));
+
 export default function HomePage() {
-  useVanillaPage({ title: '서울예술대학교 디지털아트전공', css: HOME_CSS, script: HOME_SCRIPT, setup });
-  return <div className="home-vanilla-wrapper" dangerouslySetInnerHTML={{ __html: HOME_MARKUP }} />;
+  useVanillaPage({ title: '서울예술대학교 디지털아트전공', css: CSS, script: HOME_SCRIPT, setup });
+  return <div className="home-vanilla-wrapper" dangerouslySetInnerHTML={{ __html: MARKUP }} />;
 }

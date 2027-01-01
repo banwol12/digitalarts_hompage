@@ -7,18 +7,21 @@ const HANGUL = /[가-힣]/, ATTRS = ['alt', 'title', 'placeholder', 'aria-label'
 const orig = new Map();                                                  /* 바꾼 노드 → 원문 (글자 노드는 문자열, 요소는 {속성: 원문}) */
 let lang = 'ko', obs = null;
 
+/* 가운뎃점으로 이은 글의 줄바꿈: 점은 앞 낱말에 붙이고(점으로 시작하는 줄이 생기지 않게), 셋 넘게 늘어놓은 목록은 항목 안에서 끊지 않는다 (홈 마크업에도 쓴다) */
+export const tieDots = (s) => { const it = s.split(' · '); return (it.length > 2 ? it.map((x) => x.replace(/(\S) (?=\S)/g, '$1\u00a0')) : it).join('\u00a0· '); };
+
 export function translate(s) {
-  const t = s.trim();
+  const own = s.trim(), t = own.replace(/\u00a0/g, ' ');               /* 줄바꿈을 막는 빈칸은 보통 빈칸으로 보고 찾는다 */
   if (!t || !HANGUL.test(t)) return null;
   let en = EN.text[t];
   if (en === undefined) { let v = t; for (const [re, rep] of EN.patterns) v = v.replace(re, rep); if (v !== t) en = v; }
-  return en === undefined ? null : s.replace(t, () => en);
+  return en === undefined ? null : s.replace(own, () => en);
 }
 function textNode(n) {
   const p = n.parentNode;
   if (!p || p.nodeName === 'SCRIPT' || p.nodeName === 'STYLE' || p.nodeName === 'TEXTAREA') return;
   const v = translate(n.nodeValue);
-  if (v !== null) { orig.set(n, n.nodeValue); n.nodeValue = v; }
+  if (v !== null) { orig.set(n, n.nodeValue); n.nodeValue = tieDots(v); }
 }
 function attrs(el) {
   for (const a of ATTRS) {
@@ -49,10 +52,6 @@ function setLang(l, remember) {
 }
 
 export function initLang() {
-  const st = document.createElement('style');
-  st.textContent = '.lang-tg{all:unset;cursor:pointer;font:inherit;font-size:11px;font-weight:500;letter-spacing:.12em;padding:6px 8px;opacity:.75;transition:opacity .2s}.lang-tg:hover,.lang-tg:focus-visible{opacity:1}.lang-tg:focus-visible{outline:1px solid currentColor;outline-offset:2px}'
-    + '.lang-tg::after{content:"EN"}html[lang="en"] .lang-tg::after{content:"KO"}';   /* 지금과 다른 언어 이름을 보여 준다 */
-  document.head.appendChild(st);
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-lang-toggle]');
     if (!b) return;

@@ -1,72 +1,18 @@
 /* ═══ 홈 — 리뉴얼 (2026-12-25 · 시안 B 무대) ═══
+   색 · 글자 · 단추 · 머리 · 발은 base.css (다른 페이지와 함께 쓴다). 글자 크기를 따로 적지 말고 거기 있는 여섯 가지(--t1 --t2 --t3 --tb --ts --tm)에서 고른다.
    색은 셋뿐: 검정 · 흰 종이 · 전공 키컬러 rgb(167,167,167). 형광 라임은 쓰지 않는다 (사용자 12-21).
    잉크 챕터 = 검은 전시장 무대(바닥 글자 · 빛 웅덩이 · 비친 상은 3D 캔버스가 그린다), 페이퍼 챕터 = 밝은 종이.
    글은 어디서나 판 없이 바탕 위에 바로 놓고, 나눌 곳에는 가는 선만 긋는다 (유리판은 2027-01-01 에 모두 뺐다 — 사용자: "쓸데없는 liquid glass도 없애줘").
-   3D 가 안 되는 기기에는 html.no-3d 가 붙는다.
-   글꼴: 한글 Pretendard · 영문 라벨 Geist Mono · 숫자와 영문 큰 글씨 Geist */
-:root{
-  --key:#a7a7a7; --ink:#000; --paper:#f7f7f5;
-  --font-core:"Pretendard","Noto Sans KR","Helvetica Neue",Arial,sans-serif;
-  --font-mono:"Geist Mono","Pretendard","Noto Sans KR",ui-monospace,Menlo,monospace;
-  --font-brand:"Geist","Pretendard","Helvetica Neue",Arial,sans-serif;
-  --pad:clamp(16px,2.8vw,40px); --hdr:64px; --max:1480px;
-  --ease:cubic-bezier(.2,.8,.2,1); --ease-io:cubic-bezier(.65,0,.35,1);
-  /* 바탕에 따라 바뀌는 색 (기본 = 페이퍼) */
-  --bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d;   /* 밝은 바탕의 작은 글자(--fg3 · --lbl)는 대비 4.5:1 이상 (전에는 3.9:1) */
-}
-.cs-inverse,.chapter[data-mode="ink"]{--bg:#000; --fg:#f4f4f2; --fg2:rgba(244,244,242,.72); --fg3:rgba(244,244,242,.5); --line:rgba(244,244,242,.16); --line2:rgba(244,244,242,.36); --lbl:var(--key)}
-.chapter[data-mode="paper"]{--bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d}
-
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-snap-type:y mandatory;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+   3D 가 안 되는 기기에는 html.no-3d 가 붙는다 */
+html{scroll-snap-type:y mandatory}
 html.booting{overflow:hidden}                                   /* 첫 입장 동안은 스크롤을 막는다 */
-html{scrollbar-width:none} html::-webkit-scrollbar{display:none}   /* 스크롤바를 늘 보여 주는 컴퓨터(윈도우 · 마우스를 꽂은 맥)에서는 입장이 끝나는 순간 스크롤바가 생기며 화면이 15px 줄어 로고가 눌렸다. 자리는 오른쪽 눈금이 알려 준다 */
-body{margin:0;background:var(--paper);color:var(--fg);font:500 15px/1.65 var(--font-core);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;transition:background-color .5s var(--ease)}
+body{background:var(--paper);transition:background-color .5s var(--ease)}
 body.cs-inverse,html.cs-inverse body{background:#000}
-a{color:inherit}
-button{font:inherit;color:inherit}
-p,h1,h2,h3,dl,dd,ol,ul{margin:0}
-ol,ul{padding:0;list-style:none}
-:focus-visible{outline:1px solid currentColor;outline-offset:3px}
 .chapter:focus{outline:none}                                    /* 메뉴를 엔터로 누르면 초점이 그 화면으로 옮겨 간다 (home.js) */
-::selection{background:var(--key);color:#000}
-.i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.shell{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
-
-/* 글자 */
-.mono{font:500 11px/1.3 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--lbl)}
-.h2{font:700 clamp(28px,3.5vw,58px)/1.1 var(--font-core);letter-spacing:-.03em;color:var(--fg)}
-.h3{font:700 clamp(20px,2vw,32px)/1.24 var(--font-core);letter-spacing:-.025em;color:var(--fg)}
 .h3 .tg{display:block;color:var(--fg3)}                          /* 분야 이름 아래 한 줄 — 같은 크기, 옅은 색 */
-.lead{font:500 clamp(14px,1.06vw,17px)/1.7 var(--font-core);color:var(--fg2);max-width:46ch}
-.body{font:500 clamp(13.5px,1vw,15.5px)/1.7 var(--font-core);color:var(--fg2);max-width:46ch}
-.ln{display:block;overflow:hidden;padding:.1em 0;margin:-.1em 0}
-.ln>span{display:inline-block}
 
-/* 버튼: 네모난 판 (모서리 2px) */
-.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:0;border-radius:2px;font:600 13px/1 var(--font-core);letter-spacing:-.005em;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .16s ease-out,background-color .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease)}
-.btn.cta,.btn.solid{background:var(--fg);color:var(--bg)}
-.btn.ghost{border:1px solid var(--line2);color:var(--fg)}
-.btn.lg{height:52px;padding:0 26px;font-size:15px;gap:10px}
-.btn.lg .i{width:17px;height:17px}
-.btn:hover{transform:translateY(-2px)}
-.btn .i{transition:transform .2s var(--ease)}
-.btn:hover .i{transform:translate(2px,-2px)}
-
-/* ── 머리 ── */
-.site-header{position:fixed;inset:0 0 auto;z-index:30;color:var(--fg);transition:opacity .45s var(--ease),transform .45s var(--ease),color .5s var(--ease)}
-.site-header .row{display:flex;align-items:center;justify-content:space-between;gap:20px;height:var(--hdr)}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font:500 14px/1 var(--font-core);letter-spacing:-.01em;white-space:nowrap}
-.brand .mark{width:19px;aspect-ratio:32/34;color:var(--key);flex:none}
-.brand .mark svg{display:block;width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
-.brand-text>span{opacity:.66}
-.brand-text strong{font-weight:700}
-.site-nav{position:relative;display:flex;gap:clamp(18px,2.2vw,34px)}
-.site-nav a,.subnav a{font:500 13px/1 var(--font-core);text-decoration:none;color:var(--fg2);padding:6px 0;transition:color .25s var(--ease)}
-.site-nav a:hover,.site-nav a.is-active,.subnav a.is-active{color:var(--fg)}
-.nav-ind{position:absolute;left:0;bottom:-3px;width:0;height:1px;background:currentColor;opacity:0;pointer-events:none}
-.hdr-actions{display:flex;align-items:center;gap:10px}
-.subnav{display:none}
+/* ── 머리 (모양은 base.css): 화면의 바탕을 따라 색이 바뀌고, 입장 동안에는 숨는다 ── */
+.site-header{transition:opacity .45s var(--ease),transform .45s var(--ease),color .5s var(--ease)}
 html.booting .site-header{opacity:0;transform:translateY(-10px);pointer-events:none}
 html.booting .progress{opacity:0}
 html.booting.mo-in .site-header{opacity:1;transform:none}html.booting.mo-in .progress{opacity:1}   /* motion 입장: 그릇은 바로 보이고 안의 요소가 차례로 들어온다 */
@@ -76,8 +22,8 @@ html.booting.mo-in .site-header{opacity:1;transform:none}html.booting.mo-in .pro
 .progress::before{content:"";position:absolute;z-index:-1;top:-22px;bottom:-22px;left:-34px;right:calc((var(--pad) - 14px) / -2);background:linear-gradient(to left,var(--bg) 62%,transparent);opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}   /* 이름이 펼쳐질 때만 깔리는 바탕 (본문 위에서도 읽히게) */
 .progress:hover::before{opacity:.94}
 html[data-at="c0"] .progress::before{display:none}
-.progress>a{display:flex;align-items:center;justify-content:flex-end;gap:10px;height:16px;padding-left:16px;text-decoration:none;color:var(--fg3);font:600 12.5px/1 var(--font-core);letter-spacing:-.01em;white-space:nowrap;transition:color .25s var(--ease),transform .3s var(--ease),height .5s var(--ease),font-size .5s var(--ease)}
-.progress>a b{font:500 11px/1 var(--font-mono);letter-spacing:.1em;color:var(--lbl)}
+.progress>a{display:flex;align-items:center;justify-content:flex-end;gap:10px;height:16px;padding-left:16px;color:var(--fg3);font:var(--ts);font-weight:600;line-height:1;white-space:nowrap;transition:color .25s var(--ease),transform .3s var(--ease),height .5s var(--ease),font-size .5s var(--ease)}
+.progress>a b{font:var(--tm);line-height:1;letter-spacing:var(--sm);color:var(--lbl)}
 .progress>a b,.progress>a span{max-width:0;opacity:0;overflow:hidden;transition:max-width .5s var(--ease),opacity .3s var(--ease)}
 .progress>a i{display:block;order:3;width:14px;height:1px;background:currentColor;transition:width .4s var(--ease)}   /* 눈금은 맨 오른쪽, 이름은 그 왼쪽으로 펼쳐진다 */
 .progress>a.is-active{color:var(--fg)}
@@ -87,7 +33,7 @@ html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 
 .progress>a:hover{color:var(--fg)}
 .rail-sub{display:grid;grid-template-rows:0fr;margin-bottom:-13px;visibility:hidden;transition:grid-template-rows .45s var(--ease) .12s,margin-bottom .45s var(--ease) .12s,visibility 0s linear .57s}   /* 접혔을 땐 빈칸 하나 몫(gap)을 지운다 */
 .rail-sub>div{overflow:hidden;display:flex;flex-direction:column;align-items:flex-end;gap:9px;min-height:0}
-.rail-sub a{display:flex;align-items:center;gap:8px;font:500 11.5px/1 var(--font-core);color:var(--fg3);text-decoration:none;white-space:nowrap;opacity:0;transform:translateY(-8px);transition:opacity .2s var(--ease) calc((3 - var(--j)) * 35ms),transform .2s var(--ease) calc((3 - var(--j)) * 35ms),color .25s var(--ease)}
+.rail-sub a{display:flex;align-items:center;gap:8px;font:var(--ts);line-height:1;color:var(--fg3);white-space:nowrap;opacity:0;transform:translateY(-8px);transition:opacity .2s var(--ease) calc((3 - var(--j)) * 35ms),transform .2s var(--ease) calc((3 - var(--j)) * 35ms),color .25s var(--ease)}
 .rail-sub a i{display:block;order:2;width:6px;height:1px;background:currentColor;transition:width .4s var(--ease)}
 .rail-sub a span{max-width:0;opacity:0;overflow:hidden;transition:max-width .5s var(--ease),opacity .3s var(--ease)}
 .progress:hover .rail-sub a span,.progress:focus-within .rail-sub a span{max-width:12em;opacity:1}
@@ -97,8 +43,7 @@ html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 
 .progress.sub-open .rail-sub a{opacity:1;transform:none;transition:opacity .4s var(--ease) calc(.12s + var(--j) * 70ms),transform .5s var(--ease) calc(.12s + var(--j) * 70ms),color .25s var(--ease)}
 /* 첫 화면: 펼친 목록 (시안 B) — 번호 + 이름, 올리면 왼쪽으로 살짝 */
 html[data-at="c0"] .progress{right:var(--pad);gap:clamp(12px,1.9vh,20px)}
-html[data-at="c0"] .progress>a{padding-left:0}
-html[data-at="c0"] .progress>a{height:clamp(18px,2.4vh,24px);font-size:clamp(15px,1.3vw,20px);color:var(--fg)}
+html[data-at="c0"] .progress>a{padding-left:0;height:clamp(18px,2.4vh,24px);font:var(--t3);line-height:1;letter-spacing:var(--s3);color:var(--fg)}
 html[data-at="c0"] .progress>a b,html[data-at="c0"] .progress>a span{max-width:12em;opacity:1}
 html[data-at="c0"] .progress>a i{width:0;margin-left:-10px}
 html[data-at="c0"] .progress>a[data-ch="c0"]{height:0;overflow:hidden;margin-bottom:calc(-1 * clamp(12px,1.9vh,20px));pointer-events:none}
@@ -112,7 +57,6 @@ html[data-at="c0"] .progress>a:hover{transform:translateX(-8px)}
 .chapter{position:relative;z-index:1;min-height:100vh;min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;padding-top:var(--hdr);color:var(--fg)}
 .chapter>.shell{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
 .lbox{pointer-events:none}                                       /* 로고가 들어갈 상자 — home.js 가 이 자리를 재서 로고를 맞춘다 */
-.chapter .kicker{margin-bottom:clamp(10px,1.6vh,18px)}
 .rowhead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap}
 html.touch-paging,html.touch-paging body{height:100%;overflow:hidden;overscroll-behavior:none;scroll-snap-type:none}
 html.touch-paging main{position:fixed;inset:0;z-index:1;transform:translateY(0);transition:transform 620ms cubic-bezier(.22,1,.36,1);will-change:transform}
@@ -123,9 +67,7 @@ html.touch-paging .cards{touch-action:pan-x}
 .js .chapter.is-active .reveal{opacity:1;transform:none}
 
 /* ── 00 · 첫 화면 (무대) ── */
-#c0 .label{position:absolute;left:var(--pad);top:clamp(14px,5vh,52px);display:flex;flex-direction:column;gap:clamp(12px,1.8vh,18px);max-width:min(34ch,44vw)}
-#c0 .hl{font-size:clamp(28px,3.6vw,58px);line-height:1.08}
-#c0 .sub{font:500 clamp(13px,1vw,15px)/1.65 var(--font-core);color:var(--fg2);text-wrap:balance}
+#c0 .label{position:absolute;left:var(--pad);top:clamp(14px,5vh,52px);display:flex;flex-direction:column;gap:clamp(12px,1.8vh,18px);max-width:min(42ch,44vw)}
 #c0 .lbox{position:absolute;left:25%;right:25%;top:1vh;bottom:35vh;bottom:35svh}
 /* 바닥 글자의 자리(아래 끝 = 객석 쪽 끝 · 너비). 3D 가 그릴 땐 보이지 않고, 3D 가 안 되면 이 글자가 그대로 전공명 */
 #c0 .wordmark{position:absolute;left:7%;right:7%;bottom:clamp(54px,9.5vh,96px);display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center}
@@ -179,36 +121,33 @@ html.passing .site-header,html.passing .progress{--fg:#f4f4f2;--fg2:#dcdcda;--fg
 html.cut .site-header,html.cut .site-header *,html.cut .progress,html.cut .progress *{transition:none!important}
 #c1 .dots{transition:opacity .3s var(--ease)}
 html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s}
-.ov .lead{margin-top:clamp(14px,2.2vh,22px);max-width:40ch}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
 .idx{margin-top:clamp(22px,4vh,44px);border-top:1px solid var(--fg)}
 .idx li{border-bottom:1px solid var(--line)}
-.idx button{display:grid;grid-template-columns:2.8em minmax(0,1fr) auto;align-items:baseline;column-gap:6px;width:100%;padding:clamp(11px,1.8vh,16px) 0;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.idx button{display:grid;grid-template-columns:2.8em minmax(0,1fr) auto;align-items:baseline;column-gap:6px;width:100%;padding:clamp(10px,1.7vh,15px) 0;text-align:left;-webkit-tap-highlight-color:transparent}
 .idx b{color:var(--fg3)}
-.idx .nm{font:700 clamp(15px,1.3vw,19px)/1.3 var(--font-core);letter-spacing:-.02em;transition:transform .35s var(--ease)}
-.idx em{font:500 12.5px/1 var(--font-core);font-style:normal;color:var(--fg3);transition:color .25s var(--ease)}
+.idx .nm{font:var(--t3);letter-spacing:var(--s3);transition:transform .35s var(--ease)}
+.idx em{font:var(--ts);color:var(--fg3);transition:color .25s var(--ease)}
 .idx button:hover .nm,.idx button:focus-visible .nm{transform:translateX(6px)}
 .idx button:hover em,.idx button:focus-visible em{color:var(--fg)}
 /* 분야 화면의 글: 번호 · 이름과 한 줄 · 두 문장 · 만드는 것 */
-.st .num{margin-bottom:clamp(12px,1.8vh,20px)}
-.st .h3{font-size:clamp(21px,2.2vw,35px);line-height:1.22}
-.st .body{margin-top:clamp(14px,2.3vh,24px);max-width:40ch}
-.kw{display:flex;gap:9px;margin-top:clamp(12px,1.9vh,20px);font:600 12.5px/1.6 var(--font-core);color:var(--fg3)}
+.st .num{margin-bottom:var(--g1)}
+.kw{display:flex;gap:9px;margin-top:var(--g2);font:var(--ts);font-weight:600;color:var(--fg3);text-wrap:balance}
 .kinds i{font-style:normal;transition:color .45s var(--ease)}.kinds i.on{color:var(--fg)}   /* ④ 페스티벌의 다섯 갈래: 지금 불이 켜진 방들의 갈래가 진해진다 (home.js 의 hallRun) */
-.kw::before{content:"";width:7px;height:7px;margin-top:.52em;background:var(--key);flex:none}
+.kw::before{content:"";width:7px;height:7px;margin-top:.48em;background:var(--key);flex:none}
 /* ③ 반응: 조형물이 커서에 반응한다는 한 줄 (터치 기기에서는 누르기) */
-.try{display:flex;align-items:center;gap:9px;margin-top:clamp(16px,2.8vh,30px);font:500 12px/1.4 var(--font-core);color:var(--fg3)}
+.try{display:flex;align-items:center;gap:9px;margin-top:clamp(16px,2.8vh,30px);font:var(--ts);color:var(--fg3)}
 .try::before{content:"";width:18px;height:1px;background:currentColor;flex:none}
 .try .t{display:none}
 @media (pointer:coarse){.try .m{display:none}.try .t{display:inline}}
 /* ④ 전시 링크: DIAF 글자 마크 — 키컬러 밑줄이 올리면 차오른다 */
-.diaf{display:inline-flex;align-items:baseline;gap:8px;margin-top:clamp(16px,2.6vh,26px);text-decoration:none}
-.diaf b{font:600 clamp(19px,1.7vw,26px)/1 var(--font-brand);letter-spacing:.02em;padding:0 .06em;background:linear-gradient(var(--key),var(--key)) 0 92%/100% .22em no-repeat;transition:background-size .3s var(--ease)}
+.diaf{display:inline-flex;align-items:baseline;gap:8px;margin-top:clamp(16px,2.6vh,26px)}
+.diaf b{font:600 clamp(19px,1.7vw,26px)/1 var(--font-brand);letter-spacing:.01em;padding:0 .06em;background:linear-gradient(var(--key),var(--key)) 0 92%/100% .22em no-repeat;transition:background-size .3s var(--ease)}
 .diaf span{color:var(--fg2)}
 .diaf i{font-style:normal;display:inline-block;transition:transform .3s var(--ease)}
 .diaf:hover b,.diaf:focus-visible b{background-size:100% .66em}
 .diaf:hover i,.diaf:focus-visible i{transform:translate(2px,-2px)}
-#c1 .panel[data-s="4"] .body{text-wrap:balance}
+#c1 .panel[data-s="4"] .body{max-width:36ch}
 
 /* ── 03 · 진로: 한 화면 — 제목과 진로 넷. 조형물은 오른쪽에 크게 다가서 화면 밖으로 잘려 나간다 ── */
 #c2 .lbox{position:absolute;left:58%;right:-9%;top:5%;bottom:-24%}
@@ -220,56 +159,52 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
 .jobs.run li{border-top-color:var(--line)}
 .jobs.run li.on::before{transform:none;transition:transform var(--span,6s) linear}
 .jobs.run.pick li.on::before{transition:transform .4s var(--ease)}
-.jobs .jk{display:block;font:600 12.5px/1 var(--font-core);color:var(--fg3)}
-.jobs b{display:block;margin-top:clamp(10px,1.6vh,15px);font:700 clamp(16px,1.42vw,22px)/1.32 var(--font-core);letter-spacing:-.02em}
-.jobs p{margin-top:clamp(8px,1.2vh,12px);font:500 clamp(13px,.98vw,15px)/1.65 var(--font-core);color:var(--fg2);max-width:30ch;text-wrap:balance}
+.jobs .jk{display:block;font:var(--ts);font-weight:600;color:var(--fg3)}
+.jobs b{display:block;margin-top:clamp(8px,1.3vh,12px);font:var(--t3);letter-spacing:var(--s3)}
+.jobs p{margin-top:clamp(8px,1.2vh,12px);font:var(--tb);color:var(--fg2);max-width:30ch;text-wrap:balance}
 
 /* ── 02 · 커리큘럼 (무대): 왼쪽에 돌아선 조형물, 오른쪽에 학년 셋 — 큰 낱말 하나 + 대표 과목 다섯 ── */
 #cu .lbox{position:absolute;left:var(--pad);width:31%;top:7%;bottom:16%}
 #cu .stack{position:relative;margin-left:38%;display:flex;flex-direction:column;gap:clamp(22px,5vh,56px);padding:clamp(8px,2vh,24px) 0}
-.cu-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px 40px;flex-wrap:wrap}
-.cu-head .lead{max-width:24ch;padding-bottom:.35em}
-.yrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,40px)}
-.yr-h{display:grid;gap:clamp(9px,1.4vh,14px);padding-bottom:clamp(14px,2.2vh,22px);border-bottom:1px solid var(--fg)}
-.yr-h span{font:600 12.5px/1 var(--font-core);color:var(--fg2)}
+.cu-head,.yrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,40px)}   /* 제목 옆의 소개 글은 셋째 학년과 같은 줄에서 시작한다 */
+.cu-head{align-items:end}
+.cu-head>:first-child{grid-column:1/3}
+.cu-head .lead{padding-bottom:.35em}
+.yr-h{display:grid;gap:clamp(3px,.6vh,6px);padding-bottom:clamp(14px,2.2vh,22px);border-bottom:1px solid var(--fg)}
+.yr-h span{font:var(--ts);font-weight:600;color:var(--fg2)}
 .yr-h span::before{content:"";display:inline-block;width:7px;height:7px;margin-right:8px;background:var(--line);transition:background .4s var(--ease)}   /* 조형물이 그 학년까지 자라면 켜진다 (home.js) */
 .yr.on .yr-h span::before,.no-3d .yr-h span::before{background:var(--fg)}
-.yr-h b{font:700 clamp(26px,2.9vw,46px)/1 var(--font-core);letter-spacing:-.03em}
-.yr-h em{font:500 12.5px/1.4 var(--font-core);font-style:normal;color:var(--fg3)}
-.yr li{padding:clamp(8px,1.4vh,13px) 0;border-bottom:1px solid var(--line);font:500 clamp(13px,1.04vw,15.5px)/1.4 var(--font-core);color:var(--fg2)}
+.yr-h b{font:var(--t2);letter-spacing:var(--s2)}
+.yr-h em{font:var(--ts);color:var(--fg3)}
+.yr li{padding:clamp(7px,1.25vh,12px) 0;border-bottom:1px solid var(--line);font:var(--tb);line-height:1.5;color:var(--fg2)}
 
 /* ── 04 · Students (무대 뒤편) ── */
 #c3 .lbox{position:absolute;inset:3% 8% 3%}
 #c3 .stack{position:relative;display:flex;flex-direction:column;gap:clamp(16px,3.2vh,38px);padding:clamp(8px,2vh,24px) 0}
-.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.5vw,22px)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,40px)}
 .cards[hidden],.works-empty[hidden]{display:none}                /* 승인 작품이 없을 때: 카드 대신 빈 상태 문구 */
-.card{display:flex;flex-direction:column;gap:6px;padding:clamp(10px,1vw,14px);text-decoration:none;transition:transform .45s var(--ease)}
+.card{display:flex;flex-direction:column;gap:2px;transition:transform .45s var(--ease)}
 .card:hover,.card:focus-visible{transform:translateY(-6px)}
-.card .media{aspect-ratio:16/10;margin-bottom:8px;overflow:hidden;background:#0c0c0c;border-radius:2px}
+.card .media{aspect-ratio:16/10;margin-bottom:12px;overflow:hidden;background:#0c0c0c;border-radius:2px}
 .card .media>*{display:block;width:100%;height:100%;object-fit:cover}
-.card .cs-caption{font:500 11px/1.4 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
-.card .cs-caption.ko{font-family:var(--font-core);letter-spacing:0;text-transform:none}
-.card .title{font:700 clamp(15px,1.3vw,19px)/1.3 var(--font-core);letter-spacing:-.02em}
-.works-empty{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;padding:clamp(18px,2.8vh,28px) 0 0;border-top:1px solid var(--line2);font:500 clamp(14px,1.1vw,17px)/1.6 var(--font-core);color:var(--fg2)}
-.rowhead .acts{display:flex;align-items:center;gap:clamp(14px,1.6vw,24px)}
-.tlink{font:600 13px/1 var(--font-core);color:var(--fg2);text-decoration:none;padding:8px 0;white-space:nowrap;transition:color .2s var(--ease)}
-.tlink:hover{color:var(--fg)}
+.card .cs-caption{font:var(--ts);color:var(--fg3)}
+.card .title{font:var(--t3);letter-spacing:var(--s3)}
+.works-empty{display:flex;justify-content:space-between;align-items:center;gap:16px 32px;flex-wrap:wrap;padding:clamp(18px,2.8vh,28px) 0 0;border-top:1px solid var(--line2);color:var(--fg2)}
 
 /* ── 05 · 교수진: 로고 없이 글만. 처음에는 폭을 다 쓰는 이름 목록, 누르면 목록이 왼쪽으로 좁아지고 그 자리에 상세가 놓인다.
    --row 이름 한 줄의 높이 · --at 상세가 시작하는 자리 — 목록의 분야도 같은 선에서 시작해, 누르면 분야가 있던 자리에 상세가 들어선다 ── */
 #fa{--row:clamp(34px,min(6.6vh,4.1vw),72px);--gap:clamp(16px,3.2vh,34px);--at:38%}
 #fa .stack{position:relative;display:grid;grid-template-columns:var(--at) minmax(0,1fr);grid-template-rows:auto calc(var(--row) * 9);row-gap:var(--gap);padding:clamp(4px,1.4vh,16px) 0;container-type:inline-size}
 .fa-h{grid-area:1/1}
-.fa-h .lead{margin-top:clamp(8px,1.3vh,14px)}
 .fac{grid-area:2/1/3/3;width:100%;transition:width .55s var(--ease)}
 #fa.open .fac{width:calc(var(--at) - clamp(28px,5.4vw,88px))}
 .fac li{height:var(--row);border-top:1px solid var(--line)}
 .fac li:last-child{box-shadow:0 1px 0 var(--line)}
-.fac button{position:relative;display:flex;align-items:center;gap:14px;width:100%;height:100%;padding:0;border:0;background:none;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.fac b{font:700 clamp(17px,1.6vw,24px)/1.1 var(--font-core);letter-spacing:-.02em;white-space:nowrap;transition:color .25s var(--ease)}
-.role{font:500 12.5px/1.3 var(--font-core);color:var(--fg3)}
+.fac button{position:relative;display:flex;align-items:center;gap:14px;width:100%;height:100%;text-align:left;-webkit-tap-highlight-color:transparent}
+.fac b{min-width:2.7em;font:var(--t3);letter-spacing:var(--s3);white-space:nowrap;transition:color .25s var(--ease)}
+.role{font:var(--ts);color:var(--fg3)}
 .fac .role{transition:color .25s var(--ease)}
-.fac .fd{position:absolute;left:38%;left:38cqw;font:500 clamp(13px,1.06vw,16px)/1.3 var(--font-core);color:var(--fg2);white-space:nowrap;transition:color .25s var(--ease),opacity .3s var(--ease) .3s}
+.fac .fd{position:absolute;left:38%;left:38cqw;font:var(--tb);line-height:1.5;color:var(--fg2);white-space:nowrap;transition:color .25s var(--ease),opacity .3s var(--ease) .3s}
 #fa.open .fd{opacity:0;transition:opacity .14s var(--ease)}
 .fac i,.pf-x i{position:relative;flex:none;width:11px;height:11px;margin-left:auto;color:var(--fg3);transition:transform .4s var(--ease),color .25s var(--ease)}   /* 더하기: 누르면 펼쳐진다 */
 .fac i::before,.fac i::after,.pf-x i::before,.pf-x i::after{content:"";position:absolute;left:0;right:0;top:5px;height:1px;background:currentColor}
@@ -288,34 +223,28 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
 .pf.on{max-height:none;overflow:visible;opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s var(--ease) .06s}
 .pf-h{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
 .pf-h>div{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap}
-.pf-h h3{margin:0;font:700 clamp(24px,2.3vw,36px)/1.12 var(--font-core);letter-spacing:-.03em}
-.pf-x{display:flex;align-items:center;gap:8px;height:32px;padding:0;border:0;background:none;font:600 12.5px/1 var(--font-core);color:var(--fg2);cursor:pointer;white-space:nowrap}
+.pf-h h3{font:var(--t2);letter-spacing:var(--s2)}
+.pf-x{display:flex;align-items:center;gap:8px;height:32px;font:var(--ts);font-weight:600;line-height:1;color:var(--fg2);white-space:nowrap}
 .pf-x:hover,.pf-x:hover i{color:var(--fg)}
-.pf-f{margin-top:clamp(8px,1.3vh,14px);font:500 clamp(14px,1.06vw,17px)/1.6 var(--font-core);color:var(--fg2)}
+.pf-f{margin-top:clamp(6px,1vh,10px);color:var(--fg2)}
 .pf-d{margin-top:var(--gap)}
 .pf-d>div{display:grid;grid-template-columns:clamp(72px,9vw,140px) minmax(0,1fr);gap:0 16px;padding:clamp(11px,1.75vh,18px) 0;border-top:1px solid var(--line)}
 .pf-d>div:last-child{border-bottom:1px solid var(--line)}
-.pf-d dt{font:600 12.5px/1.75 var(--font-core);color:var(--fg3)}
-.pf-d dd{font:500 clamp(13px,.98vw,15px)/1.7 var(--font-core);color:var(--fg)}
+.pf-d dt{font:var(--ts);font-weight:600;line-height:calc(1.7 * clamp(14px,1.04vw,16px));color:var(--fg3)}                  /* 오른쪽 글(--tb)의 첫 줄과 같은 줄 높이 */
+.pf-d dd{color:var(--fg)}
 .pf-d li{text-wrap:balance}
 .pf-d li+li{margin-top:.28em}
-.pf-d .cs dd{font-weight:700;font-size:clamp(14px,1.08vw,17px)}   /* 담당 과목: 가장 먼저 찾는 것이라 굵게, 한 줄에 여럿 흘려 담아 여덟 과목도 짧게 */
+.pf-d .cs dd{font-weight:600}   /* 담당 과목: 가장 먼저 찾는 것이라 굵게, 한 줄에 여럿 흘려 담아 여덟 과목도 짧게 */
 .pf-d .cs ul{display:flex;flex-wrap:wrap;gap:.12em 1.3em}
 .pf-d .cs li{margin:0}
 
 /* ── 06 · 입학 + 꼬리말: 왼쪽에 로고, 오른쪽에 글 ── */
 #c4 .lbox{position:absolute;left:var(--pad);width:43%;top:5%;bottom:7%}
 #c4 .stack{position:absolute;left:54%;right:var(--pad);top:clamp(24px,10vh,110px);display:flex;flex-direction:column;align-items:flex-start}
-#c4 .lead{margin-top:clamp(12px,2vh,20px);max-width:34ch}
+#c4 .lead{max-width:34ch}
 #c4 .actions{margin-top:clamp(18px,3.2vh,32px)}
 .giant{position:absolute;left:54%;bottom:clamp(20px,5.6vh,60px);font:600 clamp(54px,min(9.4vw,14.4vh),152px)/.86 var(--font-brand);letter-spacing:0;color:var(--fg)}
 .chapter>.shell.foot{flex:none}
-.foot .row{display:flex;justify-content:space-between;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:14px 0 18px;border-top:1px solid var(--line)}
-.foot .mono{letter-spacing:.08em;text-transform:none}
-.foot .links{display:flex;gap:clamp(14px,1.8vw,26px);flex-wrap:wrap}
-.foot .links a{display:inline-flex;align-items:center;gap:5px;font:500 12.5px/1 var(--font-core);color:var(--fg2);text-decoration:none;transition:color .2s var(--ease)}
-.foot .links a:hover{color:var(--fg)}
-.foot .links .i{width:12px;height:12px}
 
 /* ── 낮은 화면 (노트북): 덜어 낼 것부터 ── */
 @media (min-width:800px) and (max-height:720px){
@@ -324,33 +253,24 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
 }
 @media (min-width:800px) and (max-width:1119px){                  /* 좁은 창의 05: 상세를 촘촘하게 */
   .pf-d>div{padding:10px 0}
-  .pf-d dd{line-height:1.6}
   .pf-d li+li{margin-top:.1em}
   .pf-d .cs li{margin:0}
 }
 @media (min-width:800px) and (max-height:560px){                  /* 눕힌 폰 · 아주 낮은 창: 이름 아홉 줄이 한 화면에 들어오게 */
   #fa{--row:clamp(23px,calc((100svh - var(--hdr) - 84px) / 9),34px)}
   #fa .kicker,#fa .lead{display:none}
-  #fa .h2{font-size:24px}
+  #fa .h2{font:var(--t2)}
   #fa .stack{row-gap:12px}
   .giant{display:none}
 }
 
 /* ── 폰 (좁은 화면): 로고는 위, 글은 아래 ── */
 @media (max-width:799px){
-  :root{--hdr:88px}
   html{scroll-snap-type:y proximity}
-  .site-nav,.progress{display:none}
-  .site-header .row{height:48px}
-  .subnav{display:flex;gap:20px;height:40px;align-items:center;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  .subnav::-webkit-scrollbar{display:none}
-  .subnav a{flex:none}
-  .brand-text>span{display:none}
-  .btn.cta{height:34px;padding:0 13px}
-  .h2{font-size:clamp(27px,8vw,38px)}
+  .progress{display:none}
+  .lead,.body{max-width:none}
 
-  #c0 .label{position:relative;left:auto;top:auto;max-width:none;padding-top:clamp(8px,2.4svh,22px);gap:10px}
-  #c0 .hl{font-size:clamp(30px,9vw,44px)}
+  #c0 .label{position:relative;left:auto;top:auto;max-width:none;padding-top:clamp(8px,2.4svh,22px);gap:clamp(8px,1.4svh,12px)}
   #c0>.shell{justify-content:flex-start}
   #c0 .lbox{position:relative;inset:auto;flex:1;min-height:120px;margin:1svh 4% 0}
   #c0 .wordmark{position:relative;inset:auto;margin:0 0 clamp(40px,7svh,64px);height:34svh;justify-content:flex-end}
@@ -363,32 +283,27 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   #c1[data-step="4"] .lbox{margin-bottom:3svh}                             /* 건물의 그림자가 질 자리 */
   .steps .panels{position:relative;width:100%}
   .panel:not(.on){position:absolute;left:0;right:0;bottom:0}      /* 지금 단계 글만 높이를 차지 — 남는 높이는 조형물 자리로 */
-  .body{font-size:13px;line-height:1.65}
   #c1 .dots{position:static;margin-top:14px}
-  .ov .lead{margin-top:10px;font-size:13.5px;line-height:1.6;max-width:none}
-  .idx{margin-top:14px}
-  .idx button{padding:9px 0}
-  .idx .nm{font-size:14.5px}
-  .st .h3{font-size:clamp(20px,5.8vw,25px)}
-  .st .body{max-width:none}
+  .idx{margin-top:clamp(12px,2svh,18px)}
+  .idx button{padding:8px 0}
   #c2 .lbox{position:absolute;inset:-4% -34% 50% 22%}
   #c2>.shell{justify-content:flex-end}
   #c2 .stack{width:auto;padding:12px 0 24px}
   .jobs{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:16px}
   .jobs li{padding-top:10px}
-  .jobs b{margin-top:7px;font-size:15px}
-  .jobs p{margin-top:5px;font-size:13px;line-height:1.55;max-width:none}
+  .jobs b{margin-top:6px}
+  .jobs p{margin-top:5px;max-width:none}
 
   #cu .lbox,#c3 .lbox{position:absolute;inset:2% 0 30%;width:auto}
   #cu>.shell,#c3>.shell,#fa>.shell{justify-content:flex-start}
   #cu .stack{margin-left:0;gap:clamp(14px,2.6svh,24px);padding:12px 0 20px}
-  .cu-head .lead{max-width:none;font-size:13.5px;line-height:1.6}
+  .cu-head{display:block}
+  .cu-head .lead{margin-top:var(--g2);padding-bottom:0}
   .yrs{grid-template-columns:minmax(0,1fr);gap:clamp(12px,2.2svh,20px)}        /* 폰: 학년을 세로로 — 과목은 한 문단으로 이어 쓴다 */
   .yr-h{display:flex;align-items:baseline;gap:8px;padding-bottom:9px}
-  .yr-h b{font-size:20px}
   .yr-h em{margin-left:auto}
   .yr ul{padding-top:8px;margin-left:-15px;clip-path:inset(0 0 0 15px)}
-  .yr li{position:relative;display:inline-block;padding:0 0 0 15px;border:0;font-size:13px;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다. 가운뎃점은 뒤 과목 앞에 붙고 줄 첫머리의 점은 잘라 낸다 — 줄 끝에 점이 남지 않게 */
+  .yr li{position:relative;display:inline-block;padding:0 0 0 15px;border:0;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다. 가운뎃점은 뒤 과목 앞에 붙고 줄 첫머리의 점은 잘라 낸다 — 줄 끝에 점이 남지 않게 */
   .yr li::before{content:"·";position:absolute;left:0;width:15px;text-align:center;color:var(--fg3)}
 
   /* 폰의 02 · 03 (.tabs): 조형물이 위쪽 무대를 통째로 쓰고 글은 그 아래로. 학년 · 진로는 탭이 되어 지금 것(.now)의 내용만 보인다 — 조형물이 자라고 바뀌는 때에 맞춰 저절로 넘어가고, 누르면 그것으로 (home.js).
@@ -403,13 +318,13 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .tabs .jobs{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:18px}
   .tabs .yr,.tabs .jobs li{display:contents}
   .tabs .yr-h{grid-row:1;display:block;padding:0 0 11px;border-bottom:1px solid var(--line);transition:border-color .3s var(--ease)}
-  .tabs .yr-h b{display:block;margin-top:9px;font-size:21px;color:var(--fg3);transition:color .3s var(--ease)}
-  :lang(en) .tabs .yr-h b{font-size:17px}
+  .tabs .yr-h b{display:block;margin-top:4px;color:var(--fg3);transition:color .3s var(--ease)}
+  :lang(en) .tabs .yr-h b{font:var(--t3)}                             /* 영어 이름은 길어서 세 칸에 들어가게 한 단계 작게 */
   .tabs .yr-h em{display:none}
   .tabs .now .yr-h{border-bottom-color:var(--fg)}
   .tabs .now .yr-h b,.tabs .now .jk{color:var(--fg)}
   .tabs .jobs li::before{display:none}
-  .tabs .jk{position:relative;padding:12px 0 13px;border-top:1px solid var(--line);font-size:14px;transition:color .3s var(--ease)}
+  .tabs .jk{position:relative;padding:11px 0 12px;border-top:1px solid var(--line);transition:color .3s var(--ease)}
   .tabs .jk::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;background:var(--fg);transform:scaleX(0);transform-origin:0 0}
   .tabs .jobs:not(.run) .now .jk::before{transform:none}
   .tabs .jobs.run .on .jk::before{transform:none;transition:transform var(--span,6s) linear}
@@ -425,11 +340,10 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .cards::-webkit-scrollbar{display:none}
   .cards .card{flex:0 0 76vw;scroll-snap-align:start}
   /* 폰의 05: 이름 목록이 화면 폭을 다 쓰고, 누르면 목록이 물러난 자리를 상세가 채운다 (위에서 아래로 끌거나 닫기로 돌아온다) */
-  #fa{--row:clamp(32px,calc((100svh - var(--hdr) - 152px) / 9),58px)}
+  #fa{--row:clamp(32px,calc((100svh - var(--hdr) - 164px) / 9),58px)}
   #fa .stack{display:block;flex:1;padding:12px 0 0;container-type:normal}
   .fac,#fa.open .fac{width:100%}
   .fac{margin-top:clamp(14px,3svh,28px)}
-  .fac b{font-size:18px}
   .fac .fd{display:none}
   .fac i{margin-right:0}
   .fa-h,.fac{transition:opacity .3s var(--ease) .04s}
@@ -437,21 +351,19 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .pfw{position:absolute;inset:0 calc(-1 * var(--pad)) 0;height:auto}
   .pfs{padding:0 var(--pad) 28px}
   .pf-h{position:sticky;top:0;z-index:1;padding:14px 0 10px;background:var(--bg)}
-  .pf-h h3{font-size:24px}
-  .pf-f{margin-top:0;font-size:14px}
+  .pf-f{margin-top:0}
   .pf-d{margin-top:16px}
   .pf-d>div{grid-template-columns:68px minmax(0,1fr);gap:0 12px;padding:12px 0}
-  .pf-d dd{font-size:13.5px;line-height:1.65}
 
   /* 폰의 06: 위에서부터 로고 · 글 · 전공명. 남는 높이는 모두 로고에게 */
   #c4>.shell.main{justify-content:flex-end}
   #c4 .lbox{position:relative;inset:auto;flex:1;width:auto;min-height:110px;margin:1svh 6% 2.6svh}
   #c4 .stack{position:relative;inset:auto}
-  .giant{position:relative;inset:auto;margin:clamp(18px,3.4svh,30px) 0 clamp(12px,2.2svh,20px);font-size:clamp(40px,14.6vw,68px);white-space:nowrap}   /* 폰: 한 줄로 */
+  #c4 .actions{margin-top:clamp(14px,2.4svh,22px)}
+  .giant{position:relative;inset:auto;margin:clamp(16px,2.7svh,26px) 0 clamp(10px,1.7svh,16px);font-size:clamp(40px,14.6vw,68px);white-space:nowrap}   /* 폰: 한 줄로 */
   .giant br{display:none}
   .giant br+*{margin-left:.26em}
-  .foot .row{padding:10px 0 12px}
-  .foot .mono{font-size:10px}
+  .foot .row{padding:8px 0 10px}
 }
 
 /* ── 모션 예외 ── */

@@ -78,7 +78,7 @@
     app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
       '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
       (D.works.length ? '' : '<p class="g-empty" role="status">' + none() + '</p>') +
-      '<div class="g-bar shell" id="gbar"><a href="#/works">목록으로 보기</a>' + (D.works.length ? '<span class="how"><span class="m">스크롤하면 작품이 넘어갑니다</span><span class="t">밀면 작품이 넘어갑니다</span></span>' : '<span></span>') + '<a href="/submit.html">작품 게시하기</a></div></section>';
+      '<div class="g-bar shell" id="gbar"><a class="tlink" href="#/works">목록으로 보기</a>' + (D.works.length ? '<span class="how"><span class="m">스크롤하면 작품이 넘어갑니다</span><span class="t">밀면 작품이 넘어갑니다</span></span>' : '<span></span>') + '<a class="tlink" href="/submit.html">작품 게시하기</a></div></section>';
     var home = document.getElementById('home'), ring = document.getElementById('gring');
     var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
     var STEP = TAU / 12;                                                    /* 칸 사이 각. 방은 늘 열두 모 기둥이고, 작품은 그 벽을 따라 흐른다 — 작품이 몇 점이든 같은 구도 */
@@ -233,7 +233,7 @@
     var clip = hasVideo ? '<section class="section"><h2 class="sub">영상</h2><div id="second"></div></section>' : '';
     var info = facts.length ? '<section class="section"><h2 class="sub">작품 정보</h2><dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></section>' : '';
     var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
-    app.innerHTML = '<section class="page shell"><a class="back" href="#/works' + (w.zone === 'alumni' ? '/alumni' : '') + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
+    app.innerHTML = '<section class="page shell"><a class="back tlink" href="#/works' + (w.zone === 'alumni' ? '/alumni' : '') + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
       '<div class="work-head"><h1 class="h1"><span class="ln"><span>' + esc(w.title) + '</span></span></h1><p class="work-by"><span>' + esc(w.student) + '</span>' + (w.meta ? ' · <span>' + cat(w.meta) + '</span>' : '') + (w.year ? ' · ' + esc(w.year) : '') + '</p></div>' +
       (beside ? '<div class="beside"><div id="hero"></div><div>' + about + info + '</div></div>' + clip : '<div id="hero"></div>' + about + clip + info) +
       (more.length ? '<section class="more"><h2 class="sub">다른 작품</h2><div class="rows">' + more.map(rowItem).join('') + '</div></section>' : '') + '</section>';

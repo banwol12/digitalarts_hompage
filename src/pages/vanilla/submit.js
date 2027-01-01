@@ -25,7 +25,7 @@
   }
 
   function Form(){
-    app.innerHTML = '<div class="intro"><h1 class="h1">작품 게시</h1><p class="lead">디지털아트전공 학생이라면 누구나 작품을 올릴 수 있습니다. 전공에서 확인한 뒤 Students에 공개하고, 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.</p><p class="note">* 표시한 칸은 꼭 적어 주세요.</p></div>' +
+    app.innerHTML = '<div class="intro"><p class="mono kicker">04 — Students</p><h1 class="h1">작품 게시</h1><p class="lead">디지털아트전공 학생이라면 누구나 작품을 올릴 수 있습니다.<br>전공에서 확인한 뒤 Students에 공개하고, 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.</p><p class="note">* 표시한 칸은 꼭 적어 주세요.</p></div>' +
       (API.mode === 'local' ? '<div class="mode">' + esc(API.label) + '</div>' : '') +
       '<form class="form" id="sf" novalidate>' +
       '<div class="grid2">' + field('작품 제목', 'title', '', { req: true }) + field('이름', 'student', '', { req: true }) + '</div>' +
@@ -118,7 +118,7 @@
 
   function Done(w, skippedVideo){
     app.innerHTML = '<div class="done"><h1 class="h1">제출되었습니다</h1>' +
-      '<p class="lead">전공에서 확인한 뒤 Students에 공개합니다. 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.' + (skippedVideo ? '<br>미리보기 모드라 영상은 저장되지 않았습니다.' : '') + '</p>' +
+      '<p class="lead">전공에서 확인한 뒤 Students에 공개합니다.<br>여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.' + (skippedVideo ? '<br>미리보기 모드라 영상은 저장되지 않았습니다.' : '') + '</p>' +
       '<div class="card"><div class="well">' + (w.video && !/^https?:\/\/(www\.)?(youtu|vimeo|player\.vimeo)/i.test(w.video) ? '<video src="' + esc(w.video) + '" muted loop autoplay playsinline></video>' : w.image ? '<img src="' + esc(w.image) + '" alt="">' : '') + '</div>' +
       '<div class="t"><small><span>' + esc(CAT[w.category] || w.category) + '</span>' + (w.year ? ' · ' + esc(w.year) : '') + '</small><b>' + esc(w.title) + '</b><span>' + esc(w.student) + '</span><span>' + esc(w.statement) + '</span></div></div>' +
       '<div class="actions"><button class="btn ghost" type="button" id="again">다른 작품 올리기</button><a class="btn ghost" href="/portfolio.html#/">Students 보기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>';

@@ -1179,21 +1179,21 @@
       A.animate(wl, { y: '0%', duration: Math.round(500 * IK / PACE), ease: 'out(4)', delay: A.stagger(Math.round(50 * IK / PACE)),
         onComplete: function(){ wl.forEach(function(el){ el.style.transform = ''; }); chapters[0].classList.add('wm-done'); } });   /* 다 올라오면 가림막을 풀어 그 자리를 다시 그린다 (남은 조각 지우기) */   /* 실제 0.5초·0.05초 간격 (엔진 속도가 1/PACE) — 인트로 1.9초 안에 */
     }
-    /* 헤더 메뉴 밑줄: 현재 챕터 메뉴 밑으로 스프링처럼 옮겨 간다 (00 에서는 숨김) */
-    var navInd = document.querySelector('.nav-ind');
+    /* 메뉴 밑줄: 지금 화면의 이름 밑으로 스프링처럼 옮겨 간다 (첫 화면에서는 숨김). 데스크톱은 가운데 메뉴(.site-nav), 폰은 둘째 줄(.subnav) — 보이는 쪽만 */
     function moveInd(i, instant){
-      if (!navInd || !navInd.parentNode.offsetParent) return;
-      var a = Array.prototype.filter.call(document.querySelectorAll('.site-nav a[data-ch]'), linkOn)[0], A = AM(), hidden = parseFloat(getComputedStyle(navInd).opacity) < 0.05;
-      if (!A) { navInd.style.opacity = a ? 1 : 0; if (a) { navInd.style.transform = 'translateX(' + a.offsetLeft + 'px)'; navInd.style.width = a.offsetWidth + 'px'; } return; }
-      A.utils.remove(navInd);
-      if (a && (instant || reduce || hidden)) A.utils.set(navInd, { x: a.offsetLeft, width: a.offsetWidth });   /* 숨어 있다가 나타날 땐 제자리에서 */
-      if (instant || reduce) { A.utils.set(navInd, { opacity: a ? 1 : 0 }); return; }
-      A.animate(navInd, a ? { x: a.offsetLeft, width: a.offsetWidth, opacity: { to: 1, duration: 260, ease: 'out(2)' }, ease: A.spring({ bounce: 0.18, duration: 560 }) } : { opacity: 0, duration: 200, ease: 'out(2)' });
+      all(document, '.nav-ind').forEach(function(ind){
+        var nav = ind.parentNode; if (!nav.offsetParent) return;
+        var a = all(nav, 'a[data-ch]').filter(linkOn)[0], A = AM(), hidden = parseFloat(getComputedStyle(ind).opacity) < 0.05, q = a && a.getBoundingClientRect(), x = a ? q.left - nav.getBoundingClientRect().left + nav.scrollLeft : 0, w = a ? q.width : 0;   /* offsetLeft 는 정수로 반올림돼 레티나에서 한 칸 어긋난다 */
+        if (!A) { ind.style.opacity = a ? 1 : 0; if (a) { ind.style.transform = 'translateX(' + x + 'px)'; ind.style.width = w + 'px'; } return; }
+        A.utils.remove(ind);
+        if (a && (instant || reduce || hidden)) A.utils.set(ind, { x: x, width: w });   /* 숨어 있다가 나타날 땐 제자리에서 */
+        if (instant || reduce) { A.utils.set(ind, { opacity: a ? 1 : 0 }); return; }
+        A.animate(ind, a ? { x: x, width: w, opacity: { to: 1, duration: 260, ease: 'out(2)' }, ease: A.spring({ bounce: 0.18, duration: 560 }) } : { opacity: 0, duration: 200, ease: 'out(2)' });
+      });
     }
 
     /* ── 챕터 활성화: 뷰포트 중심선이 들어 있는 챕터 ── */
     var body = document.body, links = document.querySelectorAll('[data-ch]'), seenEnd = false;
-    /* 메뉴 강조: 01 은 '전공소개'(첫 화면)와 '교육과정'(① 단계부터)을 나눠 켠다 — 번호 줄(00–04)은 챕터만 본다 */
     function linkOn(a){ return IX[a.getAttribute('data-ch')] === active; }
     function syncLinks(){
       links.forEach(function(a){ var on = linkOn(a); a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); if (on && a.parentNode && a.parentNode.classList.contains('subnav')) { var pn = a.parentNode; pn.scrollTo({ left: a.offsetLeft - pn.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); } });
@@ -1410,7 +1410,7 @@
       glide(to, 700); return true;
     }
     window.addEventListener('resize', function(){ resize(); measureWord(); setFormation(active, false, true); if (HOLD === 1) reaim(); pick(); moveInd(active, true); });   /* 누르기를 기다리는 동안 창 크기가 바뀌면 (폰을 돌리거나 전체 화면) 테두리도 새 자리로 — 안 그러면 누르는 순간 로고가 튄다 */
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ resize(); measureWord(); if (active !== 0) setFormation(active, false, true); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ resize(); measureWord(); if (active !== 0) { setFormation(active, false, true); moveInd(active, true); } });
     if (S3D && document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 100px Geist'), document.fonts.load('500 20px "Geist Mono"')]).then(function(){ WORD.ok = false; measureWord(); }, function(){});   /* 바닥 글자는 글꼴이 준비되면 다시 그린다 */
     enterHook = function(){ if (active === I3) motionEnter(I3, 1); };
     pick();
@@ -1500,12 +1500,4 @@
   }
 
   loadFeaturedWorks();
-
-  document.querySelectorAll('[data-year]').forEach(function(el){ el.textContent = el.textContent.replace(/\d{4}/, new Date().getFullYear()); });   /* 저작권 표시의 해는 저절로 바뀐다 */
-
-  /* 한글이 든 라벨·버튼·캡션에 .ko — 본문 서체 · 좁은 자간 (home.css). 언어를 바꾸거나 작품 카드처럼 글이 새로 그려지면 다음 프레임에 다시 (10-26 글꼴 정리) */
-  var KO_SEL = '.cs-label,.cs-caption,.site-nav a,.subnav a,.btn,.tag', HG = /[가-힣]/, koQ = 0;
-  function tagKo(){ koQ = 0; document.querySelectorAll(KO_SEL).forEach(function(el){ el.classList.toggle('ko', HG.test(el.textContent)); }); }
-  tagKo();
-  new MutationObserver(function(){ if (!koQ) koQ = requestAnimationFrame(tagKo); }).observe(document.body, { subtree: true, childList: true, characterData: true });
 })();

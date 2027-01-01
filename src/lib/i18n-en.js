@@ -118,7 +118,8 @@ const text = {
 
   /* 작품 게시 (submit) */
   '작품 게시 · 서울예술대학교 디지털아트전공': 'Submit a work · Digital Arts, Seoul Institute of the Arts',
-  '디지털아트전공 학생이라면 누구나 작품을 올릴 수 있습니다. 전공에서 확인한 뒤 Students에 공개하고, 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.': 'Any Digital Arts student can submit a work. We review it before publishing it under Students, and email you if we have a question.',
+  '디지털아트전공 학생이라면 누구나 작품을 올릴 수 있습니다.': 'Any Digital Arts student can submit a work.',
+  '전공에서 확인한 뒤 Students에 공개하고, 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.': 'We review it before publishing it under Students, and email you if we have a question.',
   '* 표시한 칸은 꼭 적어 주세요.': 'Fields marked * are required.',
   '작품 제목': 'Title',
   '이름': 'Name',
@@ -147,7 +148,8 @@ const text = {
   '영상 없음': 'No video',
   '제출한 작품과 이미지·영상이 디지털아트전공 홈페이지에 공개되는 데 동의합니다. 저작권은 제작자에게 있으며, 요청하면 내릴 수 있습니다.': 'I agree that the work and its images and video may be published on the Digital Arts website. Copyright stays with the maker, and we will take it down on request.',
   '제출하기': 'Submit',
-  '전공에서 확인한 뒤 Students에 공개합니다. 여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.': 'We will review it before publishing it under Students, and email you if we have a question.',
+  '전공에서 확인한 뒤 Students에 공개합니다.': 'We will review it before publishing it under Students.',
+  '여쭤볼 것이 있으면 적어 주신 이메일로 연락드립니다.': 'If we have a question, we will email you.',
   '다른 작품 올리기': 'Submit another work',
   'Students 보기': 'View Students',
   '작품 게시': 'Submit a work',

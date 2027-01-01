@@ -1,45 +1,43 @@
-/* ═══ 작품 게시 페이지 — 머리 · 발 · 글꼴 · 색은 chrome.css (홈과 같다) ═══ */
+/* ═══ 작품 게시 페이지 — 글자 · 단추 · 머리 · 발은 base.css (홈과 같다). 글자 크기를 따로 적지 말고 거기 있는 여섯 가지에서 고른다 ═══ */
 :root{--warn:#ff7a66}
-.wrap{padding-top:calc(var(--hdr) + clamp(28px,7vh,72px));min-height:72vh}
-.intro{display:grid;gap:14px;margin-bottom:clamp(32px,6vh,56px)}
-.intro .h1,.done .h1{font-size:clamp(26px,3vw,48px)}
-.intro .lead{max-width:54ch}
-.note{font:500 12.5px/1.6 var(--font);color:var(--fg3)}
-.mode{border:1px solid var(--line2);padding:10px 14px;font-size:13px;margin-bottom:28px;max-width:640px}
+.intro{margin-bottom:clamp(36px,6.4vh,60px)}
+.intro .lead{max-width:68ch}
+.note{margin-top:clamp(12px,2vh,20px);font:var(--ts);color:var(--fg3)}
+.mode{border:1px solid var(--line2);padding:10px 14px;font:var(--ts);margin-bottom:28px;max-width:640px}
 .form{display:grid;gap:30px;max-width:780px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:30px 32px;align-items:start}
 .field{display:grid;gap:4px;min-width:0}
-.field .name{font:600 13px/1.5 var(--font);color:var(--fg2)}
+.field .name{font:var(--ts);font-weight:600;color:var(--fg2)}
 .field .name.req::after{content:" *";color:var(--fg)}
-.field input,.field select,.field textarea{width:100%;background:none;border:0;border-bottom:1px solid var(--line2);padding:8px 0;outline:0;border-radius:0;font:500 15px/1.6 var(--font);color:var(--fg);transition:border-color .2s var(--ease)}
+.field input,.field select,.field textarea{width:100%;background:none;border:0;border-bottom:1px solid var(--line2);padding:8px 0;outline:0;border-radius:0;line-height:1.6;color:var(--fg);transition:border-color .2s var(--ease)}
 .field input::placeholder,.field textarea::placeholder{color:var(--fg3);opacity:.8}
 .field input:focus,.field select:focus,.field textarea:focus{border-bottom-color:var(--fg)}
 .field select{-webkit-appearance:none;appearance:none;padding-right:24px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f4f4f2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center/16px;cursor:pointer}   /* 글자가 옆 칸과 같은 줄에서 시작하게 기본 여백을 없앤다 */
 .field select option{background:#111;color:var(--fg)}
 .field textarea{resize:vertical;min-height:72px}
-.field .hint{margin-top:2px;font:500 12.5px/1.6 var(--font);color:var(--fg3)}
+.field .hint{margin-top:2px;font:var(--ts);color:var(--fg3)}
 .field.is-bad input,.field.is-bad select,.field.is-bad textarea,.field.is-bad .well{border-color:var(--warn)}
 .media{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:start;margin-top:6px}
-.media .well{aspect-ratio:16/10;background:var(--lift);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--fg3);font-size:12.5px}
+.media .well{aspect-ratio:16/10;background:var(--lift);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;font:var(--ts);color:var(--fg3)}
 .media .well img,.media .well video{width:100%;height:100%;object-fit:cover}
-.media .file{display:grid;gap:10px;font-size:13px;color:var(--fg2)}
-.media input[type=file]{max-width:100%;border:0;padding:0;font-size:13px}
-.media input[type=file]::file-selector-button{margin-right:12px;height:34px;padding:0 14px;border:1px solid var(--line2);border-radius:2px;background:none;color:var(--fg);font:600 13px/1 var(--font);cursor:pointer}
-.field .bad,.check .bad{font:500 12.5px/1.6 var(--font);color:var(--warn)}
+.media .file{display:grid;gap:10px;color:var(--fg2)}
+.media input[type=file]{max-width:100%;border:0;padding:0;font:var(--ts)}
+.media input[type=file]::file-selector-button{margin-right:12px;height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:2px;background:none;color:var(--fg);font:var(--ts);font-weight:600;cursor:pointer}
+.field .bad,.check .bad{font:var(--ts);color:var(--warn)}
 .check .bad{flex-basis:100%;padding-left:26px}
-.check{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:flex-start;font:500 13.5px/1.7 var(--font);cursor:pointer;color:var(--fg2);max-width:62ch}
+.check{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:flex-start;cursor:pointer;color:var(--fg2);max-width:58ch}
 .check input+span{flex:1 1 0;min-width:0}
-.check input{flex:none;width:16px;height:16px;margin:3px 0 0;accent-color:#f4f4f2}
+.check input{flex:none;width:16px;height:16px;margin:.3em 0 0;accent-color:#f4f4f2}
 .actions{display:flex;gap:12px 16px;flex-wrap:wrap;align-items:center;padding-top:22px;border-top:1px solid var(--line)}
-.msg{font-size:13px;color:var(--fg2);min-height:1.6em}
+.msg{font:var(--ts);color:var(--fg2);min-height:1.5em}
 .msg.err{color:var(--warn)}
 .done{display:grid;gap:22px;max-width:640px}
 .done b{font-weight:600;color:var(--fg)}
 .done .card{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:start}
 .done .card .well{aspect-ratio:16/10;background:var(--lift);overflow:hidden}
 .done .card img,.done .card video{width:100%;height:100%;object-fit:cover}
-.done .card .t{display:grid;gap:4px;font-size:14px;color:var(--fg2)}
-.done .card .t b{font-size:17px}
-.done .card .t small{font-size:12.5px;color:var(--fg3)}
+.done .card .t{display:grid;gap:4px;color:var(--fg2)}
+.done .card .t b{font:var(--t3);letter-spacing:var(--s3)}
+.done .card .t small{font:var(--ts);color:var(--fg3)}
 .done .actions{border:0;padding:0}
-@media (max-width:799px){.wrap{padding-top:calc(var(--hdr) + 26px)}.grid2,.media,.done .card{grid-template-columns:minmax(0,1fr)}.media .well{max-width:260px;width:100%}.field input,.field select,.field textarea{font-size:16px}}   /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 키운다 */
+@media (max-width:799px){.grid2,.media,.done .card{grid-template-columns:minmax(0,1fr)}.media .well{max-width:260px;width:100%}.field input,.field select,.field textarea{font-size:16px}}   /* 16px 보다 작으면 아이폰이 칸을 누를 때 화면을 키운다 */
