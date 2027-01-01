@@ -122,9 +122,21 @@
     /* 3D 씬 (three.js, src/lib/homeScene.js): 로고 칸마다 픽셀 큐브 여러 개 + 실제 조명·부드러운 그림자. 2D 캔버스는 쓰지 않는다 (숨김).
        WebGL2 가 안 되면(또는 ?flat2d=1) 예전 2D 큐브 렌더러가 그대로 돈다 */
     var canvas3d = document.getElementById('scene3d'), S3D = null, scLand = 0, LV = [0, 0, 1];
-    if (canvas3d && window.__createHomeScene && !/[?&]flat2d=1/.test(location.search)) {
+    var TAB = { get: function(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: function(k, v){ try { sessionStorage.setItem(k, v); } catch (e) {} } };   /* 이 탭에서만 기억하는 것: home-at 보던 화면 · home-again 입장 없이 다시 열기 · home-lost 3D 가 끊긴 때 · home-flat 3D 없이 */
+    if (canvas3d && window.__createHomeScene && !/[?&]flat2d=1/.test(location.search) && !TAB.get('home-flat')) {
       try { S3D = window.__createHomeScene({ canvas: canvas3d, cells: boxes.map(function(b){ return { gx: b.gx, gy: b.gy, h: b.h }; }), small: mqMob.matches || window.matchMedia('(pointer: coarse)').matches }); }
       catch (e) { console.warn('3D scene unavailable — 2D fallback', e); S3D = null; }
+      /* 기기가 그래픽 자원을 거둬 가면 (폰에서 다른 앱을 오래 쓰다 돌아왔을 때 등) 칸들의 자리까지 사라져 로고가 점 하나로 남는다 → 다시 볼 때 보던 화면 그대로 새로 연다. 1분 안에 또 끊기면 기기가 버거운 것이니 3D 없이 */
+      if (S3D && !STATIC) canvas3d.addEventListener('webglcontextlost', function(){
+        var again = function(){
+          if (document.hidden || !canvas3d.isConnected) return;
+          document.removeEventListener('visibilitychange', again);
+          if (Date.now() - (+TAB.get('home-lost') || 0) < 6e4) TAB.set('home-flat', '1');
+          TAB.set('home-lost', Date.now()); if (introDone) TAB.set('home-again', '1');
+          location.reload();
+        };
+        document.addEventListener('visibilitychange', again); setTimeout(again, 200);
+      });
     }
     if (!S3D && canvas3d) canvas3d.remove(); else if (S3D) canvas.style.display = 'none';
     var CFX = new Float32Array(N * 4), CM = new Float32Array(N * 2), CZ = new Float32Array(N), lastFrameT = 0;
@@ -1044,6 +1056,16 @@
       window.removeEventListener('wheel', lockWheel); window.removeEventListener('keydown', lockKeys);   /* 이제부터 스크롤은 브라우저가 알아서 (JS 를 기다리지 않는다) */
       if (pendingHash !== null) { var ph = pendingHash; pendingHash = null; setTimeout(function(){ goTo(IX[ph]); }, 450); }   /* #c3 같은 주소로 들어와도 인트로를 본 뒤에 그 챕터로 */
     }
+    /* 돌아온 길 (작품 페이지의 로고나 뒤로 가기 — 어디로 갈지는 index.html 의 __boot.back): 입장도 날아다님도 없이, 막 뒤에서 그 화면을 제자리에 놓고 열 프레임 그린 다음 막만 걷는다 */
+    function comeBack(B, i){
+      B.hold = performance.now() + 2500; pendingHash = null; extT = -1e9;
+      introFinish();
+      if (PAGED) { mainEl.style.transition = 'none'; mainEl.style.transform = 'translateY(' + (-i * 100) + '%)'; activate(i); }
+      else { window.scrollTo(0, chapters[i].offsetTop); pick(); }
+      setFormation(i, false, true); moveInd(i, true);
+      var n = 0; (function drawn(){ if (++n < 10) return requestAnimationFrame(drawn); mainEl.style.transition = ''; B.hold = 0; })();
+    }
+    if (!STATIC) window.addEventListener('pagehide', function(){ if (introDone) TAB.set('home-at', chapters[active].id); });   /* 떠날 때 보던 화면을 적어 둔다 (이 탭에서만) */
     /* 인트로가 끝나기 전에는 휠·키보드·터치로 넘어갈 수 없다 */
     var lockWheel = function(e){ if (!introDone && e.cancelable) e.preventDefault(); }, lockKeys = function(e){ if (!introDone && [' ', 'PageDown', 'PageUp', 'ArrowDown', 'ArrowUp', 'End', 'Home'].indexOf(e.key) >= 0) e.preventDefault(); };
     window.addEventListener('wheel', lockWheel, { passive: false });
@@ -1055,6 +1077,7 @@
       if (STATIC) setFormation(active, false, true); else setFormation(0, true);   /* 검수 화면(?static=1)은 입장 없이 다 자리 잡은 모습으로 */
       if (S3D && scLand) INTRO_T = scLand;                                    /* 3D: 모래가 대부분 내려앉을 때 제목·헤더가 올라온다 */   /* 1.3초: 제목·헤더가 올라오기 시작 (바깥 로고 픽셀이 닿는 1.6초와 겹쳐 1.9초에 모두 끝난다) */
       var B = window.__boot, CASC = 0.016, fz, u;
+      if (B && B.back && !STATIC && IX[B.back] !== undefined) { comeBack(B, IX[B.back]); requestAnimationFrame(render); return; }
       reaim = function(){
         fz = frameFor(0); u = fz.s * Math.min(W, H) * 1.45 / 72; if (!B || STATIC) return;
         var fb = faceBox(fz, CHAPTERS[0]); B.to = { x: (fb.x0 + fb.x1) / 2, y: (fb.y0 + fb.y1) / 2, w: fb.x1 - fb.x0 - 1.25 }; if (B.redo) B.redo();   /* 로딩 테두리(원본 AI 심볼)가 옮겨 갈 자리 = 첫 화면 픽셀 로고의 앞면이 차지하는 상자 (선 굵기 1.25px 은 뺀다). 전에는 가장 많이 겹치는 크기로 맞춰 테두리가 3% 컸고, 지워지는 순간 로고가 줄어든 것처럼 보였다 (사용자 2027-01-01) */

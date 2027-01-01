@@ -33,6 +33,17 @@
       done: function(cb){ if (cb) { if (this.over) cb(); else this.cbs.push(cb); } this.fin = true; },
       reveal: function(cb){ if (this.shown) cb(); else this.rcbs.push(cb); } };   /* reveal(cb): 로딩 막이 걷히기 시작할 때 cb */
     window.__lang.then(function(){ window.__boot.css(); });
+    /* 돌아온 길이면 입장 없이 그 화면으로 (home.js 의 comeBack): 떠날 때 적어 둔 자리 'home-at'. 우리 페이지에서 #fa 처럼 화면을 골라 왔으면 그 화면.
+       새로 들어왔거나 새로고침한 것이면 비워 두어 처음처럼 입장한다 */
+    window.__boot.back = (function(){
+      try {
+        var n = performance.getEntriesByType('navigation')[0], how = n ? n.type : ['navigate', 'reload', 'back_forward'][performance.navigation.type];
+        var ours = document.referrer.indexOf(location.origin + '/') === 0, to = (location.hash.match(/^#(c[0-4]|cu|fa)$/) || [])[1], at = sessionStorage.getItem('home-at') || '';
+        if (!/^\/(index\.html)?$/.test(location.pathname)) return '';
+        if (sessionStorage.getItem('home-again')) { sessionStorage.removeItem('home-again'); return at; }   /* 3D 가 끊겨 home.js 가 스스로 다시 연 것 */
+        return how === 'reload' || !(ours || how === 'back_forward') ? '' : to || at;
+      } catch (e) { return ''; }
+    })();
   </script>
   <style>html,body{background:#000}
     /* 로딩: 로고가 받은 만큼 아래에서 위로 한 줄(34줄)씩 차오르고, 다 차야 사라지며 입장한다 (#boot + 아래 스크립트).
@@ -71,7 +82,7 @@
     (function(){
       var B = window.__boot, el = document.getElementById('boot'), logo = el.firstChild, p = 0, RED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       /* 홈('/')만 테두리 입장: 픽셀 로딩 로고 대신 원본 로고 테두리(서울예대 로고타입 AI 파일의 심볼 도형 7개 외곽선)를 받은 만큼 그린다. 다른 페이지는 예전 픽셀 로딩 그대로 */
-      var EDGE = B.edge = /^\/(index\.html)?$/.test(location.pathname), svg = null, LEN = [];
+      var EDGE = B.edge = /^\/(index\.html)?$/.test(location.pathname) && !B.back, svg = null, LEN = [];
       if (EDGE) {
         logo.style.display = 'none'; svg = document.getElementById('boot-edge').content.firstChild.cloneNode(true); el.appendChild(svg);
         var w0 = Math.min(innerWidth * 0.5, innerHeight * 0.42, 340); place(innerWidth / 2, innerHeight / 2, w0);
@@ -88,11 +99,12 @@
         logo.style.setProperty('--p', Math.ceil(p * 34 - 0.05) / 34); if (EDGE) trace(q);
         if (end && p > 0.985 && (!EDGE || q >= 1)) {
           logo.style.setProperty('--p', 1); if (EDGE) trace(1);
-          setTimeout(function(){ B.over = true; B.cbs.splice(0).forEach(function(f){ f(); }); if (EDGE && B.to) edgeWait(); else grow(); }, 140);   /* 꽉 찬 로고를 잠깐 보여 준 뒤 */
+          setTimeout(function(){ B.over = true; B.cbs.splice(0).forEach(function(f){ f(); }); if (EDGE && B.to) edgeWait(); else if (B.back) held(); else grow(); }, 140);   /* 꽉 찬 로고를 잠깐 보여 준 뒤 */
           return;
         }
         requestAnimationFrame(tick);
       })();
+      function held(){ if (B.hold && performance.now() < B.hold) setTimeout(held, 30); else out(); }   /* 돌아온 길: 홈이 막 뒤에서 그 화면을 제자리에 놓을 때까지 (home.js 가 B.hold 를 푼다) */
       function out(){ B.shown = true; el.className += ' out'; B.rcbs.splice(0).forEach(function(f){ f(); }); setTimeout(function(){ el.remove(); }, 480); }
       /* 테두리가 다 그려지면 첫 화면 로고 자리로 옮겨 가 기다린다 → 누르기·키·휠·터치 중 하나로 시작: 막이 투명해지고, 누른 자리에서 퍼지는 원 밖의 선만 남겨
          (그 원 안은 홈이 픽셀을 같은 빠르기로 톡톡 띄운다 — B.click · B.casc) 다 퍼지면 걷힌다 */
