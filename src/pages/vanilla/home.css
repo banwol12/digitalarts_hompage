@@ -28,6 +28,7 @@ button{font:inherit;color:inherit}
 p,h1,h2,h3,dl,dd,ol,ul{margin:0}
 ol,ul{padding:0;list-style:none}
 :focus-visible{outline:1px solid currentColor;outline-offset:3px}
+.chapter:focus{outline:none}                                    /* 메뉴를 엔터로 누르면 초점이 그 화면으로 옮겨 간다 (home.js) */
 ::selection{background:var(--key);color:#000}
 .i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .shell{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--pad)}
@@ -84,7 +85,7 @@ html[data-at="c0"] .progress::before{display:none}
 html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 03: 눈금이 상자의 어두운 속 위에 놓여도 보이게 */
 .progress:hover>a b,.progress:hover>a span,.progress:focus-within>a b,.progress:focus-within>a span{max-width:12em;opacity:1}
 .progress>a:hover{color:var(--fg)}
-.rail-sub{display:grid;grid-template-rows:0fr;margin-bottom:-13px;transition:grid-template-rows .45s var(--ease) .12s,margin-bottom .45s var(--ease) .12s}   /* 접혔을 땐 빈칸 하나 몫(gap)을 지운다 */
+.rail-sub{display:grid;grid-template-rows:0fr;margin-bottom:-13px;visibility:hidden;transition:grid-template-rows .45s var(--ease) .12s,margin-bottom .45s var(--ease) .12s,visibility 0s linear .57s}   /* 접혔을 땐 빈칸 하나 몫(gap)을 지운다 */
 .rail-sub>div{overflow:hidden;display:flex;flex-direction:column;align-items:flex-end;gap:9px;min-height:0}
 .rail-sub a{display:flex;align-items:center;gap:8px;font:500 11.5px/1 var(--font-core);color:var(--fg3);text-decoration:none;white-space:nowrap;opacity:0;transform:translateY(-8px);transition:opacity .2s var(--ease) calc((3 - var(--j)) * 35ms),transform .2s var(--ease) calc((3 - var(--j)) * 35ms),color .25s var(--ease)}
 .rail-sub a i{display:block;order:2;width:6px;height:1px;background:currentColor;transition:width .4s var(--ease)}
@@ -92,7 +93,7 @@ html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 
 .progress:hover .rail-sub a span,.progress:focus-within .rail-sub a span{max-width:12em;opacity:1}
 .rail-sub a.on{color:var(--fg)}
 .rail-sub a.on i{width:12px}
-.progress.sub-open .rail-sub{grid-template-rows:1fr;margin-bottom:0;transition-delay:0s}
+.progress.sub-open .rail-sub{grid-template-rows:1fr;margin-bottom:0;visibility:visible;transition-delay:0s}   /* 접힌 단계 메뉴에는 키보드 초점이 가지 않게 */
 .progress.sub-open .rail-sub a{opacity:1;transform:none;transition:opacity .4s var(--ease) calc(.12s + var(--j) * 70ms),transform .5s var(--ease) calc(.12s + var(--j) * 70ms),color .25s var(--ease)}
 /* 첫 화면: 펼친 목록 (시안 B) — 번호 + 이름, 올리면 왼쪽으로 살짝 */
 html[data-at="c0"] .progress{right:var(--pad);gap:clamp(12px,1.9vh,20px)}

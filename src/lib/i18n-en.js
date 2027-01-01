@@ -77,6 +77,8 @@ const text = {
   '이 분야의 작품이 아직 없습니다.': 'No works in this field yet.',
   '재학생 작품이 아직 없습니다.': 'No current student works yet.',
   '졸업생 작품이 아직 없습니다.': 'No alumni works yet.',
+  '작품을 불러오는 중입니다.': 'Loading works.',
+  '작품을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.': 'We couldn’t load the works. Please try again in a moment.',
   '화면 안에서 시작해': 'Starting inside the screen,',
   '공간과 관객 사이로 나간다.': 'moving out into space and audience.',
   '서울예술대학교 디지털아트전공 학생들의 작품 아카이브입니다. 코드와 데이터, 센서, 빛과 소리로 만든 작업을 연도와 분야로 정리했습니다.': 'An archive of work by Digital Arts students at Seoul Institute of the Arts — pieces made with code, data, sensors, light and sound, organized by year and field.',

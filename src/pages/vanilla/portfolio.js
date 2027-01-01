@@ -56,7 +56,7 @@
     return '<footer class="ftr"><div class="big"><span class="ln"><span>DIGITAL</span> <span>ARTS</span></span></div><div class="cols">' +
       '<div class="caption">' + (C.address || []).map(esc).join('<br>') + '</div>' +
       '<div class="caption">for the screen<br>and beyond</div>' +
-      '<div><div class="label">work with us</div><div style="margin-top:7px;display:grid;gap:7px;justify-items:start"><a class="btn" href="' + (C.email && C.email.indexOf('@') > 0 ? 'mailto:' + esc(C.email) : '#') + '">' + esc(C.email || '[전공 이메일]') + '</a><a class="btn" href="submit.html">submit a work ↗</a></div></div>' +
+      '<div><div class="label">work with us</div><div style="margin-top:7px;display:grid;gap:7px;justify-items:start">' + (C.email && C.email.indexOf('@') > 0 ? '<a class="btn" href="mailto:' + esc(C.email) + '">' + esc(C.email) + '</a>' : '') + '<a class="btn" href="submit.html">submit a work ↗</a></div></div>' +
       '<div style="display:grid;gap:7px;justify-items:start"><a class="btn" href="' + safeUrl(C.instagram) + '">instagram</a><a class="btn" href="' + safeUrl(C.youtube) + '">youtube</a><a class="btn" href="credits.html">credits ↗</a></div>' +
       '</div><div class="bottom micro"><span>© seoul institute of the arts · digital arts ' + new Date().getFullYear() + '</span><div style="display:flex;gap:18px"><a class="micro" href="credits.html">credits</a><a class="micro" href="index.html">back to main site</a></div></div></footer>';
   }
@@ -78,11 +78,13 @@
     if (m.tagName === 'CANVAS') { c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); return c; }
     c.width = 256; c.height = Math.max(2, Math.round(256 / ar)); c._v = m; return c;
   }
+  function none(){ return D.state === 'wait' ? '작품을 불러오는 중입니다.' : D.state === 'fail' ? '작품을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.'; }   /* 걸 작품이 없을 때의 한 줄 */
   function Home(){
     cancelAnimationFrame(raf);
     document.body.classList.add('is-home');
     app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
       '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
+      (D.works.length ? '' : '<p class="g-empty" role="status"><span>' + none() + '</span> <a href="submit.html">작품 게시하기 ↗</a></p>') +
       '<div class="foot micro"><span class="l" id="tagline"></span><span class="c">' + esc(D.strapline || '') + '</span><span class="r">seoul institute of the arts · digital arts</span></div></section>';
     var home = document.getElementById('home'), ring = document.getElementById('gring'), tagEl = document.getElementById('tagline');
     var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
@@ -209,7 +211,7 @@
     app.innerHTML = '<section class="page"><h1 class="display" style="max-width:30ch">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1>' +
       '<p class="micro" style="margin:12px 0 0"><a href="submit.html" style="border-bottom:1px solid var(--border-hairline)">학생 작품 게시하기 ↗</a></p>' +
       zoneTabs + '<div class="filters">' + metas.map(function(m){ return '<a class="' + (m === filter ? 'is-active" aria-current="true' : '') + '" href="#/works/' + zone + '/' + esc(m) + '">' + esc(m) + '</a>'; }).join('') + '</div>' +
-      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="body">' + (pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>' + footer();
+      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="body">' + (D.state === 'wait' || D.state === 'fail' ? none() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>' + footer();
     var pv = document.getElementById('preview');
     /* 미리보기: 새 작품을 위에 겹쳐 흐림에서 또렷하게 (0.32초), 다 나타나면 아래 것을 치운다 */
     function peek(w){
@@ -248,7 +250,8 @@
       '</div></section>' +
       '<section style="margin-top:var(--space-8x)"><div class="label">more to discover</div><div class="rows">' + more.map(rowItem).join('') + '</div></section></section>' + footer();
     var heroWork = w.image ? Object.assign({}, w, { video: null }) : w;
-    document.getElementById('hero').appendChild(frame(heroWork, '', w.title, w.n));
+    var fr = frame(heroWork, 'full', w.title, w.n), im = fr.querySelector('img'); if (im && w.ratio) im.style.aspectRatio = 'auto ' + w.ratio[0] + ' / ' + w.ratio[1];   /* 그림은 자르지 않고 제 비율로 (.frame.full). 오기 전에는 적힌 비율로 자리를 잡아 둔다 */
+    document.getElementById('hero').appendChild(fr);
     if (embed) {
       var secEl = document.getElementById('second');
       if (secEl) {
@@ -302,7 +305,7 @@
     routed = true;
   }
   /* ── 데이터: config.js 에 Supabase 연결이 있으면 관리자 페이지(admin.html)에서 저장한 작품·사이트 정보를 쓰고,
-     연결이 없거나 아직 작품이 없으면 portfolio-data.js 의 자리표시 데이터를 쓴다 ── */
+     연결이 없거나 아직 작품이 없으면 그렇다고 알려 준다 (D.state: wait 기다리는 중 · fail 못 읽음) ── */
   function pad3(n){ return ('00' + n).slice(-3); }
   function applyRemote(rows, site){
     if (rows && rows.length) D.works = rows.map(function(r, i){
@@ -326,17 +329,19 @@
     /* 지난번 받은 작품을 이 브라우저에 두었다가 바로 그린다 — DB 응답을 기다리는 빈 화면 없이 곧장 궤도가 펼쳐진다. 새로 받은 게 다를 때만 다시 그린다 */
     var cached = null; try { cached = JSON.parse(localStorage.getItem('pf-cache') || 'null'); } catch (e) {}
     if (cached && cached.w && cached.w.length) { applyRemote(cached.w, cached.s); start(); }
-    var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 자리표시 데이터로 먼저 연다 */
+    if (!started) D.state = 'wait';
+    var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 먼저 열고(불러오는 중), 오면 다시 그린다 */
+    var json = function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
     Promise.all([
-      fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.asc', { headers: h }).then(function(r){ return r.ok ? r.json() : []; }),
+      fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.asc', { headers: h }).then(json),
       fetch(base + 'site?select=key,value', { headers: h }).then(function(r){ return r.ok ? r.json() : []; })
     ]).then(function(res){
-      clearTimeout(late);
+      clearTimeout(late); D.state = '';
       var fresh2 = JSON.stringify({ w: res[0], s: res[1] }), same = cached && JSON.stringify({ w: cached.w, s: cached.s }) === fresh2;
       try { localStorage.setItem('pf-cache', fresh2); } catch (e) {}
       if (same) return start();
       applyRemote(res[0], res[1]); if (started) route(); else start();
-    }, start);
+    }, function(){ clearTimeout(late); D.state = 'fail'; if (!started) start(); else if (!D.works.length) route(); });
   }
   loadRemote(function(){ window.addEventListener('hashchange', route); route(); });
 

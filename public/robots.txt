@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://digitalarts-homepage.vercel.app/sitemap.xml

@@ -1280,7 +1280,10 @@
     }
     document.querySelectorAll('a[href^="#"]').forEach(function(a){ a.addEventListener('click', function(e){
       var n = IX[a.getAttribute('href').slice(1)];
-      if (n !== undefined && chapters[n]) { e.preventDefault(); goStep(n, a.hasAttribute('data-k') ? +a.getAttribute('data-k') : a.hasAttribute('data-sub') ? 1 : 0); }
+      if (n !== undefined && chapters[n]) {
+        e.preventDefault(); goStep(n, a.hasAttribute('data-k') ? +a.getAttribute('data-k') : a.hasAttribute('data-sub') ? 1 : 0);
+        if (e.detail === 0 && introDone) { chapters[n].tabIndex = -1; chapters[n].focus({ preventScroll: true }); }   /* 키보드로 눌렀으면 초점도 그 화면으로 — 다음 탭이 그 화면의 첫 단추로 간다 */
+      }
     }); });
     /* 데스크톱: 창 스크롤을 부드럽게 to 까지 — 굴리자마자 움직이고 천천히 멈춘다 (out 4차). 스크롤 자리는 render() 가 프레임마다 옮긴다 (조형물과 같은 박자) */
     var gld = null;
@@ -1424,7 +1427,8 @@
     var C = window.SITE_CONFIG || {};
 
     function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function showEmpty(){
+    function showEmpty(fail){
+      if (emptyEl && fail) emptyEl.querySelector('span').textContent = '작품을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';   /* DB 가 잠들었거나 끊긴 것을 '작품이 없다'고 말하지 않는다 */
       cardsContainer.innerHTML = '';
       cardsContainer.hidden = true;
       if (emptyEl) emptyEl.hidden = false;
@@ -1469,7 +1473,7 @@
       .then(function(data){ applyWorks(Array.isArray(data) ? data : []); })
       .catch(function(err){
         console.warn('Featured works fetch failed:', err);
-        if (!cardsContainer.children.length) showEmpty();
+        if (!cardsContainer.children.length) showEmpty(true);
       });
   }
 

@@ -80,7 +80,7 @@
     var list = '<div class="list"><div class="head"><span class="label">works</span><button class="btn" type="button" id="add">+ 새 작품</button></div>' +
       (pending.length ? '<div class="group"><div class="gh"><span class="label hot">검토 대기 · ' + pending.length + '</span><span class="label">게시 페이지에서 들어온 작품</span></div>' + pending.map(function(w){ return rowHtml(w, 0); }).join('') + '</div>' : '') +
       '<div class="group"><div class="gh"><span class="label">게시 목록 · ' + ok.length + '</span><span class="label">▲▼ 순서 = 번호</span></div>' +
-      (ok.length ? ok.map(function(w, i){ return rowHtml(w, i + 1); }).join('') : '<div class="empty">아직 게시된 작품이 없습니다. 새 작품을 추가하거나 대기 작품을 승인하면 사이트의 자리표시 작품 대신 여기 목록이 보입니다.</div>') + '</div>' +
+      (ok.length ? ok.map(function(w, i){ return rowHtml(w, i + 1); }).join('') : '<div class="empty">아직 게시된 작품이 없습니다. 새 작품을 추가하거나 대기 작품을 승인하면 사이트에 여기 목록이 보입니다.</div>') + '</div>' +
       (rejected.length ? '<div class="group"><div class="gh"><span class="label">반려 · ' + rejected.length + '</span></div>' + rejected.map(function(w){ return rowHtml(w, 0); }).join('') + '</div>' : '') +
       '</div>';
     var right = '<div><div class="tabs"><button type="button" class="' + (S.tab === 'works' ? 'is-on' : '') + '" data-tab="works">작품</button><button type="button" class="' + (S.tab === 'site' ? 'is-on' : '') + '" data-tab="site">사이트 정보</button></div>' +
