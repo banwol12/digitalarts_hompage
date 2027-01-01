@@ -46,9 +46,9 @@
     @keyframes boot-fill{0%{clip-path:inset(100% 0 0 0)}80%,100%{clip-path:inset(0)}}
     /* 홈 첫 입장 (사용자 10-26): 검정 화면에 원본 로고의 테두리만 — 받은 만큼 선이 그려지고, 누르면 누른 자리부터 픽셀로 바뀌며 시작 */
     .boot-edge{position:fixed;fill:none;stroke:#cfcfcf;stroke-linejoin:round;stroke-linecap:round;overflow:visible}   /* 굵기는 크기에 맞춰 스크립트가 (non-scaling-stroke 를 쓰면 Safari 가 점선 길이를 화면 픽셀로 재 선이 군데군데 끊겼다) */
-    .boot-hint{position:fixed;transform:translateX(-50%);font:500 11px/1 "Geist Mono",ui-monospace,Menlo,monospace;letter-spacing:.24em;text-transform:uppercase;color:#8a8a8a;white-space:nowrap;opacity:0;transition:opacity .6s}
+    .boot-hint{position:fixed;transform:translateX(-50%);font:500 13px/1 "Pretendard","Apple SD Gothic Neo","Noto Sans KR",sans-serif;letter-spacing:.03em;color:#c8c8c8;white-space:nowrap;opacity:0;transition:opacity .6s}
     .boot-hint.on{opacity:1;animation:boot-hint 2.4s ease-in-out .6s infinite}
-    @keyframes boot-hint{0%,100%{opacity:1}50%{opacity:.35}}
+    @keyframes boot-hint{0%,100%{opacity:1}50%{opacity:.55}}
     #boot.wait{cursor:pointer}
   </style><!-- 스타일·스크립트가 오기 전 흰 화면이 번쩍이지 않게 (사이트 첫 화면은 둘 다 검정) -->
   <link rel="preconnect" href="https://bahikfjsschmlvaazdub.supabase.co" crossorigin />
