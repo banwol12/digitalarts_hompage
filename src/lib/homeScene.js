@@ -229,9 +229,11 @@ void main(){
   P.xyz = mix(P.xyz, vec3(aHome, aLoc.z), big); V *= 1.0 - big;                          /* 덩어리의 알갱이들은 저마다 날아오지 않고 한 몸으로 있는다 (따로 도착하면 덩어리에 금이 간다) */
   float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), lit = step(aAppear, uTime);
   vec3 sh = vec3(vec2(C1.x * mix(clamp(0.5 + 0.5 * (aLoc.z + position.z * aSize.z) / C1.w, 0.0, 1.0), 1.0, smoothstep(0.03, 0.06, abs(C1.x)))), C1.x);   /* C1.x: 칸이 작아짐 (코드 조각으로 바뀌며 사라짐 · 01 ① 하프톤 등). 3% 이하의 틈은 앞쪽만 벌어진 홈 — 뒤까지 뚫으면 밝은 바탕이 흰 줄로 새어 보인다 (03 인터랙션·테크) */
-  vec3 base = vec3(P.xy, P.z * e) + C0.xyz, size = aSize.xyz * vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * lit * (1.0 - sh);
+  float xe = clamp((uTime - uExt.x - length(P.xy) * 0.028) / uExt.y, 0.0, 1.0), thin = mix(0.04, 1.0, e) * mix(0.05, 1.0, xe * xe * (3.0 - 2.0 * xe));   /* 입장 때의 두께: 납작하게 나타났다가 (uExt) 가운데부터 입체로 */
+  vec3 base = P.xyz + C0.xyz, size = aSize.xyz * vec3(1.0, 1.0, thin) * lit * (1.0 - sh);   /* 칸은 처음부터 제 크기로, 밝기만 차오른다 (bright) — 작게 시작하면 알갱이 사이가 벌어져 촘촘한 그물이 보였다 */
+  base.z += (C1.w - aLoc.z) * (1.0 - thin);                                               /* 얇은 층들은 앞면 자리에 모여 있다가 뒤로 펼쳐진다 — 전에는 두께가 앞으로 자라 로고가 원근만큼 (0.8%) 커졌다 */
   base -= aLoc * sh;                                                                      /* 알갱이마다 제자리에서 줄면 사이로 # 모양 틈이 났다 → 칸 가운데로 모이며 줄어 칸 하나가 통째로 작아진다 */
-  base.z -= (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z; size.z *= 1.0 + C1.z;                 /* C1.z: 칸 높이 늘이기 — 윗면은 그대로 두고 아래로 (02 ① 벽·기둥이 바닥에서 솟는다) · C1.w = 칸 반깊이 */
+  base.z -= (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z * thin; size.z *= 1.0 + C1.z;                 /* C1.z: 칸 높이 늘이기 — 윗면은 그대로 두고 아래로 (02 ① 벽·기둥이 바닥에서 솟는다) · C1.w = 칸 반깊이 */
   float bright = smoothstep(0.0, 0.4, u) * lit, flash = 0.0, bev = 0.3, glowV = 0.0;
   vec3 tailB = base - V.xyz * 0.008;                                                      /* 꼬리 끝: 챕터 전환 땐 반 프레임 전 자리 (180° 셔터) (멈추면 꼬리 없음), 입장 땐 아래에서 */
   vec3 ax = normalize(vec3(fract(s * 7.13), fract(s * 3.37), fract(s * 5.71)) - 0.5 + 1e-3);
@@ -264,9 +266,8 @@ void main(){
   }
   float fm = C2.z, wk = fm > 0.002 ? fm * lineAt(aHome) : 0.0, fz = mix(1.0, 0.05, uFlat);
   base.z *= fz; tailB.z *= fz;                                                            /* 2D(납작): 알갱이 층의 깊이 자리도 납작하게 — 두께만 줄이면 앞면이 카메라 쪽으로 나와 원근만큼 커 보인다 */
-  float xe = clamp((uTime - uExt.x - length(P.xy) * 0.028) / uExt.y, 0.0, 1.0);
   vFl = max(uFlat, 1.0 - xe * xe * (3.0 - 2.0 * xe)); vTone = C1.y;                       /* 납작함: 2D 이거나 · 아직 솟지 않은 입장 로고 */
-  size.z *= mix(1.0, 0.05, vFl);
+  size.z *= mix(1.0, 0.05, uFlat);
   vMed = vec2(C0.w, C0.w > 0.002 ? screen((P.xy - aLoc.xy) / uMed.z + aLoc.xy) : 0.0);
   vWire = wk; vEdge = aEdge; vCell = aLoc.xy + position.xy * aSize.xy;
   vec3 lp = R * (position * size);
@@ -282,7 +283,7 @@ void main(){
     pm.z = mix(pm.z, C0.z + lz, fm); vec4 hh = vec4(riseAt(aHome + vec2(1.6, 0.0)), riseAt(aHome - vec2(1.6, 0.0)), riseAt(aHome + vec2(0.0, 1.6)), riseAt(aHome - vec2(0.0, 1.6))); float hi = 0.25 * (hh.x + hh.y + hh.z + hh.w); ao = mix(ao, (0.45 + 0.55 * smoothstep(0.0, 2.0, lz)) * clamp(1.0 - 0.3 * (hi - lz), 0.45, 1.25), fm); 
     vTone += fm * (1.0 - wk) * mix(-0.2, 0.34, smoothstep(0.6, 6.2, top));          /* 높을수록 밝다 — 눈 덮인 봉우리 */
   }
-  mat3 Q = tiltOf(C2.xy); vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, (P.z - aLoc.z) * e + C0.z - C1.w * (1.0 - C1.x) * C1.z);   /* 칸이 제 가운데를 축으로 기운다 */
+  mat3 Q = tiltOf(C2.xy); vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, P.z - aLoc.z + C0.z - C1.w * (1.0 - C1.x) * C1.z);   /* 칸이 제 가운데를 축으로 기운다 */
   pm = pv + Q * (pm - pv);
   vec4 w = uModel * vec4(pm * uScale, 1.0);
   mat3 MR = mat3(uModel) * Q * R;
@@ -429,14 +430,14 @@ void main(){
   if (uIT >= 0.0 && uIT < ${INTRO_END.toFixed(2)}) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }      /* 입장 중엔 그림자 없음 (끝나면 서서히 드러난다) */
   vec4 P = texture2D(tPos, aRef.xy), C0 = texture2D(tCell, vec2(aRef.z, 0.1667)), C1 = texture2D(tCell, vec2(aRef.z, 0.5)), C2 = texture2D(tCell, vec2(aRef.z, 0.8333)); P.xyz = mix(P.xyz, vec3(aHome, aLoc.z), smoothstep(0.35, 1.2, -C1.x));
   float u = clamp((uTime - aAppear) / 0.6, 0.0, 1.0), e = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u), fm = C2.z;
-  vec3 grow = vec3(mix(0.8, 1.0, e), mix(0.8, 1.0, e), mix(0.04, 1.0, e)) * step(aAppear, uTime);
+  vec3 grow = vec3(1.0, 1.0, mix(0.04, 1.0, e)) * step(aAppear, uTime);
   vec3 sz = aSize.xyz * grow * (1.0 - C1.x); sz.z *= 1.0 + C1.z;
-  vec3 pm = vec3(P.xy, P.z * e) + C0.xyz - aLoc * C1.x - vec3(0.0, 0.0, (C1.w - aLoc.z) * (1.0 - C1.x) * C1.z) + position * sz;
+  vec3 pm = P.xyz + C0.xyz - aLoc * C1.x + vec3(0.0, 0.0, (C1.w - aLoc.z) * (1.0 - mix(0.04, 1.0, e) * (1.0 + (1.0 - C1.x) * C1.z))) + position * sz;
   if (fm > 0.002) {
     if (fm > 0.98 && (aFace < 16.0 || lineAt(aHome) > 0.97)) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }   /* 선 그림인 곳은 그림자를 드리우지 않는다 */
     pm.z = mix(pm.z, C0.z + (aFace < 16.0 ? 0.0 : (position.z + 0.5) * riseAt(aHome)), fm);
   }
-  vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, (P.z - aLoc.z) * e + C0.z - C1.w * (1.0 - C1.x) * C1.z);
+  vec3 pv = vec3(P.xy - aLoc.xy + C0.xy, P.z - aLoc.z + C0.z - C1.w * (1.0 - C1.x) * C1.z);
   gl_Position = projectionMatrix * viewMatrix * uModel * vec4((pv + tiltOf(C2.xy) * (pm - pv)) * uScale, 1.0);
 }`;
 

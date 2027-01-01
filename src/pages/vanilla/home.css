@@ -12,14 +12,15 @@
   --pad:clamp(16px,2.8vw,40px); --hdr:64px; --max:1480px;
   --ease:cubic-bezier(.2,.8,.2,1); --ease-io:cubic-bezier(.65,0,.35,1);
   /* 바탕에 따라 바뀌는 색 (기본 = 페이퍼) */
-  --bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.5); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#7c7c7c;
+  --bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d;   /* 밝은 바탕의 작은 글자(--fg3 · --lbl)는 대비 4.5:1 이상 (전에는 3.9:1) */
 }
 .cs-inverse,.chapter[data-mode="ink"]{--bg:#000; --fg:#f4f4f2; --fg2:rgba(244,244,242,.72); --fg3:rgba(244,244,242,.5); --line:rgba(244,244,242,.16); --line2:rgba(244,244,242,.36); --lbl:var(--key)}
-.chapter[data-mode="paper"]{--bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.5); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#7c7c7c}
+.chapter[data-mode="paper"]{--bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d}
 
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-snap-type:y mandatory;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.booting{overflow:hidden}                                   /* 첫 입장 동안은 스크롤을 막는다 */
+html{scrollbar-width:none} html::-webkit-scrollbar{display:none}   /* 스크롤바를 늘 보여 주는 컴퓨터(윈도우 · 마우스를 꽂은 맥)에서는 입장이 끝나는 순간 스크롤바가 생기며 화면이 15px 줄어 로고가 눌렸다. 자리는 오른쪽 눈금이 알려 준다 */
 body{margin:0;background:var(--paper);color:var(--fg);font:500 15px/1.65 var(--font-core);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden;transition:background-color .5s var(--ease)}
 body.cs-inverse,html.cs-inverse body{background:#000}
 a{color:inherit}
@@ -383,9 +384,9 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .yr-h{display:flex;align-items:baseline;gap:8px;padding-bottom:9px}
   .yr-h b{font-size:20px}
   .yr-h em{margin-left:auto}
-  .yr ul{padding-top:8px}
-  .yr li{display:inline-block;padding:0;border:0;font-size:13px;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다 — 가운뎃점은 앞 과목 끝에 붙는다 */
-  .yr li:not(:last-child)::after{content:"·";margin:0 .45em;color:var(--fg3)}
+  .yr ul{padding-top:8px;margin-left:-15px;clip-path:inset(0 0 0 15px)}
+  .yr li{position:relative;display:inline-block;padding:0 0 0 15px;border:0;font-size:13px;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다. 가운뎃점은 뒤 과목 앞에 붙고 줄 첫머리의 점은 잘라 낸다 — 줄 끝에 점이 남지 않게 */
+  .yr li::before{content:"·";position:absolute;left:0;width:15px;text-align:center;color:var(--fg3)}
 
   /* 폰의 02 · 03 (.tabs): 조형물이 위쪽 무대를 통째로 쓰고 글은 그 아래로. 학년 · 진로는 탭이 되어 지금 것(.now)의 내용만 보인다 — 조형물이 자라고 바뀌는 때에 맞춰 저절로 넘어가고, 누르면 그것으로 (home.js).
      3D 가 안 되는 기기에는 .tabs 가 붙지 않아 위의 배치대로 모두 펼쳐 보인다 */

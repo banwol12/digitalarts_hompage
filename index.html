@@ -87,14 +87,16 @@
       /* 테두리가 다 그려지면 첫 화면 로고 자리로 옮겨 가 기다린다 → 누르기·키·휠·터치 중 하나로 시작: 막이 투명해지고, 누른 자리에서 퍼지는 원 밖의 선만 남겨
          (그 원 안은 홈이 픽셀을 같은 빠르기로 톡톡 띄운다 — B.click · B.casc) 다 퍼지면 걷힌다 */
       function edgeWait(){
-        var T = B.to, r0 = svg.__r, t0 = performance.now(), DUR = RED ? 0 : 900;
+        var T = B.to, r0 = svg.__r, t0 = performance.now(), DUR = RED ? 0 : 900, set = false;
         var hint = document.createElement('div'); hint.className = 'boot-hint'; el.appendChild(hint);
         (window.__lang || Promise.resolve('ko')).then(function(l){ var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; hint.textContent = l === 'en' ? (touch ? 'Tap to enter' : 'Click to enter') : (touch ? '눌러서 시작' : '클릭해서 시작'); });
+        function rest(){ place(T.x, T.y, T.w); hint.style.left = T.x + 'px'; hint.style.top = (T.y + T.w * 0.53 + Math.max(36, T.w * 0.16)) + 'px'; }
+        B.redo = function(){ T = B.to; if (set) rest(); };                            /* 기다리는 동안 창 크기가 바뀌면 홈이 새 자리(B.to)를 적고 부른다 */
         (function step(now){
           var u = DUR ? Math.min(1, (now - t0) / DUR) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2;
           place(r0[0] + (T.x - r0[0]) * e, r0[1] + (T.y - r0[1]) * e, r0[2] + (T.w - r0[2]) * e);
           if (u < 1) return requestAnimationFrame(step);
-          hint.style.left = T.x + 'px'; hint.style.top = (T.y + T.w * 0.53 + Math.max(36, T.w * 0.16)) + 'px'; hint.className += ' on';
+          set = true; rest(); hint.className += ' on';
           el.className += ' wait'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', hint.textContent || '시작'); el.tabIndex = 0; try { el.focus({ preventScroll: true }); } catch (e2) {}
           var go = function(ev){
             if (ev.type === 'keydown' && ['Enter', ' ', 'ArrowDown', 'PageDown'].indexOf(ev.key) < 0) return;
@@ -106,7 +108,7 @@
           ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function(n){ window.addEventListener(n, go, { capture: true, passive: true }); });
         })(t0);
         function start(x, y){
-          B.click = { x: x, y: y }; B.shown = true; hint.className = 'boot-hint'; el.className = el.className.replace(' wait', ''); el.style.transition = 'background-color .3s'; el.style.backgroundColor = 'transparent';
+          B.click = { x: x, y: y }; B.shown = true; B.redo = null; hint.className = 'boot-hint'; el.className = el.className.replace(' wait', ''); el.style.transition = 'background-color .3s'; el.style.backgroundColor = 'transparent';
           B.rcbs.splice(0).forEach(function(f){ f(); });
           var sp = B.casc || 900, t1 = performance.now(), far = Math.max(Math.hypot(x, y), Math.hypot(innerWidth - x, y), Math.hypot(x, innerHeight - y), Math.hypot(innerWidth - x, innerHeight - y));
           (function wipe(now){

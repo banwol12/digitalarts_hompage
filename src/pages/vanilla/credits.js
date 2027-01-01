@@ -6,6 +6,8 @@
     var p = document.getElementById('logo-path'); if (p) p.setAttribute('d', d);
   }).catch(function(){});
 
+  document.querySelectorAll('[data-year]').forEach(function(el){ el.textContent = el.textContent.replace(/\d{4}/, new Date().getFullYear()); });   /* 저작권 표시의 해는 저절로 바뀐다 */
+
   // 애니메이션 효과 (카드 부드러운 등장)
   var A = window.anime;                                                 /* anime.js 4 (src/lib/anime.js) — 예전 3 방식 anime({ targets }) 은 오류가 났다 */
   if (A && A.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

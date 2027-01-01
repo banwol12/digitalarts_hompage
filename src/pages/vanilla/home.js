@@ -209,6 +209,15 @@
       }
       return { x0: minx, x1: maxx, y0: miny, y1: maxy };
     }
+    /* 로고의 앞면이 화면에서 실제로 차지하는 상자 (칸 526개의 앞면 네 귀퉁이). 앞면은 모두 한 평면(1.35칸 앞)에 있다 — renderSC 의 FRONT */
+    function faceBox(fr, c){
+      var F = Math.min(W, H) * 1.45, D = 72, cp = Math.cos(c.pitch), sp = Math.sin(c.pitch), x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      for (var k = 0; k < N; k++) for (var q = 0; q < 4; q++) {
+        var x = (boxes[k].gx + (q & 1 ? 0.5 : -0.5)) * fr.s, y = (boxes[k].gy + (q & 2 ? 0.5 : -0.5)) * fr.s, z = -1.35 * fr.s, s2 = F / (y * sp + z * cp + D), X = fr.cx + x * s2, Y = fr.cy + (y * cp - z * sp) * s2;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+      }
+      return { x0: x0, x1: x1, y0: y0, y1: y1 };
+    }
     /* 글 맞춤 (사용자 10-12: 기종마다 따로 맞추지 말고 화면 비율·크기에 맞춰): 단계 챕터(01·03)의 글 묶음을 남는 높이에 맞게 CSS zoom 으로 줄인다.
        폰은 위쪽 로고 자리(헤더 아래의 34%)를 먼저 떼어 두고 남는 높이에, 데스크톱은 글이 화면보다 길 때만. 폰 글은 80% 밑으로 줄이지 않고 그래도 넘치면 로고 자리를 내준다.
        로고 자리가 글 묶음 안에 있는 화면은 묶음 전체를 화면 높이에 맞춘다.
@@ -360,7 +369,7 @@
         }
       }
     }
-    var introDone = false, INTRO_T = 1.55 * IK, sceneT = 0, introAt = 0, extT = 1e9;   /* extT: 첫 화면 로고가 납작한 2D 에서 입체로 솟기 시작하는 시각 (그 전엔 로딩 로고와 똑같은 2D) */
+    var reaim = null, introDone = false, HOLD = 0, hovT = 0, INTRO_T = 1.55 * IK, sceneT = 0, introAt = 0, extT = 1e9;   /* extT: 첫 화면 로고가 납작한 2D 에서 입체로 솟기 시작하는 시각 (그 전엔 로딩 로고와 똑같은 2D) */
     /* ── 01 의 로고 플레이 (12-28): 단계에 들어선 때(lookT)부터 흐르는 시간으로 움직인다. 검수: ?ph=초 로 멈춘 시각을 고른다 ── */
     var lookT = -1e3, PH = (/[?&]ph=([\d.]+)/.exec(location.search) || [])[1];
     /* ③ 반응의 물결: 로고를 넉넉히 덮는 물(40×42칸)에 실제 파동을 푼다. 빛이 움직이면 뱃길처럼 물결이 갈라지고, 누르면 크게 번진다. m = 빛이 지나간 자리의 기억 (천천히 식는다) */
@@ -674,7 +683,7 @@
       }
       ctx.globalAlpha = 1;
       cost = performance.now() - p0; if (PERF) { perfLog.push(+cost.toFixed(2)); if (perfLog.length > 600) perfLog.shift(); }   /* 검수용: 최근 600 프레임의 그리기 비용(ms) */
-      if (!introDone && t > INTRO_T) introFinish();
+      if (!introDone && !HOLD && t > INTRO_T) introFinish();
       requestAnimationFrame(render);
     }
     /* 커서·누른 곳 (00 무대: 커서 아래 픽셀이 밀려 나온다 · 01 ③ 반응: 조각들이 커서를 바라본다) */
@@ -812,7 +821,7 @@
       SWQ.n = 0; SWQ.world = 1; SWQ.bevel = 0.3; SWQ.mirror = 0;
       if (PICK.t && performance.now() - PICK.t > (active === IX.cu ? 12e3 : 100)) { PICK.t = 0; unpick('cu'); unpick('c2'); }
       QM = qmodel(yaw, pitch, spin);
-      var cur = over ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null, hov = active === 0 ? cur : null;   /* 커서가 가리키는 로고 칸. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
+      var cur = over ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null, hov = active === 0 && (ptr.qa || ptr.t > hovT) ? cur : null;   /* 커서가 가리키는 로고 칸. 입장하려고 누른 자리는 세지 않는다 (커서를 다시 움직인 다음부터) — 입장이 끝나자마자 그 둘레가 불룩해져 로고가 커지는 것처럼 보였다. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
       var near = hov && Math.abs(hov.x) < 24 && Math.abs(hov.y) < 24;                    /* 첫 화면의 불길: 로고(픽셀 불꽃)를 따라 넓은 물결 하나가 아래에서 위로 천천히 타오른다 — 마루의 픽셀은 솟고 밝아진다. 커서를 올리면 잦아들고 커서를 따른다 */
       FLM += ((active === 0 && !reduce && introDone ? sstep(0.6, 2.6, t - introAt) * (near ? 0.25 : 1) : 0) - FLM) * (1 - Math.exp(-sdt * 4));
       /* 01 재료: 코드 → 큐브 → 알갱이 → 로고. 다 모인 로고는 커서가 닿은 곳만 다시 알갱이로 풀린다 */
@@ -824,7 +833,7 @@
       /* 01 ② 세계: 처음엔 선 그림뿐 → 왼쪽부터 땅이 솟아오른다 → 그 뒤로는 오른쪽 일부가 천천히 선으로 돌아갔다 다시 솟는다 */
       if (ldk > 0.02) WR[1] = still ? 5 : lt < 3.4 ? -24 + 48 * sstep(0.25, 3.4, lt) : 24 - 19 * (0.5 - 0.5 * Math.cos(Math.max(0, lt - 6) * 0.42)); else WR[1] = 60;
       /* 01 ④ 창작 스튜디오 — 디지털아트페스티벌의 전시장. 첫 화면이 쉬는 동안 작품과 상자의 셰이더를 한 장에 하나씩 미리 준비해 둔다 (처음 들어설 때 멈칫하지 않게) */
-      if (fk > 0.001 || HST.on) hallRun(t, lt, sdt, still, over, F, D, S, OX, OY); else if (introDone && !gTo && !CST.on && !HAL.warm()) S3D.cast.warm();
+      if (fk > 0.001 || HST.on) hallRun(t, lt, sdt, still, over, F, D, S, OX, OY); else if ((HOLD === 1 || introDone && t - introAt > 2.6) && !gTo && !CST.on && !HAL.warm()) S3D.cast.warm();
       /* 03 진로: 로고가 깊은 상자가 된다 */
       if (g.cast > 0.01 || CST.on) castRun(t, lt, sdt, still, over, F, D, S, OX, OY, yaw, pitch); else if (CAST.now !== -1) { CAST.now = -1; mark('c2', -1, -1); }
       /* 02 커리큘럼: 학년마다 알갱이가 바닥을 따라 흘러와 로고가 아래부터 자란다. 3학년에 완성되어 머물다가, 21초마다 처음부터. 학년에 커서를 올리면 그 학년까지 자란 모습 */
@@ -838,7 +847,7 @@
         if (active === IX.cu) mark('cu', 0, PICK.cu >= 0 ? PICK.cu : YT[2] > 0.5 ? 2 : YT[1] > 0.5 ? 1 : YT[0] > 0.3 ? 0 : -1);
         if (!SRC.length || active === IX.cu) springs(F, D, S, OX, OY);
         growRun(grk);
-        SWQ.mirror = 0.3 * grk; SWQ.bevel = 0.22;
+        SWQ.mirror = (MOBILE() ? 0.17 : 0.3) * grk;   /* 폰은 비친 상 위에 글이 놓여 옅게 */ SWQ.bevel = 0.22;
       } else YT[0] = YT[1] = YT[2] = 0;                                                /* 다시 들어올 때는 늘 1학년부터 */
       /* 06 입학: 문장 끝의 마침표(= 당신)가 떨어져 나와 포물선을 그리며 로고의 빈칸에 박힌다 → 거기서부터 물결이 번진다 (4.6초마다) */
       var sdp = still || (gTo && gTo.seed < 0.5) ? 1 : easeInOut(Math.max(0, Math.min(1, (lt - 0.95) / 1.65))), dot = sdk > 0.001 && sdp < 1 ? unproj(DOT.x, DOT.y, yaw, pitch, F, D, S, OX, OY) : null, rip = still ? 1e3 : lt < 2.6 ? -1e3 : ((lt - 2.6) % 4.6) * 15;
@@ -1031,7 +1040,7 @@
     }
     function introFinish(){
       if (introDone) return;
-      introDone = true; introAt = sceneT; revealWordmark(); document.documentElement.classList.remove('booting');
+      introDone = true; HOLD = 0; introAt = sceneT; hovT = performance.now(); revealWordmark(); document.documentElement.classList.remove('booting');
       window.removeEventListener('wheel', lockWheel); window.removeEventListener('keydown', lockKeys);   /* 이제부터 스크롤은 브라우저가 알아서 (JS 를 기다리지 않는다) */
       if (pendingHash !== null) { var ph = pendingHash; pendingHash = null; setTimeout(function(){ goTo(IX[ph]); }, 450); }   /* #c3 같은 주소로 들어와도 인트로를 본 뒤에 그 챕터로 */
     }
@@ -1045,20 +1054,25 @@
       measureWord();
       if (STATIC) setFormation(active, false, true); else setFormation(0, true);   /* 검수 화면(?static=1)은 입장 없이 다 자리 잡은 모습으로 */
       if (S3D && scLand) INTRO_T = scLand;                                    /* 3D: 모래가 대부분 내려앉을 때 제목·헤더가 올라온다 */   /* 1.3초: 제목·헤더가 올라오기 시작 (바깥 로고 픽셀이 닿는 1.6초와 겹쳐 1.9초에 모두 끝난다) */
-      var B = window.__boot, fz = frameFor(0), u = fz.s * Math.min(W, H) * 1.45 / 72;
-      if (B && !STATIC) B.to = { x: fz.cx - 1.0 * u, y: fz.cy + 0.52 * u, w: 33.1 * u };   /* 로딩 테두리(원본 AI 심볼)가 옮겨 갈 자리 = 첫 화면 로고 — 화면에서 픽셀 로고와 가장 많이 겹치는 위치·크기를 실측해 맞춤 */
+      var B = window.__boot, CASC = 0.016, fz, u;
+      reaim = function(){
+        fz = frameFor(0); u = fz.s * Math.min(W, H) * 1.45 / 72; if (!B || STATIC) return;
+        var fb = faceBox(fz, CHAPTERS[0]); B.to = { x: (fb.x0 + fb.x1) / 2, y: (fb.y0 + fb.y1) / 2, w: fb.x1 - fb.x0 - 1.25 }; if (B.redo) B.redo();   /* 로딩 테두리(원본 AI 심볼)가 옮겨 갈 자리 = 첫 화면 픽셀 로고의 앞면이 차지하는 상자 (선 굵기 1.25px 은 뺀다). 전에는 가장 많이 겹치는 크기로 맞춰 테두리가 3% 컸고, 지워지는 순간 로고가 줄어든 것처럼 보였다 (사용자 2027-01-01) */
+      };
+      reaim();
       /* 첫 입장 (사용자 10-26): 로딩 화면이 원본 로고 테두리를 그려 놓고 기다리는 동안 픽셀은 숨겨 두고, 누르면 누른 자리에서 퍼지는 원을 따라
          칸이 톡톡 나타난 뒤(index.html 이 같은 빠르기로 테두리를 지운다) 가운데부터 입체로 솟는다. 테두리 입장이 아니면 바로 솟는다 (사용자 10-12) */
-      var CASC = 0.016, edge = !STATIC && !!(B && B.edge && S3D && !B.shown);
-      if (edge) { S3D.hide(); B.casc = u / CASC; }
+      var edge = !STATIC && !!(B && B.edge && S3D && !B.shown);
+      if (edge) { HOLD = 1; S3D.hide(); B.casc = u / CASC; }                          /* HOLD 1: 누르기를 기다리는 중 · 2: 눌러서 칸이 차오르는 중 (introFinish 가 푼다). 그동안은 시간이 흘러도 입장이 끝난 것이 아니다 — 전에는 2.6초 넘게 기다리면 막 뒤에서 혼자 끝나, 휠로 시작하면 첫 화면을 건너뛰고 바닥의 빛도 켜지는 과정 없이 나왔다 */
       var shown = function(){
         var now = (performance.now() - start) / 1000, mx = 0;
         introMotion();
         if (edge) {
+          HOLD = 2;
           var cx = B.click ? (B.click.x - fz.cx) / u : 0, cy = B.click ? (B.click.y - fz.cy) / u : 0, dl = new Float32Array(N), md = 1;
           for (var k = 0; k < N; k++) { dl[k] = Math.sqrt((boxes[k].gx - cx) * (boxes[k].gx - cx) + (boxes[k].gy - cy) * (boxes[k].gy - cy)); if (dl[k] > md) md = dl[k]; }
           CASC = 0.46 / md; B.casc = u / CASC;                                          /* 누른 자리에서 가장 먼 칸까지 0.5초 (사용자 10-26: 촤라락을 조금 더 길게) — 테두리를 지우는 원도 같은 빠르기 */
-          for (k = 0; k < N && !reduce; k++) { dl[k] = dl[k] * CASC + Math.random() * 0.04; if (dl[k] > mx) mx = dl[k]; }
+          for (k = 0; k < N; k++) { dl[k] = reduce ? 0 : dl[k] * CASC + Math.random() * 0.04; if (dl[k] > mx) mx = dl[k]; }   /* 동작 줄이기: 한 번에 (전에는 거리를 초로 읽어 로고가 가운데부터 16초에 걸쳐 나타났다) */
           S3D.cascade(now, dl);
         }
         extT = reduce ? -1e9 : now + (edge ? mx + 0.3 : 0.05);
@@ -1338,10 +1352,11 @@
         return T;
       };
       window.addEventListener('wheel', function(e){
-        if (!introDone || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        var now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? VH() : 1), ad = Math.abs(d), dir = d > 0 ? 1 : -1;
+        if (!introDone) { wq.last = wq.fired = now; wq.prev = ad; wq.dir = dir; wq.armed = false; return; }   /* 굴려서 입장한 그 굴림(관성까지)으로는 첫 화면을 넘기지 않는다 */
         if (facScrolls(e.target, e.deltaY)) return;
         e.preventDefault();
-        var now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? VH() : 1), ad = Math.abs(d), dir = d > 0 ? 1 : -1;
         if (now - wq.last > 200 || dir !== wq.dir) { wq.acc = 0; wq.armed = true; wq.dir = dir; }
         else if (!wq.armed && ((now - wq.fired > 900 && ad >= 40) || (now - wq.fired > 450 && ad > 14 && ad > wq.prev * 1.6))) wq.armed = true;   /* 관성은 줄어들기만 한다 — 다시 커지면 손가락으로 또 민 것 */
         wq.last = now; wq.prev = ad; wq.acc += ad;
@@ -1368,7 +1383,7 @@
       if (to === null || Math.abs(to - y) < 2) return false;
       glide(to, 700); return true;
     }
-    window.addEventListener('resize', function(){ resize(); measureWord(); setFormation(active, false, true); pick(); moveInd(active, true); });
+    window.addEventListener('resize', function(){ resize(); measureWord(); setFormation(active, false, true); if (HOLD === 1) reaim(); pick(); moveInd(active, true); });   /* 누르기를 기다리는 동안 창 크기가 바뀌면 (폰을 돌리거나 전체 화면) 테두리도 새 자리로 — 안 그러면 누르는 순간 로고가 튄다 */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ resize(); measureWord(); if (active !== 0) setFormation(active, false, true); });
     if (S3D && document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 100px Geist'), document.fonts.load('500 20px "Geist Mono"')]).then(function(){ WORD.ok = false; measureWord(); }, function(){});   /* 바닥 글자는 글꼴이 준비되면 다시 그린다 */
     enterHook = function(){ if (active === I3) motionEnter(I3, 1); };
@@ -1459,6 +1474,8 @@
   }
 
   loadFeaturedWorks();
+
+  document.querySelectorAll('[data-year]').forEach(function(el){ el.textContent = el.textContent.replace(/\d{4}/, new Date().getFullYear()); });   /* 저작권 표시의 해는 저절로 바뀐다 */
 
   /* 한글이 든 라벨·버튼·캡션에 .ko — 본문 서체 · 좁은 자간 (home.css). 언어를 바꾸거나 작품 카드처럼 글이 새로 그려지면 다음 프레임에 다시 (10-26 글꼴 정리) */
   var KO_SEL = '.cs-label,.cs-caption,.site-nav a,.subnav a,.btn,.tag', HG = /[가-힣]/, koQ = 0;
