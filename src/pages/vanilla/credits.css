@@ -9,8 +9,8 @@
 .crew-card .tag{font:var(--ts);color:var(--fg3)}
 .section-divider{display:none}
 .colophon-grid{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px 40px;align-items:start;border-top:1px solid var(--line);padding-top:24px}
-.colophon-grid .content{display:grid;gap:20px}
-.colophon-grid .item{display:grid;gap:2px}
+.colophon-grid .content{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+.colophon-grid .item{display:grid;grid-template-columns:minmax(0,1fr);gap:2px}
 .colophon-grid .item-title{font-weight:600;color:var(--fg)}
 .colophon-grid .item-desc{color:var(--fg2)}
 @media (max-width:799px){.crew-grid,.colophon-grid{grid-template-columns:minmax(0,1fr)}.crew-card{padding-bottom:30px}}

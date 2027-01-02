@@ -19,7 +19,7 @@
   --font:"Pretendard","Noto Sans KR","Helvetica Neue",Arial,sans-serif;
   --font-mono:"Geist Mono","Pretendard","Noto Sans KR",ui-monospace,Menlo,monospace;
   --font-brand:"Geist","Pretendard","Helvetica Neue",Arial,sans-serif;
-  --pad:max(clamp(16px,2.8vw,40px),calc(var(--sl) + 6px),calc(var(--sr) + 6px)); --bar:64px; --hdr:calc(var(--bar) + var(--st)); --max:1480px; --nav:clamp(18px,2.2vw,34px);
+  --pad:max(clamp(16px,2.8vw,40px),calc(var(--sl) + 6px),calc(var(--sr) + 6px)); --bar:64px; --hdr:calc(var(--bar) + var(--st)); --max:1480px; --edge:16px; --th:38px; --nx:clamp(9px,1.16vw,19px);
   --ease:cubic-bezier(.2,.8,.2,1); --ease-io:cubic-bezier(.65,0,.35,1);
   --l1:1.2; --s1:-.015em;  --l2:1.32; --s2:-.01em;  --l3:1.4; --s3:-.003em;  --sm:.12em;
   --g1:clamp(10px,1.6vh,18px); --g2:clamp(12px,2vh,20px);                                      /* 라벨 ↔ 제목 · 제목 ↔ 글 · 글 ↔ 글의 사이 (어느 화면이나 같게) */
@@ -34,11 +34,11 @@
 @supports (font:-apple-system-body) and (-webkit-touch-callout:none){html{font:-apple-system-body}:root{--rem:min(calc(1rem * 16 / 17),var(--big))}}   /* 아이폰 · 아이패드: 설정의 텍스트 크기를 따라간다. 기본 크기(17px)에서는 다른 기기와 똑같다 */
 :root:lang(en){--l1:1.12; --s1:-.025em;  --l2:1.25; --s2:-.018em;  --l3:1.35; --s3:-.008em}
 /* 바탕에 따라 바뀌는 색: 기본은 밝은 종이(페이퍼), 검은 바탕(잉크)은 .cs-inverse 나 data-mode="ink". 작은 글자(--fg3 · --lbl)도 대비 4.5:1 이상 */
-:root,.chapter[data-mode="paper"]{--bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d}
-.cs-inverse,.chapter[data-mode="ink"]{--bg:#000; --fg:#f4f4f2; --fg2:rgba(244,244,242,.72); --fg3:rgba(244,244,242,.56); --line:rgba(244,244,242,.16); --line2:rgba(244,244,242,.36); --lbl:var(--key)}
+:root,.chapter[data-mode="paper"]{--bg:var(--paper); --fg:#000; --fg2:rgba(0,0,0,.68); --fg3:rgba(0,0,0,.56); --line:rgba(0,0,0,.14); --line2:rgba(0,0,0,.32); --lbl:#6d6d6d; --track:#e8e8e5; --chip:#fff; --chip-fg:#000; --chip-sh:0 1px 2px rgba(0,0,0,.1),0 2px 6px rgba(0,0,0,.06)}
+.cs-inverse,.chapter[data-mode="ink"]{--bg:#000; --fg:#f4f4f2; --fg2:rgba(244,244,242,.72); --fg3:rgba(244,244,242,.56); --line:rgba(244,244,242,.16); --line2:rgba(244,244,242,.36); --lbl:var(--key); --track:#1b1b1b; --chip:#3e3e3d; --chip-fg:#fff; --chip-sh:0 0 0 transparent}
 @media (prefers-contrast:more){                                    /* 기기에서 '대비 증가'를 켠 사람에게는 옅은 글과 선을 또렷하게 */
-  :root,.chapter[data-mode="paper"]{--fg2:#000; --fg3:rgba(0,0,0,.8); --line:rgba(0,0,0,.5); --line2:#000; --lbl:#3a3a3a}
-  .cs-inverse,.chapter[data-mode="ink"]{--fg:#fff; --fg2:#fff; --fg3:rgba(255,255,255,.86); --line:rgba(255,255,255,.5); --line2:#fff; --lbl:#e4e4e4}
+  :root,.chapter[data-mode="paper"]{--fg2:#000; --fg3:rgba(0,0,0,.8); --line:rgba(0,0,0,.5); --line2:#000; --lbl:#3a3a3a; --chip:#000; --chip-fg:#fff}
+  .cs-inverse,.chapter[data-mode="ink"]{--fg:#fff; --fg2:#fff; --fg3:rgba(255,255,255,.86); --line:rgba(255,255,255,.5); --line2:#fff; --lbl:#e4e4e4; --chip:#fff; --chip-fg:#000}
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -55,7 +55,7 @@ ol,ul{padding:0;list-style:none}
 [tabindex="-1"]:focus{outline:0}                                                                          /* 화면이 바뀔 때 읽기 시작할 자리로 초점만 옮긴 것: 테두리는 그리지 않는다 */
 a:active,button:active{opacity:.55;transition-duration:0s!important}                                /* 누르는 동안 바로 옅어진다 — 손가락에는 커서가 없어 이것이 눌렸다는 유일한 표시다 */
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* 눈에는 안 보이고 화면 읽기에만 들리는 글 */
-.skip{position:fixed;left:var(--pad);top:calc(var(--st) + 10px);z-index:200;padding:12px 18px;border-radius:2px;background:#fff;color:#000;font:var(--ts);font-weight:600;transform:translateY(-200%)}   /* 탭을 처음 누르면 나타나는 지름길: 메뉴를 건너뛰고 본문으로 */
+.skip{position:fixed;left:var(--pad);top:calc(var(--st) + 10px);z-index:200;padding:12px 18px;border-radius:99px;background:#fff;color:#000;font:var(--ts);font-weight:600;transform:translateY(-200%)}   /* 탭을 처음 누르면 나타나는 지름길: 메뉴를 건너뛰고 본문으로 */
 .skip:focus{transform:none;outline:2px solid #000;outline-offset:-5px}
 ::selection{background:var(--key);color:#000}
 .i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -72,8 +72,8 @@ a:active,button:active{opacity:.55;transition-duration:0s!important}            
 .ln{display:block;overflow:hidden;padding:.1em 0;margin:-.1em 0}
 .ln>span{display:inline-block}
 
-/* ── 단추와 글자 링크: 네모난 판 (모서리 2px) ── */
-.btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:0;border-radius:2px;font:var(--ts);font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:transform .16s ease-out,background-color .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),opacity .2s var(--ease)}
+/* ── 단추와 글자 링크: 누르는 것은 모두 둥근 꼴 — 픽셀로 된 내용과 한눈에 나뉜다 (2027-01-02, 애플 가이드라인의 "조작하는 것과 내용을 구별한다") ── */
+.btn{position:relative;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:0;border-radius:99px;font:var(--ts);font-weight:600;line-height:1;white-space:nowrap;cursor:pointer;transition:transform .16s ease-out,background-color .3s var(--ease),color .3s var(--ease),border-color .3s var(--ease),opacity .2s var(--ease)}
 .btn.cta,.btn.solid{background:var(--fg);color:var(--bg)}
 .btn.cta:focus-visible,.btn.solid:focus-visible{outline-color:var(--fg)}                             /* 글자색을 따라가면 바탕과 같은 색이라 테두리가 보이지 않는다 */
 .btn.ghost{border:1px solid var(--line2);color:var(--fg)}
@@ -85,39 +85,49 @@ a:active,button:active{opacity:.55;transition-duration:0s!important}            
 .btn:disabled{opacity:.4;cursor:default;transform:none}
 .tlink{position:relative;padding:8px 0;font:var(--ts);font-weight:600;line-height:1;color:var(--fg2);white-space:nowrap;transition:color .2s var(--ease)}
 .tlink:hover{color:var(--fg)}
-.acts{display:flex;align-items:center;gap:clamp(14px,1.6vw,24px)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(14px,1.6vw,24px)}
 @media (any-pointer:coarse){                                        /* 손가락으로 쓰는 기기: 보이는 크기는 그대로 두고 누르는 자리만 44px 로 */
   .hit,.btn,.foot .links a{position:relative}
   .hit::before,.btn::before,.tlink::before,.foot .links a::before{content:"";position:absolute;left:0;right:0;top:calc(50% - max(22px,50%));height:max(44px,100%)}
   .hit::before,.tlink::before,.foot .links a::before{left:-6px;right:-6px}
 }
 
-/* ── 머리: 왼쪽 로고 · 한가운데 메뉴 · 오른쪽 언어와 입학처. 양옆 칸의 폭을 같게 두어 메뉴가 늘 화면 한가운데 선다.
-   글자는 작아도 누르는 자리는 44px: 항목의 ::before 가 위아래로 줄 높이 전부, 옆으로는 이웃과의 가운데까지 받는다 ── */
+/* ── 머리: 왼쪽 로고 · 한가운데 카테고리 · 오른쪽 언어와 입학처, 세 묶음 (2027-01-02, 애플의 탭 바 · 툴바 기준).
+   카테고리 여섯은 한 그릇(--track)에 담고, 지금 화면의 이름 밑에 밝은 칸(--chip)이 놓인다 — 전에는 글자와 가는 밑줄뿐이라 여기가 어디인지, 누를 수 있는 것인지 약했다.
+   그릇은 비치지 않는 단색이다 (유리 효과를 쓰지 않는다 — 사용자 2027-01-01).
+   누르는 자리는 44px: 보이는 그릇은 그보다 낮고, 위아래 남는 높이(--in)까지 눌린다. 양옆 칸의 폭을 같게 두어 카테고리가 늘 화면 한가운데 선다.
+   자리가 모자라면(눕힌 작은 폰 · 크게 키운 글자) 겹치지 않는다: 로고 옆 이름이 다음 줄로 밀려 가려지고(.brand 의 flex-wrap), 그래도 모자라면 카테고리가 왼쪽으로 비켜선다 ── */
 .site-header{position:fixed;inset:0 0 auto;z-index:100;padding-top:var(--st);color:var(--fg)}
-.site-header,.g-bar{--r:min(var(--rem),var(--cap)); --tb:500 clamp(calc(var(--r) * .875),1.04vw,var(--r))/1.7 var(--font); --ts:500 max(11px,clamp(calc(var(--r) * .8125),.9vw,calc(var(--r) * .875)))/1.5 var(--font)}
-.site-header .row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:20px;height:var(--bar)}
-.brand{justify-self:start;display:flex;align-items:center;gap:12px;height:44px;font:var(--tb);line-height:1;white-space:nowrap}
-.brand .mark{width:32px;height:34px;color:var(--key);flex:none}   /* 로고 격자(32×34)의 한 칸이 정확히 1px — 어느 화면에서나 픽셀이 또렷하다 (전에는 19px 로 줄여 칸의 굵기가 들쭉날쭉했다) */
+.site-header,.g-bar{--r:min(var(--rem),var(--cap)); --tb:500 clamp(calc(var(--r) * .875),1.04vw,var(--r))/1.7 var(--font); --ts:500 max(11px,clamp(calc(var(--r) * .8125),.97vw,calc(var(--r) * .9375)))/1.5 var(--font)}
+.site-header::before{content:"";position:absolute;inset:0 0 calc(-1 * var(--edge));z-index:-1;background:var(--bg);-webkit-mask-image:linear-gradient(#000 calc(100% - 22px - var(--edge)),transparent);mask-image:linear-gradient(#000 calc(100% - 22px - var(--edge)),transparent);transition:background-color .5s var(--ease);pointer-events:none}   /* 글과 그림이 머리 뒤로 지나갈 때 가장자리에서 바탕색으로 스러진다 (애플의 스크롤 가장자리 효과) — 지나가는 것이 없으면 보이지 않는다. 흐림 효과는 쓰지 않는다 */
+.site-header .row{display:grid;grid-template-columns:minmax(32px,1fr) auto minmax(max-content,1fr);align-items:center;gap:20px;height:var(--bar)}
+.brand{justify-self:start;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-width:32px;max-width:100%;height:44px;overflow:hidden;font:var(--tb);line-height:1;white-space:nowrap}
+.brand .mark{width:32px;height:34px;margin-block:5px;color:var(--key);flex:none}   /* 로고 격자(32×34)의 한 칸이 정확히 1px — 어느 화면에서나 픽셀이 또렷하다 (전에는 19px 로 줄여 칸의 굵기가 들쭉날쭉했다) */
 .brand .mark svg{display:block;width:100%;height:100%;fill:currentColor;shape-rendering:crispEdges}
-.brand-text>span{color:var(--fg2)}
+.brand-text>span{color:var(--fg2);transition:color .5s var(--ease)}
 .brand-text strong{font-weight:700}
-.site-nav,.subnav{position:relative;gap:var(--nav)}
-.site-nav{display:flex;height:44px}
+.site-nav,.subnav{--in:calc((44px - var(--th)) / 2); --gap:3px;position:relative;height:calc(var(--th) + 2 * var(--in));padding:var(--in) 0;border-radius:99px;background:var(--track) content-box;transition:background-color .5s var(--ease)}   /* --th: 보이는 그릇의 높이 · --gap: 그릇과 칸 사이 */
+.site-nav{display:flex}
 .subnav{display:none}
-.site-nav a,.subnav a{position:relative;flex:none;display:flex;align-items:center;height:100%;font:var(--ts);line-height:1;color:var(--fg2);white-space:nowrap;transition:color .25s var(--ease)}
-.site-nav a::before,.subnav a::before{content:"";position:absolute;inset:0 calc(var(--nav) / -2)}
-.subnav a::before{inset:0 -11px}                                                                     /* 폰: 두 글자 메뉴(진로 · 입학)도 44px 로 눌린다 */
-.site-nav a:hover,.site-nav a.is-active,.subnav a.is-active{color:var(--fg)}
-.nav-ind,.still a.is-active::after{content:"";position:absolute;left:0;bottom:calc(50% - 15px);height:1px;background:currentColor;pointer-events:none}   /* 지금 화면 밑의 줄: 홈은 하나가 메뉴 사이를 옮겨 다니고(home.js 의 moveInd), 다른 페이지는 제자리에 있다 */
-.nav-ind{width:0;opacity:0}
-.still a.is-active::after{right:0}
+.site-nav a,.subnav a{position:relative;z-index:1;flex:none;display:flex;align-items:center;justify-content:center;height:calc(100% - 2 * var(--gap));margin-top:var(--gap);padding:1px var(--nx) 0;border-radius:99px;font:var(--ts);line-height:1;color:var(--fg2);white-space:nowrap;transition:color .25s var(--ease)}
+.site-nav a:first-child,.subnav a:first-child{margin-left:var(--gap)}
+.site-nav a:last-of-type,.subnav a:last-of-type{margin-right:var(--gap)}
+.site-nav a::before,.subnav a::before{content:"";position:absolute;inset:calc(-1 * (var(--in) + var(--gap))) 0}
+.site-nav a:hover{color:var(--fg)}
+.site-nav a:focus-visible,.subnav a:focus-visible{outline-offset:-2px}
+.site-nav a.is-active,.subnav a.is-active{color:var(--chip-fg)}
+.nav-ind,.still a.is-active{background:var(--chip);box-shadow:var(--chip-sh)}                        /* 지금 화면의 칸: 홈은 하나가 이름 사이를 옮겨 다니고(home.js 의 moveInd), 다른 페이지는 제자리에 있다 */
+.nav-ind{position:absolute;left:0;top:calc(var(--in) + var(--gap));bottom:calc(var(--in) + var(--gap));width:0;border-radius:99px;opacity:0;pointer-events:none;transition:background-color .5s var(--ease)}
 .hdr-actions{justify-self:end;display:flex;align-items:center;gap:6px}
-.lang-tg{display:flex;align-items:center;justify-content:center;width:44px;height:44px;font:var(--ts);line-height:1;color:var(--fg2);transition:color .25s var(--ease)}
+.hdr-actions .btn.cta{height:var(--th);padding-top:1px}                                                /* 한글은 글줄에서 조금 위로 떠 보인다: 반 픽셀 내리면 그릇의 한가운데이고, 로고 옆 이름과 밑줄선도 맞는다 */
+.hdr-actions .btn .i{margin-bottom:1px}
+.lang-tg{display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:calc((44px - var(--th)) / 2);border-radius:99px;background:var(--track) content-box;font:var(--ts);font-size:max(11px,calc(var(--r) * .75));font-weight:600;line-height:1;color:var(--fg2);transition:color .25s var(--ease),background-color .5s var(--ease)}   /* 입학처 단추와 같은 높이의 둥근 단추 — 글자만 있을 때는 누르는 것인지 알기 어려웠다 */
 .lang-tg:hover{color:var(--fg)}
-.lang-tg::after{content:"EN"} html[lang="en"] .lang-tg::after{content:"KO"}                      /* 지금과 다른 언어 이름을 보여 준다 (바꾸는 일은 lib/i18n.js) */
-@media (min-width:800px) and (max-width:899px){.brand-text>span{display:none}}                  /* 좁은 창: 메뉴와 부딪치지 않게 학교 이름을 접는다 (영어 이름은 더 길어 먼저 접는다) */
-@media (min-width:800px) and (max-width:1119px){:lang(en) .brand-text>span{display:none}}
+.lang-tg::after{content:"EN";margin-top:1px} html[lang="en"] .lang-tg::after{content:"KO"}                      /* 지금과 다른 언어 이름을 보여 준다 (바꾸는 일은 lib/i18n.js) */
+@media (min-width:800px) and (max-width:56.2em){.brand-text>span{display:none}}                 /* 좁은 창: 카테고리와 붙지 않게 학교 이름을 먼저 접는다 (영어 이름은 더 길어 먼저 접는다). em 이라 글자를 키우면 그만큼 일찍 접힌다 */
+@media (min-width:800px) and (max-width:73.7em){:lang(en) .brand-text>span{display:none}}
+@media (prefers-contrast:more){:is(.site-nav,.subnav)::after{content:"";position:absolute;inset:var(--in) 0;border:1px solid var(--line2);border-radius:99px;pointer-events:none}}
+@media (forced-colors:active){.nav-ind,.still a.is-active{forced-color-adjust:none;background:Highlight} :is(.site-nav,.subnav) a.is-active{forced-color-adjust:none;color:HighlightText}}   /* 윈도우의 고대비 모드는 바탕색을 지운다 */
 
 /* ── 발 ── */
 .foot .row{display:flex;justify-content:space-between;align-items:center;gap:6px 24px;flex-wrap:wrap;padding:12px 0 calc(16px + var(--sb));border-top:1px solid var(--line);font:var(--ts);color:var(--fg3)}
@@ -128,31 +138,34 @@ a:active,button:active{opacity:.55;transition-duration:0s!important}            
 
 /* ── 폰 (좁은 화면): 머리는 두 줄 — 로고 줄과 메뉴 줄. 메뉴 줄은 44px 라 글자 위아래 어디를 눌러도 된다 ── */
 @media (max-width:799px) and (min-height:481px),(max-width:519px){
-  :root{--bar:88px; --nav:16px; --big:32px; --cap:clamp(16px,5.4vw,21px);
+  :root{--bar:92px; --edge:2px; --th:36px; --nx:3.5px; --big:32px; --cap:clamp(16px,5.4vw,21px);
     --t1:700 clamp(calc(var(--rem) * 1.75),8vw,calc(var(--rem) * 2.5))/var(--l1) var(--font);
     --t2:700 clamp(calc(var(--rem) * 1.25),5.6vw,calc(var(--rem) * 1.625))/var(--l2) var(--font)}
   .site-nav{display:none}
   .site-header .row{display:flex;justify-content:space-between;height:44px}
-  .subnav{display:flex;justify-content:space-between;height:44px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}   /* 메뉴는 왼쪽 여백에서 오른쪽 여백까지 고르게 벌린다. 넘치면 옆으로 민다 */
+  .subnav{display:flex;width:auto;max-width:none;margin-inline:var(--pad);overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}   /* 그릇은 왼쪽 여백에서 오른쪽 여백까지, 남는 폭은 여섯 이름이 똑같이 나눠 갖는다. 글자를 크게 써서 넘치면 옆으로 민다 */
+  .subnav a{flex:1 0 auto}
   .subnav::-webkit-scrollbar{display:none}
-  .brand{gap:10px}
+  .brand{column-gap:10px}
   .brand-text>span{display:none}
-  .btn.cta{height:34px;padding:0 13px}
+  .hdr-actions{gap:2px}
+  .hdr-actions .btn.cta{height:34px;padding-inline:14px}
+  .lang-tg{--th:34px}
 }
-@media (max-width:519px){:lang(en) .subnav{--nav:9px}}                                         /* 영어 이름은 길어서 사이를 좁힌다 */
-@media (max-width:389px){:lang(en) .subnav a{font-size:12px}}
-@media (min-width:520px) and (max-width:799px) and (min-height:481px){.subnav{--nav:30px;justify-content:flex-start}}   /* 태블릿 · 좁은 창: 너무 벌어지지 않게 왼쪽부터 */
+@media (max-width:519px){:lang(en) .subnav a{font-size:clamp(11px,min(3.05vw,calc(var(--r) * .8125)),16px)}}   /* 영어 이름은 길어서 여섯이 한 줄에 들어갈 만큼만 작게 */
 
 /* ── 낮은 창 (눕힌 폰 · 접는 폰의 바깥 화면 · 200% 로 키운 노트북): 머리는 한 줄, 글자는 한 단계 작게 — 높이를 내용에 준다 ── */
 @media (min-width:520px) and (max-height:480px){
-  :root{--bar:52px; --nav:clamp(10px,2.1vw,26px); --cap:clamp(16px,2.25vw,19px); --g1:6px; --g2:8px;
+  :root{--bar:52px; --edge:2px; --th:34px; --nx:clamp(4.5px,calc((100vw - 2 * var(--pad)) * .021 - 6.5px),15px); --cap:clamp(16px,2.25vw,19px); --g1:6px; --g2:8px;
     --t1:700 clamp(calc(var(--rem) * 1.375),6.2vh,calc(var(--rem) * 1.75))/var(--l1) var(--font);
     --t2:700 calc(var(--rem) * 1.1875)/var(--l2) var(--font);
     --t3:600 calc(var(--rem) * .9375)/var(--l3) var(--font);
     --tb:500 var(--fb)/1.55 var(--font)}
-  .brand{gap:9px}
+  .site-header .row{gap:12px}
+  .brand{column-gap:9px}
   .brand-text>span{display:none}
-  .btn.cta{height:34px;padding:0 12px}
+  .btn.cta{padding-inline:13px}
+  .hdr-actions{gap:3px}
   .btn.lg{height:44px;padding:0 20px}
 }
-@media (min-width:520px) and (max-width:679px) and (max-height:480px){:lang(en) .brand-text{display:none} .hdr-actions{gap:0} .site-header .row{gap:12px}}
+@media (min-width:520px) and (max-width:679px) and (max-height:480px){.hdr-actions .btn .i{display:none} :lang(en) .site-nav a{font-size:clamp(11px,2.05vw,calc(var(--r) * .8125))}}

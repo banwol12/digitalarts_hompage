@@ -810,7 +810,7 @@
       else { T = HST.T0; HST.up = HST.up0 * (1 - lin(0, 0.5, lt)); if (lt > 0.52) HST.on = false; }
       HST.T = T; q = lin(HT[0], T1, T); var z = HST.z = 1 - Math.pow(1 - Math.pow(q, 1.8), 3.2);
       HST.flat = sstep(0, 0.3, T); HST.dim = sstep(0, 0.28, T); HST.done = HST.ink ? T >= HT[0] : HST.out ? lt < 0.3 : lt > 0.3; V.bare = HST.done;
-      if (HST.veil) { q = document.documentElement.classList; if (z > (mb ? 0.86 : 0.48) || HST.out) q.remove('veiled'); if (z > 0.94 || HST.out) { HST.veil = false; q.add('cut'); q.remove('passing'); void document.documentElement.offsetWidth; q.remove('cut'); } }
+      if (HST.veil) { q = document.documentElement.classList; if (T > (mb ? 1.15 : 0.62) || HST.out) q.remove('dusk'); if (z > (mb ? 0.86 : 0.48) || HST.out) q.remove('veiled'); if (z > 0.94 || HST.out) { HST.veil = false; q.add('cut'); q.remove('passing'); void document.documentElement.offsetWidth; q.remove('cut'); } }
       /* 눈: 방 안에서는 벽의 로고가 지금 로고의 칸과 꼭 겹치는 자리 → 곧장 뒤로 물러나 제자리로. 가까울 때는 한 걸음이 크므로 배율을 지수로 잇는다. 건물의 왼쪽 끝은 조금 먼저 제자리를 찾아 글자리를 비운다 */
       var f = 2.1 * Math.min(W, H), u = F * S / D, x = OX - u, y = OY, vx = x + (W / 2 - x) * 0.35, vy = y + (H / 2 - y) * 0.3, A = HAL.facing(HR, x, y, u, vx, vy, f);
       k = V.k = Math.exp(Math.log(A.k) + (Math.log(R.k) - Math.log(A.k)) * z); q = Math.max(0, (k - R.k) / (A.k - R.k)); e = R.cx - 16 * R.k; V.cx = e + (A.cx - 16 * A.k - e) * Math.pow(q, mb ? 1 : 1.35) + 16 * k; V.cy = R.cy + (A.cy - R.cy) * q;
@@ -1185,7 +1185,7 @@
       A.animate(wl, { y: '0%', duration: Math.round(500 * IK / PACE), ease: 'out(4)', delay: A.stagger(Math.round(50 * IK / PACE)),
         onComplete: function(){ wl.forEach(function(el){ el.style.transform = ''; }); chapters[0].classList.add('wm-done'); } });   /* 다 올라오면 가림막을 풀어 그 자리를 다시 그린다 (남은 조각 지우기) */   /* 실제 0.5초·0.05초 간격 (엔진 속도가 1/PACE) — 인트로 1.9초 안에 */
     }
-    /* 메뉴 밑줄: 지금 화면의 이름 밑으로 스프링처럼 옮겨 간다 (첫 화면에서는 숨김). 데스크톱은 가운데 메뉴(.site-nav), 폰은 둘째 줄(.subnav) — 보이는 쪽만 */
+    /* 카테고리의 밝은 칸: 지금 화면의 이름 밑으로 미끄러져 간다, 되튀지 않게 (첫 화면에서는 숨김). 데스크톱은 가운데 메뉴(.site-nav), 폰은 둘째 줄(.subnav) — 보이는 쪽만 */
     function moveInd(i, instant){
       all(document, '.nav-ind').forEach(function(ind){
         var nav = ind.parentNode; if (!nav.offsetParent) return;
@@ -1194,7 +1194,7 @@
         A.utils.remove(ind);
         if (a && (instant || reduce || hidden)) A.utils.set(ind, { x: x, width: w });   /* 숨어 있다가 나타날 땐 제자리에서 */
         if (instant || reduce) { A.utils.set(ind, { opacity: a ? 1 : 0 }); return; }
-        A.animate(ind, a ? { x: x, width: w, opacity: { to: 1, duration: 260, ease: 'out(2)' }, ease: A.spring({ bounce: 0.18, duration: 560 }) } : { opacity: 0, duration: 200, ease: 'out(2)' });
+        A.animate(ind, a ? { x: x, width: w, opacity: { to: 1, duration: 260, ease: 'out(2)' }, ease: A.spring({ bounce: 0, duration: 420 }) } : { opacity: 0, duration: 200, ease: 'out(2)' });
       });
     }
 
@@ -1208,8 +1208,8 @@
     function railOn(){                                                               /* 01 세부 인덱스: 01 에 있을 때만 펼치고, 보고 있는 단계를 켠다 */
       if (!rail) return;
       rail.classList.toggle('sub-open', active === I1);
-      var hl = !!HAL && active === I1 && c1step === 4, rc = document.documentElement.classList;   /* hall: 전시장이 화면을 덮은 사이에 바탕이 흰 벽이 된다 · veiled: 검은 화면에서 막 넘어와 아직 방 안이다 → 글은 기다린다 · passing: 전시장이 머리줄 뒤를 지나는 동안 → 머리줄과 차례는 뒤의 밝기를 뒤집어 읽히게 (home.css) */
-      if (hl !== rc.contains('hall')) { rc.toggle('hall', hl); HST.veil = hl && introDone && !reduce && g.mode > 0.5; rc.toggle('veiled', HST.veil); rc.toggle('passing', HST.veil); }
+      var hl = !!HAL && active === I1 && c1step === 4, rc = document.documentElement.classList;   /* hall: 전시장이 화면을 덮은 사이에 바탕이 흰 벽이 된다 · veiled: 검은 화면에서 막 넘어와 아직 방 안이다 → 글은 기다린다 · passing: 전시장이 오른쪽 차례 뒤를 지나는 동안 → 뒤의 밝기를 뒤집어 읽히게 · dusk: 어두운 방이 머리 뒤를 지나는 동안 → 머리는 검은 바탕의 색 (home.css) */
+      if (hl !== rc.contains('hall')) { rc.toggle('hall', hl); HST.veil = hl && introDone && !reduce && g.mode > 0.5; rc.toggle('veiled', HST.veil); rc.toggle('passing', HST.veil); rc.toggle('dusk', HST.veil); }
       railSub.forEach(function(a){ a.classList.toggle('on', active === I1 && +a.getAttribute('data-k') === c1step); });
     }
     function activate(i){

@@ -14,6 +14,7 @@ body.cs-inverse,html.cs-inverse body{background:#000}
 /* ── 머리 (모양은 base.css): 화면의 바탕을 따라 색이 바뀌고, 입장 동안에는 숨는다 ── */
 .site-header{transition:opacity .45s var(--ease),transform .45s var(--ease),color .5s var(--ease)}
 html.booting .site-header{opacity:0;transform:translateY(-10px);pointer-events:none}
+html.booting :is(.site-nav,.subnav,.lang-tg){background-color:transparent}   /* 입장이 끝나면 카테고리를 담은 그릇이 스르르 드러난다 */
 html.booting .progress{opacity:0}
 html.booting.mo-in .site-header{opacity:1;transform:none}html.booting.mo-in .progress{opacity:1}   /* motion 입장: 그릇은 바로 보이고 안의 요소가 차례로 들어온다 */
 
@@ -124,8 +125,9 @@ html.touch-paging .chapter.steps{scroll-snap-type:y mandatory}
 #c1[data-step="3"] .lbox{bottom:19%}                              /* ③ 반응: 조형물 아래로 바닥과 비친 상이 보일 자리 */
 #c1[data-step="4"] .lbox{left:42.5%;right:6%;top:3.5%;bottom:3.5%}     /* ④ 축제: 전시장은 화면 높이에 가깝게 크게 (home.js 의 hallFrame) */
 html.hall body{transition:background-color .5s linear .5s}          /* 전시실 밖으로 물러나는 동안 바깥이 밝아 온다 (home.js 의 day 와 같은 때) */
-html.passing .site-header,html.passing .progress{--fg:#f4f4f2;--fg2:#dcdcda;--fg3:#a9a9a7;--line2:#7d7d7b;--bg:#0b0b0b;color:#f4f4f2;mix-blend-mode:difference}   /* 전시장이 머리줄 뒤를 지나는 동안: 뒤의 밝기를 뒤집어 어두운 방 위에서도 흰 벽 위에서도 읽힌다 */
-html.cut .site-header,html.cut .site-header *,html.cut .progress,html.cut .progress *{transition:none!important}
+html.passing .progress{--fg:#f4f4f2;--fg2:#dcdcda;--fg3:#a9a9a7;--line2:#7d7d7b;--bg:#0b0b0b;color:#f4f4f2;mix-blend-mode:difference}   /* 전시장이 뒤로 지나는 동안 오른쪽 차례는 뒤의 밝기를 뒤집어 읽히게 */
+html.cut .progress,html.cut .progress *{transition:none!important}
+html.dusk .site-header{--bg:#000;--fg:#f4f4f2;--fg2:rgba(244,244,242,.72);--track:#1b1b1b;--chip:#3e3e3d;--chip-fg:#fff;--chip-sh:0 0 0 transparent}   /* 머리는 어두운 방이 지나갈 때까지 검은 바탕의 색을 지키다가, 바깥이 밝아지는 순간 흰 바탕의 색으로 바뀐다 (전에는 머리도 뒤집어 보였는데 회색 벽 위에서 이름이 사라졌다) */
 #c1 .dots{transition:opacity .3s var(--ease)}
 html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s}
 /* 첫 화면의 차례: 분야 넷 — 번호 · 이름 · 그 화면에서 조형물이 보여 주는 것 한 낱말. 누르면 그 분야로 */
@@ -445,6 +447,7 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
 .only-mode .chapter:not(.only){display:none}
 .static body,.static .site-header{transition:none!important}
 @media (prefers-reduced-motion:reduce){
+  html.hall body{transition:background-color .5s var(--ease)}          /* 전시장이 곧바로 놓이므로 바탕도 기다리지 않는다 */
   .js .reveal,.js #c0 .label>*,.js #c0 .hl .ln>span,.js #c0 .hint{opacity:1;transform:none;transition:none}
   #c0 .hint i::after{animation:none}
   .btn,.card,.idx .nm{transition:none}

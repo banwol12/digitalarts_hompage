@@ -1,5 +1,5 @@
 /* 모든 페이지가 함께 쓰는 머리와 발의 마크업 — 메뉴를 고칠 곳은 여기 하나다 (모양은 base.css).
-   홈: siteHeader() · siteFooter(true). 메뉴는 그 화면으로 굴러가고, 밑줄(.nav-ind) 하나가 지금 화면을 따라 옮겨 다닌다 (home.js 의 moveInd)
+   홈: siteHeader() · siteFooter(true). 메뉴는 그 화면으로 굴러가고, 밝은 칸(.nav-ind) 하나가 지금 화면을 따라 옮겨 다닌다 (home.js 의 moveInd)
    다른 페이지: siteHeader('c3') 처럼 지금 있는 메뉴를 준다 (메뉴에 없는 제작진은 ''). 메뉴는 홈의 그 화면으로 입장 없이 바로 가고(/#fa → index.html 의 __boot.back), 로고는 홈에서 마지막으로 보던 화면으로 간다 */
 const MENU = [['c1', '전공소개'], ['cu', '커리큘럼'], ['c2', '진로'], ['c3', 'Students'], ['fa', '교수진'], ['c4', '입학']];
 const ADMISSION = 'https://www.seoularts.ac.kr/web/cop/bbsWeb/selectBoardList.do?bbsId=BBSMSTR_000000000924';
