@@ -81,6 +81,7 @@ end $$;
 create or replace function public.is_admin() returns boolean
 language sql stable security invoker set search_path = ''
 as $$ select exists (select 1 from public.admins where user_id = (select auth.uid())) $$;
+grant execute on function public.is_admin() to authenticated;
 
 
 -- 3. 잠그기: 이 사이트가 쓰는 표와 저장소의 예전 규칙을 모두 걷어 내고 새로 건다 --------------------------------------
@@ -109,6 +110,7 @@ grant insert (slug, title, student, category, zone, year, tools, statement, para
 grant select on public.site to anon;
 grant select, insert, update, delete on public.works, public.site to authenticated;
 grant select on public.admins to authenticated;
+grant all on public.works, public.site, public.admins to service_role;   -- 서버에서만 쓰는 비밀 키의 역할. 새로 만든 표에는 저절로 주어지지 않는다 (Supabase, 2026-10-30 부터)
 
 create policy "방문자: 공개한 작품 읽기" on public.works for select to anon
   using (published and status = 'approved');

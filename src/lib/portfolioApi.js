@@ -6,7 +6,7 @@ import { installSiteGlobals } from './siteGlobals';
    - config.js 에 Supabase 연결이 있으면 `remote` 구현(Supabase)을 쓰고,
      없으면 `local` 구현(이 브라우저의 localStorage, 미리보기용)을 씁니다.
    - 백엔드를 다른 것으로 바꾸려면 아래 `remote` 객체의 함수들만 같은 계약으로 다시 구현하면 됩니다.
-     계약(데이터 모양·함수 목록)은 README 5절에 있습니다. */
+     계약(데이터 모양·함수 목록)은 README '화면과 백엔드의 약속'에 있습니다. */
 function createPortfolioAPI(C){
   'use strict';
   var CATS = ['installation', 'mapping', 'animation', 'vfx', 'game'];
