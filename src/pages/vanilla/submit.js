@@ -92,7 +92,7 @@
     var CHECK = {                                                                     /* 칸마다 무엇이 잘못됐는지 ('' = 괜찮다). 화면에 놓인 순서 */
       title: function(){ return g('title') ? '' : '작품 제목을 적어 주세요.'; },
       student: function(){ return g('student') ? '' : '이름을 적어 주세요.'; },
-      email: function(){ return MAIL.test(g('email')) ? '' : '이메일 주소를 확인해 주세요.'; },
+      email: function(){ return !g('email') ? '이메일을 적어 주세요.' : MAIL.test(g('email')) ? '' : '이메일 주소를 확인해 주세요.'; },
       year: function(){ return !g('year') || /^(19|20)\d\d$/.test(g('year')) ? '' : '연도는 네 자리 숫자로 적어 주세요.'; },
       statement: function(){ return g('statement') ? '' : '작품을 한 문장으로 적어 주세요.'; },
       image: function(){ return files.image ? '' : '대표 이미지를 골라 주세요.'; },

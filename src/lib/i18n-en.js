@@ -188,6 +188,7 @@ const text = {
   '제출하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요. 적은 내용은 그대로 있습니다.': 'Could not submit. Please check your connection and try again. Everything you wrote is still here.',
   '작품 제목을 적어 주세요.': 'Please enter the work title.',
   '이름을 적어 주세요.': 'Please enter your name.',
+  '이메일을 적어 주세요.': 'Please enter your email.',
   '이메일 주소를 확인해 주세요.': 'Please check your email address.',
   '작품을 한 문장으로 적어 주세요.': 'Please describe the work in one sentence.',
   '대표 이미지를 골라 주세요.': 'Please choose a main image.',
