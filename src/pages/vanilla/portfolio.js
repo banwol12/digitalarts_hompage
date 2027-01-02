@@ -55,6 +55,29 @@
   function cat(c){ return esc(CAT[String(c).toLowerCase()] || c || ''); }
   function rowItem(w){ return '<a class="row-item" href="#/work/' + esc(w.slug) + '"><span class="n">' + w.n + '</span><span class="t">' + esc(w.title) + '</span><span class="m"><span>' + esc(w.student) + '</span><span>' + cat(w.meta) + '</span></span></a>'; }
   function lines(v){ return String(v || '').split('\n').map(function(t){ return t.trim(); }).filter(Boolean).map(esc).join('\n'); }
+  function pad3(n){ return ('00' + n).slice(-3); }
+  function tab(on, href, text, n){ return '<a class="' + (on ? 'is-active" aria-current="true' : '') + '" href="' + href + '">' + text + (n === undefined ? '' : '<sup>' + n + '</sup>') + '</a>'; }
+  function snav(on){ return window.studentsNav ? window.studentsNav(on, true) : ''; }   /* Students 하위 메뉴 (chrome.js). 전시장과 상세에는 두지 않는다 */
+
+  /* 사람들 (공개된 포트폴리오). 작품의 만든 사람들(credits 의 id)과 주소(#/by/<handle>)로 찾는다 — 주소에서 온 글자가 열쇠라서 물려받은 것(constructor …)이 없는 빈 객체에 담는다.
+     회원 표가 없는 옛 데이터베이스에서는 늘 비어 있다: 작품 상세에는 이름만 나오고 사람들 탭은 비었다고 알려 준다 */
+  var KIND = (window.PortfolioAPI || {}).KINDS || { student: '재학생', alumni: '졸업생', faculty: '교수·조교' };
+  var MAIL = /^[^@\s?&#%]+@[^@\s?&#%]+\.[^@\s?&#%]+$/;                               /* mailto: 에 제목이나 받는 사람을 덧붙인 주소는 받지 않는다 */
+  var byId = Object.create(null), byHandle = Object.create(null);
+  function setPeople(list){
+    D.people = (Array.isArray(list) ? list : []).filter(function(p){ return p && p.id && p.handle; });
+    byId = Object.create(null); byHandle = Object.create(null);
+    D.people.forEach(function(p){ byId[p.id] = p; byHandle[p.handle] = p; });
+  }
+  setPeople(D.people);
+  /* 한 사람의 작품: 만든 사람들에 올라 있거나 직접 올린 것. 그 작품에서 맡은 역할을 함께 돌려준다.
+     새것부터 — 줄에 보이는 것이 제작 연도라 연도가 늦은 것이 위, 같은 해면 나중에 올린 것이 위 (목록은 올린 순서로 온다) */
+  function worksOf(p){
+    return D.works.map(function(w, i){
+      var c = (w.credits || []).filter(function(x){ return x && x.id === p.id; })[0];
+      return c || w.owner === p.id ? { w: w, role: c && c.role || '', y: parseInt(w.year, 10) || 0, i: i } : null;
+    }).filter(Boolean).sort(function(a, b){ return b.y - a.y || b.i - a.i; });
+  }
 
   /* ── 홈: 전시장 (2026-12-27 — 사용자: 첫 입장 화면의 느낌은 살리되, 3D 갤러리처럼 작품이 걸려 있게)
      검은 원형 전시장. 둥근 벽에 작품이 줄로 걸려 있고, 바닥에 비치고, 바닥에는 로고와 Students 가 누워 있다 (홈 첫 화면의 무대와 같은 문법).
@@ -80,7 +103,7 @@
     app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
       '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
       (D.works.length ? '' : '<div class="g-empty" role="status"><p>' + none() + '</p>' + again() + '</div>') +
-      '<div class="g-bar shell" id="gbar"><a class="tlink" href="#/works">목록으로 보기</a>' + (D.works.length > 1 ? '<span class="g-steps"><button type="button" data-step="-1" aria-label="이전 작품"><svg class="i"><use href="#arrow-left"/></svg></button><button type="button" data-step="1" aria-label="다음 작품"><svg class="i"><use href="#arrow-right"/></svg></button></span>' : '<span></span>') + '<a class="tlink" href="/submit.html">작품 게시하기</a></div></section>';
+      '<div class="g-bar shell" id="gbar"><span class="g-links"><a class="tlink" href="#/works">작품</a><a class="tlink" href="#/people">사람들</a></span>' + (D.works.length > 1 ? '<span class="g-steps"><button type="button" data-step="-1" aria-label="이전 작품"><svg class="i"><use href="#arrow-left"/></svg></button><button type="button" data-step="1" aria-label="다음 작품"><svg class="i"><use href="#arrow-right"/></svg></button></span>' : '<span></span>') + '<a class="tlink" data-acct href="/account">로그인</a></div></section>';
     var home = document.getElementById('home'), ring = document.getElementById('gring');
     var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
     var STEP = TAU / 12;                                                    /* 칸 사이 각. 방은 늘 열두 모 기둥이고, 작품은 그 벽을 따라 흐른다 — 작품이 몇 점이든 같은 구도 */
@@ -205,6 +228,22 @@
     stepBy(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault();
   });
 
+  /* 목록 옆 미리보기: 새 작품을 위에 겹쳐 흐림에서 또렷하게 (0.32초), 다 나타나면 아래 것을 치운다. 작품 목록과 사람들이 함께 쓴다 */
+  function peeker(pv){
+    return function(w){
+      if (!w) { pv.classList.remove('is-on'); pv.removeAttribute('data-slug'); return; }   /* 보여 줄 작품이 없으면 비운다 (아직 작품이 없는 사람) */
+      if (pv.getAttribute('data-slug') === w.slug) return; pv.setAttribute('data-slug', w.slug);
+      var f = fit(frame(w, 'peek'), w), old = all(pv, ':scope > .frame'), A = AN();
+      if (!pv.classList.contains('is-on')) { old.forEach(function(o){ pv.removeChild(o); }); old = []; }   /* 비워 둔 동안 남아 있던 것은 보이지 않으니 그냥 치운다 */
+      pv.appendChild(f); pv.classList.add('is-on');
+      if (!old.length) return;
+      var drop = function(){ old.forEach(function(o){ if (o.parentNode) o.parentNode.removeChild(o); }); };
+      if (!A || reduce) return drop();
+      A.animate(old, { opacity: 0, duration: 260, ease: 'out(2)' });                 /* 비율이 다른 그림이 아래로 비어져 나오지 않게 */
+      A.animate(f, { opacity: [0, 1], filter: ['blur(8px)', 'blur(0px)'], scale: [1.015, 1], duration: 320, ease: 'out(3)', onComplete: function(){ drop(); f.removeAttribute('style'); } });
+    };
+  }
+
   /* ── works: 큰 프레임 세로 스택 ── */
   /* works: 재학생 | 졸업생 두 구역 (사용자 2026-09-30). 주소 #/works/<current|alumni>/<분야> — 예전 #/works/<분야> 는 재학생으로 */
   var ZONES = [['current', '재학생'], ['alumni', '졸업생']];
@@ -214,22 +253,11 @@
     var pool = D.works.filter(function(w){ return (w.zone || 'current') === zone; });
     var metas = ['all'].concat(pool.map(function(w){ return w.meta; }).filter(function(m, i, a2){ return a2.indexOf(m) === i; }));
     var list = pool.filter(function(w){ return filter === 'all' || w.meta === filter; });
-    var tab = function(on, href, text, n){ return '<a class="' + (on ? 'is-active" aria-current="true' : '') + '" href="' + href + '">' + text + (n === undefined ? '' : '<sup>' + n + '</sup>') + '</a>'; };
-    app.innerHTML = '<section class="page shell"><p class="mono kicker">04 — Students</p><div class="head"><h1 class="h1">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1><div class="acts"><a class="tlink" href="#/">전시장으로 보기</a><a class="btn ghost" href="/submit.html">작품 게시하기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>' +
+    app.innerHTML = '<section class="page shell">' + snav('works') + '<p class="mono kicker">04 — Students</p><div class="head"><h1 class="h1">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1><div class="acts"><a class="btn ghost" href="/submit.html">작품 게시하기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>' +
       '<div class="pick"><nav class="zones" aria-label="구분">' + ZONES.map(function(z){ return tab(z[0] === zone, '#/works/' + z[0], z[1], D.works.length || !D.state ? D.works.filter(function(w){ return (w.zone || 'current') === z[0]; }).length : undefined); }).join('') + '</nav>' +
       (metas.length > 2 ? '<nav class="filters" aria-label="분야">' + metas.map(function(m){ return tab(m === filter, '#/works/' + zone + '/' + esc(m), cat(m)); }).join('') + '</nav>' : '') + '</div>' +   /* 분야가 하나뿐이면 고를 것이 없다 */
       '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="none">' + (D.state === 'wait' || D.state === 'fail' ? none() + again() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>';
-    var pv = document.getElementById('preview');
-    /* 미리보기: 새 작품을 위에 겹쳐 흐림에서 또렷하게 (0.32초), 다 나타나면 아래 것을 치운다 */
-    function peek(w){
-      if (!w || pv.getAttribute('data-slug') === w.slug) return; pv.setAttribute('data-slug', w.slug);
-      var f = fit(frame(w, 'peek'), w), old = all(pv, ':scope > .frame'), A = AN(); pv.appendChild(f); pv.classList.add('is-on');
-      if (!old.length) return;
-      var drop = function(){ old.forEach(function(o){ if (o.parentNode) o.parentNode.removeChild(o); }); };
-      if (!A || reduce) return drop();
-      A.animate(old, { opacity: 0, duration: 260, ease: 'out(2)' });                 /* 비율이 다른 그림이 아래로 비어져 나오지 않게 */
-      A.animate(f, { opacity: [0, 1], filter: ['blur(8px)', 'blur(0px)'], scale: [1.015, 1], duration: 320, ease: 'out(3)', onComplete: function(){ drop(); f.removeAttribute('style'); } });
-    }
+    var peek = peeker(document.getElementById('preview'));
     peek(list[0]);                                                                    /* 처음부터 첫 작품을 보여 준다 */
     Array.prototype.forEach.call(document.querySelectorAll('#rows .row-item'), function(a){
       var show = function(){ peek(D.works.filter(function(x){ return '#/work/' + x.slug === a.getAttribute('href'); })[0]); };
@@ -250,10 +278,19 @@
     var about = text ? '<section class="section"><h2 class="sub">작품 소개</h2><div class="prose">' + text + '</div></section>' : '';
     var clip = hasVideo ? '<section class="section"><h2 class="sub">영상</h2><div id="second"></div></section>' : '';
     var info = facts.length ? '<section class="section"><h2 class="sub">작품 정보</h2><dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></section>' : '';
-    var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
+    /* 만든 사람들: 이름 · 맡은 역할 · 연락하기 — 연락으로 이어지는 길이 여기서 시작한다. 포트폴리오가 공개된 사람은 이름이 그리로 가고, 연락을 받는 사람에게만 연락하기가 붙는다.
+       만든 사람들이 적히지 않은 옛 작품에는 이 구역이 없다 (제목 아래의 이름뿐) */
+    var crew = (w.credits || []).map(function(c){
+      var p = c && c.id && byId[c.id]; if (!p && !(c && c.name)) return '';
+      var role = '<span class="role">' + esc(c.role || '') + '</span>';
+      return p ? '<li><a class="who hit" href="#/by/' + esc(p.handle) + '">' + esc(p.name) + '</a>' + role + (p.open ? '<a class="tlink" href="/contact?to=' + encodeURIComponent(p.handle) + '&amp;work=' + encodeURIComponent(w.slug) + '">연락하기</a>' : '') + '</li>'
+        : '<li><span class="who">' + esc(c.name) + '</span>' + role + '</li>';
+    }).join('');
+    var by = crew ? '<section class="section"><h2 class="sub">만든 사람들</h2><ul class="crew">' + crew + '</ul></section>' : '';
+    var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || by || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
     app.innerHTML = '<section class="page shell"><a class="back tlink" href="' + esc(lastList || '#/works' + (w.zone === 'alumni' ? '/alumni' : '')) + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
       '<div class="work-head"><h1 class="h1"><span class="ln"><span>' + esc(w.title) + '</span></span></h1><p class="work-by"><span>' + esc(w.student) + '</span>' + (w.meta ? ' · <span>' + cat(w.meta) + '</span>' : '') + (w.year ? ' · ' + esc(w.year) : '') + '</p></div>' +
-      (beside ? '<div class="beside"><div id="hero"></div><div>' + about + info + '</div></div>' + clip : '<div id="hero"></div>' + about + clip + info) +
+      (beside ? '<div class="beside"><div id="hero"></div><div>' + about + by + info + '</div></div>' + clip : '<div id="hero"></div>' + about + by + clip + info) +
       (more.length ? '<section class="more"><h2 class="sub">다른 작품</h2><div class="rows">' + more.map(rowItem).join('') + '</div></section>' : '') + '</section>';
     var heroWork = w.image ? Object.assign({}, w, { video: null }) : w;
     document.getElementById('hero').appendChild(fit(frame(heroWork, 'full'), w));
@@ -275,10 +312,54 @@
     }
   }
 
+  /* ── 사람들: 공개된 포트폴리오의 목록. 재학생 | 졸업생 — 주소 #/people/<student|alumni>. 교수·조교의 포트폴리오는 이 목록에 넣지 않는다 (교수진은 홈의 05 화면에 있다) ── */
+  var FOLK = [['student', '재학생'], ['alumni', '졸업생']];
+  function People(a){
+    cancelAnimationFrame(raf); document.body.classList.remove('is-home');
+    document.title = '사람들 · 서울예술대학교 디지털아트전공';
+    var only = function(k){ return D.people.filter(function(p){ return p.kind === k; }); };
+    var kind = a === 'student' || a === 'alumni' ? a : only('student').length || !only('alumni').length ? 'student' : 'alumni';   /* 재학생이 없고 졸업생만 있으면 졸업생부터 */
+    var list = only(kind), known = D.people.length || !D.state;
+    var row = function(p, i){
+      return '<a class="row-item" href="#/by/' + esc(p.handle) + '"><span class="n">' + pad3(i + 1) + '</span><span class="t">' + esc(p.name) + '</span><span class="m"><span>' + esc(p.headline || (p.fields || []).join(' · ')) + '</span>' + (kind === 'alumni' && p.org ? '<span>' + esc(p.org) + '</span>' : '') + '</span></a>';
+    };
+    var empty = !D.people.length && D.state === 'wait' ? '불러오는 중입니다.' : !D.people.length && D.state === 'fail' ? '불러오지 못했습니다.' + again() : '아직 공개된 포트폴리오가 없습니다.<a class="btn ghost" href="/account">포트폴리오 만들기</a>';
+    app.innerHTML = '<section class="page shell">' + snav('people') + '<p class="mono kicker">04 — Students</p><div class="head"><h1 class="h1"><span class="ln"><span>사람들</span></span></h1></div>' +
+      '<div class="pick"><nav class="zones" aria-label="구분">' + FOLK.map(function(k){ return tab(k[0] === kind, '#/people/' + k[0], k[1], known ? only(k[0]).length : undefined); }).join('') + '</nav></div>' +
+      '<div class="works-grid"><div class="rows people" id="rows">' + list.map(row).join('') + (list.length ? '' : '<p class="none">' + empty + '</p>') + '</div><div class="preview" id="preview"></div></div></section>';
+    var peek = peeker(document.getElementById('preview')), show = function(p){ var first = p && worksOf(p)[0]; peek(first && first.w); };   /* 미리보기는 그 사람의 첫 작품 */
+    show(list[0]);
+    all(app, '#rows .row-item').forEach(function(el, i){
+      var f = function(){ show(list[i]); };
+      el.addEventListener('mouseenter', f); el.addEventListener('focus', f);
+    });
+  }
+
+  /* ── 포트폴리오: 한 사람 — 소개 · 작품과 그 작품에서 맡은 역할 · 연락하기. 주소 #/by/<handle> ── */
+  function Person(handle){
+    var p = byHandle[handle]; if (!p) { People(); return; }                        /* 없는 주소이거나 공개를 끈 사람이면 사람들로 */
+    cancelAnimationFrame(raf); document.body.classList.remove('is-home');
+    document.title = p.name + ' · 포트폴리오';
+    var mine = worksOf(p), pic = /^(https?:\/\/|data:image\/)/i.test(p.avatar || '') ? esc(p.avatar) : '';   /* data: 는 미리보기 모드에서 올린 사진 */
+    var tags = [KIND[p.kind], p.kind !== 'student' && p.org].concat(p.fields || []).filter(Boolean);
+    var links = (p.links || []).filter(function(l){ return l && /^https?:\/\//i.test(l.url || ''); }).map(function(l){
+      return '<a class="tlink" href="' + safeUrl(l.url) + '" target="_blank" rel="noopener noreferrer">' + esc(l.label || l.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/[\/?#].*$/, '')) + '<svg class="i"><use href="#arrow-up-right"/></svg><span class="vh"> (새 창)</span></a>';
+    }).join('') + (MAIL.test(p.email || '') ? '<a class="tlink" href="mailto:' + esc(p.email) + '">이메일</a>' : '');
+    var bio = String(p.bio || '').split('\n').map(function(t){ return t.trim(); }).filter(Boolean).map(function(t){ return '<p>' + esc(t) + '</p>'; }).join('');
+    app.innerHTML = '<section class="page shell"><a class="back tlink" href="' + esc(lastFolk || '#/people' + (p.kind === 'student' || p.kind === 'alumni' ? '/' + p.kind : '')) + '"><svg class="i"><use href="#arrow-left"/></svg>사람들</a>' +
+      '<div class="work-head"><div class="by-name">' + (pic ? '<img class="avatar" src="' + pic + '" alt="" width="64" height="64">' : '') + '<h1 class="h1"><span class="ln"><span>' + esc(p.name) + '</span></span></h1></div>' +
+      '<p class="work-by">' + tags.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join(' · ') + '</p>' + (p.headline ? '<p class="lead">' + esc(p.headline) + '</p>' : '') + '</div>' +
+      '<div class="acts by-acts">' + (p.open ? '<a class="btn solid" href="/contact?to=' + encodeURIComponent(p.handle) + '">연락하기</a>' : '<span class="closed">지금은 연락을 받지 않습니다.</span>') + links + '</div>' +
+      (bio ? '<section class="section"><h2 class="sub">소개</h2><div class="prose">' + bio + '</div></section>' : '') +
+      '<section class="section"><h2 class="sub">작품</h2><div class="rows by-works">' + mine.map(function(x, i){
+        return '<a class="row-item" href="#/work/' + esc(x.w.slug) + '"><span class="n">' + pad3(i + 1) + '</span><span class="t">' + esc(x.w.title) + '</span><span class="m"><span>' + esc(x.role) + '</span><span>' + esc(x.w.year) + '</span></span></a>';
+      }).join('') + (mine.length ? '' : '<p class="none">아직 게시한 작품이 없습니다.</p>') + '</div></section></section>';
+  }
+
   /* ── 화면 전환 (anime.js): 제목은 줄마다 마스크 안에서 올라오고, 목록은 선이 그어지며 한 줄씩, 큰 이미지는 가려진 판이 걷히듯 열린다 ── */
   function enterPage(){
     var A = AN(); if (!A || reduce) return;
-    var lines = all(app, '.page .ln > span'), rows = all(app, '.row-item'), wells = all(app, '#hero .well, .preview .well'), fades = all(app, '.page > .kicker, .head .acts, .pick, .back, .work-by');
+    var lines = all(app, '.page .ln > span'), rows = all(app, '.row-item'), wells = all(app, '#hero .well, .preview .well'), fades = all(app, '.page > .kicker, .head .acts, .pick, .back, .work-by, .work-head .lead, .avatar, .by-acts');
     if (lines.length) { A.utils.set(lines, { y: '108%' }); A.animate(lines, { y: '0%', duration: 1100, ease: 'out(4)', delay: A.stagger(90, { start: 60 }) }); }   /* 전시장(홈)에는 이런 줄이 없다 — 빈 대상으로 부르면 anime 가 경고를 낸다 */
     if (fades.length) { A.utils.set(fades, { opacity: 0, y: 8 }); A.animate(fades, { opacity: 1, y: 0, duration: 700, ease: 'out(3)', delay: A.stagger(60, { start: 200 }) }); }
     rows.forEach(function(r, k){                                                        /* 끝나면 인라인 값을 모두 지워 CSS 의 .86·hover 가 다시 먹게 (cleanInlineStyles 는 시작 전 값으로 되돌려서 못 씀) */
@@ -294,7 +375,7 @@
   }
   var routed = false, TITLE = document.title;
   /* 목록 ↔ 작품: 돌아오면 보던 자리에서 이어 본다 (뒤로 가기와 '작품 목록'). 다른 링크로 가면 맨 위부터 */
-  var at = null, spot = {}, fresh = false, lastList = '', ask = function(){};
+  var at = null, spot = {}, fresh = false, lastList = '', lastFolk = '', ask = function(){};   /* lastFolk: 보던 사람들 탭 ('사람들' 로 돌아갈 곳) */
   window.addEventListener('scroll', function(){ if (at === location.hash) spot[at] = window.scrollY; }, { passive: true });
   app.addEventListener('click', function(e){
     var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) fresh = !a.classList.contains('back');
@@ -304,7 +385,9 @@
     var h = location.hash.replace(/^#\/?/, ''), parts = h.split('/'), name = parts[0] || 'home', A = AN();
     var show = function(){
       document.title = TITLE;
-      if (name === 'works') { lastList = location.hash; Works(parts[1], parts[2]); } else if (name === 'work') Work(parts[1]); else Home();
+      if (name === 'works') { lastList = location.hash; Works(parts[1], parts[2]); } else if (name === 'work') Work(parts[1]);
+      else if (name === 'people') { lastFolk = location.hash; People(parts[1]); } else if (name === 'by') Person(parts[1]); else Home();
+      if (window.SITE_CONFIG && window.SITE_CONFIG.markAccount) window.SITE_CONFIG.markAccount(app);   /* 하위 메뉴와 전시장 아래 줄의 끝: 로그인했으면 '내 페이지' */
       var y = fresh ? 0 : spot[location.hash] || 0, moved = at !== null && at !== location.hash; at = location.hash; fresh = false;
       window.scrollTo(0, y); enterPage();
       var h1 = moved && app.querySelector('h1'); if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }   /* 화면 읽기와 자판이 새 화면의 처음부터 시작하게 */
@@ -315,39 +398,44 @@
   }
   /* ── 데이터: config.js 에 Supabase 연결이 있으면 관리자 페이지(admin.html)에서 저장한 작품·사이트 정보를 쓰고,
      연결이 없거나 아직 작품이 없으면 그렇다고 알려 준다 (D.state: wait 기다리는 중 · fail 못 읽음) ── */
-  function pad3(n){ return ('00' + n).slice(-3); }
-  function applyRemote(rows, site){
+  function applyRemote(rows, site, people){
     if (Array.isArray(rows)) D.works = rows.map(function(r, i){
       var rt = String(r.ratio || '16:10').split(':').map(Number);
-      return { n: pad3(i + 1), slug: r.slug, title: r.title || '', student: r.student || '', zone: r.zone === 'alumni' ? 'alumni' : 'current', meta: r.category || 'installation', year: r.year || '', tools: r.tools || [],
+      return { n: pad3(i + 1), id: r.id || null, owner: r.owner || null, credits: Array.isArray(r.credits) ? r.credits : [], slug: r.slug, title: r.title || '', student: r.student || '', zone: r.zone === 'alumni' ? 'alumni' : 'current', meta: r.category || 'installation', year: r.year || '', tools: r.tools || [],
         statement: r.statement || '', dimensions: r.dimensions || '', exhibition: r.exhibition || '', video_url: r.video_url || '', paragraphs: r.paragraphs || [], seed: i * 7 + 3, ratio: (rt.length === 2 && rt[0] > 0 && rt[1] > 0) ? rt : null, image: r.image || '', video: r.video || '' };
     });
+    setPeople(people);
     (site || []).forEach(function(row){ if (row.value != null && row.value !== '' && !(Array.isArray(row.value) && !row.value.length)) D[row.key] = row.value; });
   }
   function loadRemote(done){
     var C = window.SITE_CONFIG || {};
     if (STATIC) return done();
+    var folk = function(){ return Promise.resolve().then(function(){ return C.publicPeople ? C.publicPeople() : null; }).then(null, function(){ return null; }); };   /* 사람들을 못 읽어도 작품은 보여 준다 (null: 못 읽음) */
     if (!C.SUPABASE_URL || !C.SUPABASE_ANON_KEY || typeof fetch !== 'function') {
-      /* 백엔드 연결 전: 게시 페이지·관리자 미리보기 모드가 이 브라우저(localStorage)에 저장한 작품이 있으면 그것을 보여준다 */
-      try { var lw = JSON.parse(localStorage.getItem('pf-works') || '[]').filter(function(r){ return r.published && r.status === 'approved'; }).sort(function(a, b){ return (a.sort || 0) - (b.sort || 0); });
-        var ls = JSON.parse(localStorage.getItem('pf-site') || '{}'); applyRemote(lw, Object.keys(ls).map(function(k){ return { key: k, value: ls[k] }; })); } catch (e) {}
-      return done();
+      /* 백엔드 연결 전 · 미리보기 모드: 이 브라우저(localStorage)에 저장한 작품과 사람들이 있으면 그것을 보여준다. 무엇을 공개로 볼지는 siteGlobals.js 의 publicWorks · publicPeople 이 정한다 (데이터베이스의 규칙과 같게) */
+      var ls = {}; try { ls = JSON.parse(localStorage.getItem('pf-site') || '{}') || {}; } catch (e) {}
+      (C.LOCAL && C.publicWorks ? Promise.all([C.publicWorks('created_at.asc'), folk()]) : Promise.resolve([[], null])).then(function(res){
+        applyRemote(res[0], Object.keys(ls).map(function(k){ return { key: k, value: ls[k] }; }), res[1]);
+      }).then(done, done);                                                            /* 못 읽어도 화면은 연다 */
+      return;
     }
     var started = false, start = function(){ if (!started) { started = true; done(); } };
     /* 지난번 받은 작품을 이 브라우저에 두었다가 바로 그린다 — DB 응답을 기다리는 빈 화면 없이 곧장 궤도가 펼쳐진다. 새로 받은 게 다를 때만 다시 그린다 */
     var cached = null; try { cached = JSON.parse(localStorage.getItem('pf-cache') || 'null'); } catch (e) {}
-    if (cached && cached.w && cached.w.length) { applyRemote(cached.w, cached.s); start(); }
+    if (cached && cached.w && cached.w.length) { applyRemote(cached.w, cached.s, cached.p); start(); }
     if (!started) D.state = 'wait';
     var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 먼저 열고(불러오는 중), 오면 다시 그린다 */
     (ask = function(){ Promise.all([
       C.publicWorks('created_at.asc'),
-      fetch(C.SUPABASE_URL + '/rest/v1/site?select=key,value', { headers: C.KEY_HEADERS }).then(function(r){ return r.ok ? r.json() : []; })
+      fetch(C.SUPABASE_URL + '/rest/v1/site?select=key,value', { headers: C.KEY_HEADERS }).then(function(r){ return r.ok ? r.json() : []; }),
+      folk()
     ]).then(function(res){
       clearTimeout(late); D.state = '';
-      var fresh2 = JSON.stringify({ w: res[0], s: res[1] }), same = cached && JSON.stringify({ w: cached.w, s: cached.s }) === fresh2;
+      var ppl = res[2] || (cached && cached.p) || [];                                 /* 사람들만 못 읽었으면 지난번에 받은 것을 그대로 둔다 */
+      var fresh2 = JSON.stringify({ w: res[0], s: res[1], p: ppl }), same = cached && JSON.stringify({ w: cached.w, s: cached.s, p: cached.p || [] }) === fresh2;
       try { localStorage.setItem('pf-cache', fresh2); } catch (e) {}
       if (same) return start();
-      applyRemote(res[0], res[1]); if (started) route(); else start();
+      applyRemote(res[0], res[1], ppl); if (started) route(); else start();
     }, function(){ clearTimeout(late); D.state = 'fail'; if (!started) start(); else if (!D.works.length) route(); }); })();
   }
   loadRemote(function(){ window.addEventListener('hashchange', route); route(); });

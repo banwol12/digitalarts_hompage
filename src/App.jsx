@@ -5,6 +5,8 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const SubmitPage = lazy(() => import('./pages/SubmitPage'));
 const AdminPage = lazy(() => import('./pages/AdminPage'));
+const ContactPage = lazy(() => import('./pages/ContactPage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CreditsPage = lazy(() => import('./pages/CreditsPage'));
 
 window.__boot?.stage(0.4);                                            /* 앱 스크립트 도착 */
@@ -35,6 +37,12 @@ export default function App() {
         <Route path="/portfolio.html" element={<PortfolioPage />} />
         <Route path="/works" element={<PortfolioPage />} />
         <Route path="/works/*" element={<PortfolioPage />} />
+        <Route path="/students" element={<PortfolioPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/contact.html" element={<ContactPage />} />
+        <Route path="/account" element={<AccountPage />} />
+        <Route path="/account.html" element={<AccountPage />} />
+        <Route path="/login" element={<AccountPage />} />
         <Route path="/submit" element={<SubmitPage />} />
         <Route path="/submit.html" element={<SubmitPage />} />
         <Route path="/admin" element={<AdminPage />} />
