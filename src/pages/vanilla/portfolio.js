@@ -3,6 +3,7 @@
   var D = window.PORTFOLIO_DATA || { works: [] };
   var app = document.getElementById('app');
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var mqPhone = window.matchMedia('(max-width:799px) and (min-height:481px), (max-width:519px)');   /* 폰 배치 (base.css 머리말의 기준과 글자까지 같게) */
   var Q = new URLSearchParams(location.search), STATIC = Q.get('static') === '1';   /* 검수용: ?static=1 → 진입 화면 생략·한 프레임만, &ang=라디안, &hot=타일번호 */
   var raf = 0;
   var AN = function(){ return STATIC ? null : window.anime; };                    /* anime.js 4.5 — 못 불러오면 null, 그땐 예전처럼 즉시 바뀐다 */
@@ -21,7 +22,7 @@
 
   /* 자리표시 썸네일: 검정 위 밝은 픽셀 필드 (work.video → mp4/webm, work.image → jpg/gif 가 있으면 그것을 우선) */
   function media(work, w, h){
-    if (work.video && !getEmbedInfo(work.video)) { var v = document.createElement('video'); v.src = work.video; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (work.image) v.poster = work.image; return v; }
+    if (work.video && !getEmbedInfo(work.video)) { var v = document.createElement('video'); v.src = work.video + (reduce && !work.image && !/#/.test(work.video) ? '#t=0.1' : ''); v.muted = true; v.loop = true; v.autoplay = !reduce; if (reduce) v.preload = 'metadata'; v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); if (work.image) v.poster = work.image; return v; }
     if (work.image) { var im = document.createElement('img'); im.src = work.image; im.alt = work.title; im.loading = 'lazy'; im.decoding = 'async'; return im; }
     var cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); cv.width = w * 2; cv.height = h * 2; var g = cv.getContext('2d'); g.scale(2, 2);
     var seed = work.seed || 1; var rnd = function(){ seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -71,14 +72,15 @@
     if (m.tagName === 'CANVAS') { c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); return c; }
     c.width = 256; c.height = Math.max(2, Math.round(256 / ar)); c._v = m; return c;
   }
-  function none(){ return D.state === 'wait' ? '작품을 불러오는 중입니다.' : D.state === 'fail' ? '작품을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.' : '아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.'; }   /* 걸 작품이 없을 때의 한 줄 */
+  function none(){ return D.state === 'wait' ? '작품을 불러오는 중입니다.' : D.state === 'fail' ? '작품을 불러오지 못했습니다.' : '아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.'; }   /* 걸 작품이 없을 때의 한 줄 */
+  function again(){ return D.state === 'fail' ? '<button type="button" class="btn ghost" data-again>다시 불러오기</button>' : ''; }
   function Home(){
     cancelAnimationFrame(raf);
     document.body.classList.add('is-home');
     app.innerHTML = '<section class="home gal" id="home"><div class="g-stage"><div class="g-cam"><div class="g-ring" id="gring"></div></div>' +
       '<div class="g-cam"><h1 class="g-floor"><svg aria-hidden="true"><use href="#logo"/></svg><span>Students</span></h1></div></div>' +
-      (D.works.length ? '' : '<p class="g-empty" role="status">' + none() + '</p>') +
-      '<div class="g-bar shell" id="gbar"><a class="tlink" href="#/works">목록으로 보기</a>' + (D.works.length ? '<span class="how"><span class="m">스크롤하면 작품이 넘어갑니다</span><span class="t">밀면 작품이 넘어갑니다</span></span>' : '<span></span>') + '<a class="tlink" href="/submit.html">작품 게시하기</a></div></section>';
+      (D.works.length ? '' : '<div class="g-empty" role="status"><p>' + none() + '</p>' + again() + '</div>') +
+      '<div class="g-bar shell" id="gbar"><a class="tlink" href="#/works">목록으로 보기</a>' + (D.works.length > 1 ? '<span class="g-steps"><button type="button" data-step="-1" aria-label="이전 작품"><svg class="i"><use href="#arrow-left"/></svg></button><button type="button" data-step="1" aria-label="다음 작품"><svg class="i"><use href="#arrow-right"/></svg></button></span>' : '<span></span>') + '<a class="tlink" href="/submit.html">작품 게시하기</a></div></section>';
     var home = document.getElementById('home'), ring = document.getElementById('gring');
     var stage = home.querySelector('.g-stage'), cams = all(home, '.g-cam'), floor = home.querySelector('.g-floor');
     var STEP = TAU / 12;                                                    /* 칸 사이 각. 방은 늘 열두 모 기둥이고, 작품은 그 벽을 따라 흐른다 — 작품이 몇 점이든 같은 구도 */
@@ -86,7 +88,8 @@
     if (real && real < 6) { var one = works, rep = Math.ceil(6 / real); works = []; while (rep--) works = works.concat(one); }   /* 작품이 적으면 되풀이해 보이는 벽을 채운다 (사용자 2026-09-28: DB 작품이 3개뿐이라 휑했다) */
     var N = works.length, PER = N * STEP, bays = [];                                   /* PER: 작품이 한 번씩 다 지나가는 각. 화면 밖(옆·뒤)에서 이어 붙으므로 한 바퀴(360°)와 달라도 된다 */
     var ratios = [[16, 10], [4, 5], [3, 2], [1, 1], [16, 9], [4, 5], [16, 10], [5, 4]];   /* 작품마다 다른 화면비 (data 의 ratio:[w,h] 로 덮어쓸 수 있음) */
-    spin.step = STEP; spin.per = PER || TAU; spin.to = null;
+    spin.step = STEP; spin.per = PER || TAU; spin.to = null; spin.look = false;
+    all(home, '[data-step]').forEach(function(b){ b.addEventListener('click', function(){ stepBy(+b.getAttribute('data-step')); }); });
     works.forEach(function(w, i){
       var r = (w.ratio && w.ratio.length === 2) ? w.ratio : ratios[i % ratios.length], ar = r[0] / r[1];
       var m = media(w, 560, Math.round(560 / ar)); if (m.tagName === 'IMG') m.loading = 'eager';   /* 아직 안 보이는 칸의 그림도 미리 받아 둔다 — 흘러 들어올 때 비어 있지 않게 */
@@ -97,22 +100,23 @@
       a.setAttribute('aria-label', w.title + (w.student ? ' — ' + w.student : '')); if (i >= real) { a.setAttribute('aria-hidden', 'true'); a.tabIndex = -1; }   /* 되풀이한 칸은 화면 읽기·탭 이동에서 뺀다 */
       a.querySelector('.g-pic').appendChild(m); bay.querySelector('.g-mirror .g-pic').appendChild(mm);
       var b = { el: bay, a: a, ma: bay.querySelector('.g-mirror .g-work'), ar: ar, kw: ar >= 1.4 ? 0.8 : ar >= 1 ? 0.62 : 0.52, i: i, v: m.tagName === 'VIDEO' ? m : null, mc: mm._v ? mm : null, on: null, tr: '', op: '' };
-      a.addEventListener('mouseenter', function(){ home.classList.add('is-hot'); bay.classList.add('hot'); });
-      a.addEventListener('mouseleave', function(){ home.classList.remove('is-hot'); bay.classList.remove('hot'); });
-      a.addEventListener('focus', function(){ if (a.matches && a.matches(':focus-visible')) { spin.to = nearAng(i * STEP); } });   /* 탭으로 옮겨 가면 그 작품이 가운데로 온다 */
+      a.addEventListener('mouseenter', function(){ home.classList.add('is-hot'); bay.classList.add('hot'); spin.look = true; });      /* look: 작품을 보고 있는 동안에는 벽이 저절로 흐르지 않는다 — 누르려는 작품이 커서 밑에서 달아나지 않게 */
+      a.addEventListener('mouseleave', function(){ home.classList.remove('is-hot'); bay.classList.remove('hot'); spin.look = false; });
+      a.addEventListener('focus', function(){ if (a.matches && a.matches(':focus-visible')) { spin.to = nearAng(i * STEP); spin.look = true; } });   /* 탭으로 옮겨 가면 그 작품이 가운데로 온다 */
+      a.addEventListener('blur', function(){ spin.look = false; });
       ring.appendChild(bay); bays.push(b);
     });
     /* 치수: 화면 px 로 정하고 맞은편 벽의 배율(S0)로 나눠 세계 px 로 바꾼다. 눈은 방 가운데에서 DC 만큼 물러서 맞은편 벽을 본다 */
     var G = {};
     function layout(){
-      var W = window.innerWidth, H = window.innerHeight, small = W < 768;
+      var W = window.innerWidth, H = window.innerHeight, small = mqPhone.matches;
       var S0 = 0.8, P = H * (small ? 1.05 : 1.2);                                      /* S0: 맞은편(가장 먼) 칸이 그려지는 배율 — 그림에는 영향이 없고 층의 해상도만 정한다 (가까운 옆 칸이 흐려지지 않을 만큼만 크게). P: 원근 거리 — 작을수록 광각 */
       var sbw = small ? W * 0.84 : Math.max(300, Math.min(W * 0.29, H * 0.52));   /* 맞은편 칸의 화면상 너비 */
       var bw = sbw / S0, Rr = bw / (2 * Math.tan(STEP / 2)), DC = P / S0 - Rr, ks = small ? 1.12 : 1;      /* ks: 좁은 화면에서는 작품이 칸을 더 채운다 (옆 작품이 화면 끝에 살짝 걸리게) */
       var hcap = Math.min(H * (small ? 0.36 : 0.31), sbw * 0.65), gap = small ? 34 : 40;   /* 맞은편 벽에서 잰 값(화면 px): 작품 높이의 한도 · 작품 아래 이름표가 들어갈 틈 */
       var yc = H * (small ? 0.39 : 0.44), yf = yc + hcap / 2 + gap;                    /* 작품 가운데 · 바닥선이 화면에 놓이는 자리 */
       var hc = (yf - yc) / S0, E = hc / 0.97, y0 = yc - (E - hc) * S0, wallH = (yf - H * 0.04) / S0;   /* hc: 작품 가운데 높이. E: 눈높이 (작품 가운데보다 살짝 위). y0: 화면에서 눈높이가 놓이는 자리. wallH: 벽 높이 (화면 위 끝까지) */
-      G = { W: W, H: H, P: P, R: Rr, D: DC, Rc: Rr / Math.cos(STEP / 2), tz: ') translateZ(' + (-Rr).toFixed(1) + 'px)' };
+      G = { W: W, H: H, one: small, P: P, R: Rr, D: DC, Rc: Rr / Math.cos(STEP / 2), tz: ') translateZ(' + (-Rr).toFixed(1) + 'px)' };
       stage.style.perspective = P.toFixed(1) + 'px'; stage.style.perspectiveOrigin = '50% ' + y0.toFixed(1) + 'px';
       cams.forEach(function(c){ c.style.top = y0.toFixed(1) + 'px'; c.style.transform = 'translateZ(' + (P - DC).toFixed(1) + 'px)'; });
       ring.style.transform = 'translateY(' + E.toFixed(1) + 'px)';                     /* 벽과 비친 상이 만나는 줄 = 바닥 */
@@ -125,7 +129,7 @@
         b.on = null; b.tr = '';
       });
       /* 바닥 글자 (홈 첫 화면의 눕힌 전공명과 같은 문법): 객석 쪽 끝이 화면 아래 yn 자리에 오고, 그 끝의 화면상 너비가 wn 이 되게 눕힌다 */
-      var yn = H * (small ? 0.86 : 0.905), wn = small ? W * 0.62 : Math.min(W * 0.44, H * 0.74), zn = E * P / (yn - y0);
+      var yn = Math.min(H * (small ? 0.86 : 0.905), H - 58), wn = small ? W * 0.62 : Math.min(W * 0.44, H * 0.74), zn = E * P / (yn - y0);
       floor.style.fontSize = '100px'; var nat = floor.offsetWidth || 620, FK = 2.4;         /* FK: 바닥 글자는 눈에 가까워 확대되어 보이므로, 그만큼 크게 그려 두고 줄여 놓는다 (확대되어 흐려지지 않게) */
       floor.style.fontSize = (100 * FK * (wn * zn / P) / nat).toFixed(2) + 'px';
       floor.style.transform = 'translate3d(0,' + E.toFixed(1) + 'px,' + (DC - zn).toFixed(1) + 'px) rotateX(90deg) scale(' + (1 / FK).toFixed(4) + ') translate(-50%,-100%)';
@@ -143,11 +147,11 @@
     }
     function frameFn(now){
       var dt = Math.min(0.05, (now - spin.last) / 1000); spin.last = now; tick++;
-      var one = G.W < 768, base = (reduce || STATIC || one) ? 0 : (TAU / 150) * spin.dir;   /* 손대지 않으면 12.5초에 한 칸 */
-      /* 좁은 화면에는 작품이 하나만 들어온다 → 흐르게 두면 반씩 잘린 두 점을 보는 때가 많아서, 한 점씩 가운데 세우고 4초 뒤 다음으로 (밀면 가까운 작품에서 멈춘다) */
+      var one = G.one, base = (reduce || STATIC || one || spin.look || spin.hand) ? 0 : (TAU / 150) * spin.dir;   /* 손대지 않으면 12.5초에 한 칸 */
+      /* 좁은 화면에는 작품이 하나만 들어온다 → 흐르게 두면 반씩 잘린 두 점을 보는 때가 많아서, 한 점씩 가운데 세우고 4초 뒤 다음으로 (밀면 가까운 작품에서 멈춘다). 한 번이라도 직접 넘겼으면 그 뒤로는 저절로 넘어가지 않는다 */
       if (one && !STATIC && spin.to === null && tY === null && Math.abs(spin.vel) < 0.5) {
         var at = spin.ang / STEP, near1 = Math.round(at + (Math.abs(spin.vel) > 0.08 ? 0.3 * (spin.vel > 0 ? 1 : -1) : 0));
-        if (Math.abs(at - near1) > 0.002) spin.to = near1 * STEP; else if (!reduce && now - spin.rest > 4000) spin.to = (near1 + spin.dir) * STEP;
+        if (Math.abs(at - near1) > 0.002) spin.to = near1 * STEP; else if (!reduce && !spin.hand && !spin.look && now - spin.rest > 4000) spin.to = (near1 + spin.dir) * STEP;
       }
       if (spin.to !== null) { var dd = spin.to - spin.ang, om = 4.4; spin.vel += (om * om * dd - 2 * om * spin.vel) * dt; spin.ang += spin.vel * dt; if (Math.abs(dd) < 0.001 && Math.abs(spin.vel) < 0.004) { spin.ang = spin.to; spin.to = null; spin.vel = 0; spin.rest = now; } }   /* 되튀지 않는 용수철 */
       else { spin.ang += (base + spin.vel) * dt; spin.vel *= Math.pow(0.25, dt); }    /* 휠·터치로 얻은 속도는 2초쯤에 걸쳐 사라진다 */
@@ -160,7 +164,7 @@
         if (vis) { var x1 = -G.Rc * Math.sin(a - STEP / 2) * G.P / z1, x2 = -G.Rc * Math.sin(a + STEP / 2) * G.P / z2; vis = Math.min(x1, x2) < hw && Math.max(x1, x2) > -hw; }
         if (vis !== b.on) {
           b.on = vis; b.el.style.visibility = vis ? 'visible' : 'hidden';
-          if (b.v) { if (vis) { var pr0 = b.v.play(); if (pr0 && pr0.catch) pr0.catch(function(){}); } else b.v.pause(); }
+          if (b.v && !reduce) { if (vis) { var pr0 = b.v.play(); if (pr0 && pr0.catch) pr0.catch(function(){}); } else b.v.pause(); }
         }
         if (!vis) return;
         var tr = 'rotateY(' + a.toFixed(5) + 'rad' + G.tz; if (tr !== b.tr) { b.tr = tr; b.el.style.transform = tr; }
@@ -175,16 +179,20 @@
   }
   window.addEventListener('resize', function(){ if (relayout && document.body.classList.contains('is-home')) relayout(); });
   /* 휠: 아래로 굴리면 벽이 왼쪽으로 흐르고(다음 작품이 들어온다), 위로 굴리면 반대로. 터치: 쓸어 넘긴 방향으로. 마지막으로 민 방향이 그 뒤의 느린 흐름 방향이 된다 */
-  function push(v){ spin.to = null; spin.vel = Math.max(-1.6, Math.min(1.6, spin.vel + v)); if (Math.abs(v) > 0.003) { spin.dir = v > 0 ? 1 : -1; var bar = document.getElementById('gbar'); if (bar) bar.classList.add('used'); } }   /* 한 번 넘겨 보면 넘기는 법 안내는 사라진다 */
-  window.addEventListener('wheel', function(e){ if (!document.body.classList.contains('is-home')) return; e.preventDefault(); push((e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) * 0.0016); }, { passive: false });
+  function push(v){ spin.to = null; spin.vel = Math.max(-1.6, Math.min(1.6, spin.vel + v)); spin.hand = mqPhone.matches; if (Math.abs(v) > 0.003) spin.dir = v > 0 ? 1 : -1; }   /* hand: 손으로 골라 세운 작품에 머문다 (컴퓨터에서 굴리면 다시 흐른다) */
+  function stepBy(n){ spin.to = (Math.round((spin.to !== null ? spin.to : spin.ang) / spin.step) + n) * spin.step; spin.dir = n; spin.hand = true; }   /* 한 칸씩: 아래의 화살표 단추와 자판의 좌우 화살표 (+ = 다음 작품) */
+  function onWall(){ return document.body.classList.contains('is-home'); }
+  window.addEventListener('wheel', function(e){
+    if (!onWall() || e.ctrlKey) return;                                             /* ctrlKey: 트랙패드의 두 손가락 확대 — 브라우저에 맡긴다 */
+    e.preventDefault(); var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; push((e.deltaMode === 1 ? d * 16 : d) * 0.0016);   /* 벽은 옆으로 흐르니 옆으로 미는 손짓도 받는다 */
+  }, { passive: false });
   var tY = null, tX = null;
-  window.addEventListener('touchstart', function(e){ var t = e.touches[0]; tY = t.clientY; tX = t.clientX; }, { passive: true });
-  window.addEventListener('touchmove', function(e){ if (!document.body.classList.contains('is-home') || tY === null) return; var t = e.touches[0]; var dy = tY - t.clientY, dx = tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault(); push((dy + dx) * 0.008); }, { passive: false });
-  window.addEventListener('touchend', function(){ tY = null; }, { passive: true });
-  /* 좌우 화살표: 한 칸씩 (오른쪽 = 다음 작품) */
+  window.addEventListener('touchstart', function(e){ if (e.touches.length > 1) { tY = null; return; } var t = e.touches[0]; tY = t.clientY; tX = t.clientX; }, { passive: true });   /* 두 손가락은 확대 */
+  window.addEventListener('touchmove', function(e){ if (!onWall() || tY === null || (window.visualViewport && visualViewport.scale > 1.02)) return; var t = e.touches[0]; var dy = tY - t.clientY, dx = tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault(); push((dy + dx) * 0.008); }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(function(n){ window.addEventListener(n, function(){ tY = null; }, { passive: true }); });
   window.addEventListener('keydown', function(e){
-    if (!document.body.classList.contains('is-home') || !spin.step || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    spin.to = (Math.round((spin.to !== null ? spin.to : spin.ang) / spin.step) + (e.key === 'ArrowRight' ? 1 : -1)) * spin.step; e.preventDefault();
+    if (!onWall() || !spin.step || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    stepBy(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault();
   });
 
   /* ── works: 큰 프레임 세로 스택 ── */
@@ -200,7 +208,7 @@
     app.innerHTML = '<section class="page shell"><p class="mono kicker">04 — Students</p><div class="head"><h1 class="h1">' + (D.statement || []).map(function(t){ return '<span class="ln"><span>' + esc(t) + '</span></span>'; }).join('') + '</h1><div class="acts"><a class="tlink" href="#/">전시장으로 보기</a><a class="btn ghost" href="/submit.html">작품 게시하기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>' +
       '<div class="pick"><nav class="zones" aria-label="구분">' + ZONES.map(function(z){ return tab(z[0] === zone, '#/works/' + z[0], z[1], D.works.length || !D.state ? D.works.filter(function(w){ return (w.zone || 'current') === z[0]; }).length : undefined); }).join('') + '</nav>' +
       (metas.length > 2 ? '<nav class="filters" aria-label="분야">' + metas.map(function(m){ return tab(m === filter, '#/works/' + zone + '/' + esc(m), cat(m)); }).join('') + '</nav>' : '') + '</div>' +   /* 분야가 하나뿐이면 고를 것이 없다 */
-      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="none">' + (D.state === 'wait' || D.state === 'fail' ? none() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>';
+      '<div class="works-grid"><div class="rows" id="rows">' + list.map(rowItem).join('') + (list.length ? '' : '<p class="none">' + (D.state === 'wait' || D.state === 'fail' ? none() + again() : pool.length ? '이 분야의 작품이 아직 없습니다.' : (zone === 'alumni' ? '졸업생' : '재학생') + ' 작품이 아직 없습니다.') + '</p>') + '</div><div class="preview" id="preview"></div></div></section>';
     var pv = document.getElementById('preview');
     /* 미리보기: 새 작품을 위에 겹쳐 흐림에서 또렷하게 (0.32초), 다 나타나면 아래 것을 치운다 */
     function peek(w){
@@ -228,12 +236,12 @@
     var embed = getEmbedInfo(w.video_url || w.video);
     var hasVideo = Boolean(embed || (w.video && !getEmbedInfo(w.video)));
     var facts = [['규격과 재료', lines(w.dimensions)], ['도구', (w.tools || []).map(esc).join(', ')], ['전시', lines(w.exhibition)]].filter(function(f){ return f[1]; });
-    var text = (w.statement ? '<h2>' + esc(w.statement) + '</h2>' : '') + (w.paragraphs || []).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('');
+    var text = (w.statement ? '<h3>' + esc(w.statement) + '</h3>' : '') + (w.paragraphs || []).map(function(p){ return '<p>' + esc(p) + '</p>'; }).join('');
     var about = text ? '<section class="section"><h2 class="sub">작품 소개</h2><div class="prose">' + text + '</div></section>' : '';
     var clip = hasVideo ? '<section class="section"><h2 class="sub">영상</h2><div id="second"></div></section>' : '';
     var info = facts.length ? '<section class="section"><h2 class="sub">작품 정보</h2><dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></section>' : '';
     var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
-    app.innerHTML = '<section class="page shell"><a class="back tlink" href="#/works' + (w.zone === 'alumni' ? '/alumni' : '') + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
+    app.innerHTML = '<section class="page shell"><a class="back tlink" href="' + (lastList || '#/works' + (w.zone === 'alumni' ? '/alumni' : '')) + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
       '<div class="work-head"><h1 class="h1"><span class="ln"><span>' + esc(w.title) + '</span></span></h1><p class="work-by"><span>' + esc(w.student) + '</span>' + (w.meta ? ' · <span>' + cat(w.meta) + '</span>' : '') + (w.year ? ' · ' + esc(w.year) : '') + '</p></div>' +
       (beside ? '<div class="beside"><div id="hero"></div><div>' + about + info + '</div></div>' + clip : '<div id="hero"></div>' + about + clip + info) +
       (more.length ? '<section class="more"><h2 class="sub">다른 작품</h2><div class="rows">' + more.map(rowItem).join('') + '</div></section>' : '') + '</section>';
@@ -275,12 +283,21 @@
     });
   }
   var routed = false, TITLE = document.title;
+  /* 목록 ↔ 작품: 돌아오면 보던 자리에서 이어 본다 (뒤로 가기와 '작품 목록'). 다른 링크로 가면 맨 위부터 */
+  var at = null, spot = {}, fresh = false, lastList = '', ask = function(){};
+  window.addEventListener('scroll', function(){ if (at === location.hash) spot[at] = window.scrollY; }, { passive: true });
+  app.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) fresh = !a.classList.contains('back');
+    if (e.target.closest && e.target.closest('[data-again]')) { D.state = 'wait'; route(); ask(); }
+  });
   function route(){
     var h = location.hash.replace(/^#\/?/, ''), parts = h.split('/'), name = parts[0] || 'home', A = AN();
     var show = function(){
       document.title = TITLE;
-      if (name === 'works') Works(parts[1], parts[2]); else if (name === 'work') Work(parts[1]); else Home();
-      window.scrollTo(0, 0); enterPage();
+      if (name === 'works') { lastList = location.hash; Works(parts[1], parts[2]); } else if (name === 'work') Work(parts[1]); else Home();
+      var y = fresh ? 0 : spot[location.hash] || 0, moved = at !== null && at !== location.hash; at = location.hash; fresh = false;
+      window.scrollTo(0, y); enterPage();
+      var h1 = moved && app.querySelector('h1'); if (h1) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); }   /* 화면 읽기와 자판이 새 화면의 처음부터 시작하게 */
     };
     if (A && !reduce && routed) { A.utils.remove(app); A.animate(app, { opacity: 0, duration: 160, ease: 'out(2)', onComplete: function(){ show(); A.utils.set(app, { opacity: 1 }); } }); }
     else show();
@@ -314,7 +331,7 @@
     if (!started) D.state = 'wait';
     var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 먼저 열고(불러오는 중), 오면 다시 그린다 */
     var json = function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-    Promise.all([
+    (ask = function(){ Promise.all([
       fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.asc', { headers: h }).then(json),
       fetch(base + 'site?select=key,value', { headers: h }).then(function(r){ return r.ok ? r.json() : []; })
     ]).then(function(res){
@@ -323,7 +340,7 @@
       try { localStorage.setItem('pf-cache', fresh2); } catch (e) {}
       if (same) return start();
       applyRemote(res[0], res[1]); if (started) route(); else start();
-    }, function(){ clearTimeout(late); D.state = 'fail'; if (!started) start(); else if (!D.works.length) route(); });
+    }, function(){ clearTimeout(late); D.state = 'fail'; if (!started) start(); else if (!D.works.length) route(); }); })();
   }
   loadRemote(function(){ window.addEventListener('hashchange', route); route(); });
 });

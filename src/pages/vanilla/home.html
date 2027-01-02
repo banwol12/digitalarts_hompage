@@ -23,7 +23,7 @@
 
 <main>
   <!-- 00 · 첫 화면 (무대): 떠 있는 픽셀 조형물 · 바닥에 깔린 전공명(3D 캔버스가 그린다 — 아래 .wordmark 는 그 자리 표시이자 3D 가 안 될 때의 글자) -->
-  <section class="chapter hero" id="c0" data-mode="ink">
+  <section class="chapter hero" id="c0" aria-label="첫 화면" data-mode="ink">
     <div class="shell">
       <div class="label">
         <p class="mono">New Form Arts</p>
@@ -42,7 +42,7 @@
   <!-- 01 · 전공소개 — 로고 플레이 (12-28 셋째 판): 스크롤 한 번에 한 화면, 무대는 붙어 있고 글과 조형물만 바뀐다. 같은 픽셀 526개가 분야마다 다른 것이 된다 — 보는 순간 무엇을 하는 분야인지 읽히게.
        재료 (이 장면을 돌리는 코드가 큐브로, 알갱이로 풀려 픽셀 로고가 된다) → ① 공간 (판이 휘어 미디어 월이 되고 로고가 영상으로 뜬다) → ② 세계 (종이 위 선 그림이 산맥으로 솟는다) → ③ 반응 (조각마다 빛을 바라보고, 누르면 물결이 번진다) → ④ 디지털아트페스티벌 (방금 보던 로고가 전시실 한 칸의 벽에 걸린 작품이었고, 뒤로 물러나면 방마다 작품이 돌아가는 로고 모양의 전시장이 된다. 연도도 주제도 적지 않아 해가 바뀌어도 고칠 것이 없다).
        글은 유리 카드 없이 바탕 위에 바로: 번호 · 분야 이름과 한 줄 · 무엇을 하는지 두 문장 · 만드는 것. ① ③ 은 검은 무대 (home.js 가 단계마다 data-mode 를 바꾼다) -->
-  <section class="chapter steps" id="c1" data-mode="paper" data-step="0" style="--n:5">
+  <section class="chapter steps" id="c1" aria-label="전공소개" data-mode="paper" data-step="0" style="--n:5">
     <div class="track">
       <div class="stage">
         <div class="shell">
@@ -87,7 +87,7 @@
                 <a class="diaf reveal" style="--i:4" href="https://diaf-homepage.vercel.app" target="_blank" rel="noopener" aria-label="디지털아트페스티벌 DIAF 홈페이지 (새 창)"><b>DIAF</b><span>디지털아트페스티벌</span><i aria-hidden="true">↗</i></a>
               </div>
             </div>
-            <ol class="dots" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+            <ol class="dots"><li><button type="button" data-go="0" aria-label="전공소개"></button></li><li><button type="button" data-go="1" aria-label="미디어아트와 실감미디어"></button></li><li><button type="button" data-go="2" aria-label="3D, 애니메이션, VFX"></button></li><li><button type="button" data-go="3" aria-label="인터랙션, 게임엔진, AI"></button></li><li><button type="button" data-go="4" aria-label="창작 스튜디오"></button></li></ol>
           </div>
         </div>
       </div>
@@ -98,7 +98,7 @@
   <!-- 02 · 커리큘럼 (무대): 조형물은 왼쪽으로 물러나 옆으로 돌아서고(시안 B 의 둘째 화면), 오른쪽에 학년 셋. 학년마다 알갱이가 흘러와 로고가 아래부터 자라고, 3학년에 완성된다.
        폰에서는 학년이 탭이 된다 (home.css .tabs).
        학년마다 주제 한 낱말 + 대표 과목 다섯 (이름은 「2026 대학생활안내」 교육과정표 그대로). 전체 과목표 · 과목 설명 · 역량 거르기는 뺐다 (12-27 정보 줄이기) -->
-  <section class="chapter info" id="cu" data-mode="ink">
+  <section class="chapter info" id="cu" aria-label="커리큘럼" data-mode="ink">
     <div class="shell">
       <div class="lbox" data-logo></div>
       <div class="stack">
@@ -116,7 +116,7 @@
   </section>
 
   <!-- 03 · 진로: 한 화면 — 제목과 진로 넷(갈래 · 직업 이름 · 하는 일 한 줄). 조형물은 화면 오른쪽에 크게 다가서 화면 밖으로 잘려 나가고, 진로마다 그 일의 모습이 된다 (home.js 의 CAST). 폰에서는 진로가 탭이 된다 -->
-  <section class="chapter info" id="c2" data-mode="paper">
+  <section class="chapter info" id="c2" aria-label="진로" data-mode="paper">
     <div class="shell">
       <div class="lbox" data-logo></div>
       <div class="stack">
@@ -133,12 +133,12 @@
   </section>
 
   <!-- 04 · Students (무대 뒤편): 학생 작품 — 승인·공개된 작품만 (없으면 빈 상태 문구) -->
-  <section class="chapter works" id="c3" data-mode="ink">
+  <section class="chapter works" id="c3" aria-label="Students" data-mode="ink">
     <div class="shell">
       <div class="lbox" data-logo></div>
       <div class="stack">
         <div class="rowhead reveal" style="--i:0"><div><p class="mono kicker">04 — Students</p><h2 class="h2">Students</h2></div><div class="acts"><a class="tlink" href="submit.html">작품 게시하기</a><a class="btn ghost" href="portfolio.html">전체 보기 <svg class="i"><use href="#arrow-up-right"/></svg></a></div></div>
-        <div class="cards" aria-live="polite"></div>
+        <div class="cards"></div>
         <p class="works-empty reveal" style="--i:2" hidden><span>아직 공개된 학생 작품이 없습니다. 작품이 승인되면 이곳에 소개됩니다.</span></p>
       </div>
     </div>
@@ -146,7 +146,7 @@
 
   <!-- 05 · 교수진: 로고 없이 글만. 처음에는 이름 목록(이름 · 구분 · 분야), 이름을 누르면 목록이 왼쪽으로 좁아지고 그 자리에 상세(담당 과목 · 이력 · 학력 · 작품)가 놓인다. 폰은 상세가 화면을 채운다 (home.js 의 facOpen).
        담당 과목은 학교가 공지한 2026학년도 개설강좌 목록, 구분 · 이력 · 학력 · 작품은 대학 홈페이지의 전공 교수진 소개에서 확인한 것만 적는다 -->
-  <section class="chapter info" id="fa" data-mode="paper">
+  <section class="chapter info" id="fa" aria-label="교수진" data-mode="paper">
     <div class="shell">
       <div class="stack">
         <div class="fa-h">
@@ -217,7 +217,7 @@
   </section>
 
   <!-- 06 · 입학 + 꼬리말: 왼쪽에 로고, 오른쪽에 글. 비어 있던 마지막 픽셀(= 당신)이 날아와 로고를 채운다. 입학 세부 내용은 입학처로 넘긴다 -->
-  <section class="chapter last" id="c4" data-mode="paper">
+  <section class="chapter last" id="c4" aria-label="입학" data-mode="paper">
     <div class="shell main">
       <div class="lbox" data-logo></div>
       <div class="stack">

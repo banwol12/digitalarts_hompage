@@ -111,9 +111,9 @@
   var CHAPTERS = chapters.map(function(el){ return LOOK[el.id] || LOOK.c3; });
   var VW = function(){ return document.documentElement.clientWidth || window.innerWidth; };
   var VH = function(){ return document.documentElement.clientHeight || window.innerHeight; };
-  /* 그리는 도중엔 레이아웃을 읽지 않는다: 폰 배치 여부는 CSS 와 같은 기준(matchMedia 799px), 헤더 높이는 창 크기가 바뀔 때만 (resize 에서 비움) */
-  var mqMob = window.matchMedia('(max-width: 799px)'), hdrC = 0;
-  var MOBILE = function(){ return mqMob.matches; };
+  /* 그리는 도중엔 레이아웃을 읽지 않는다: 배치는 CSS 와 같은 기준(base.css 머리말의 '폰' 과 '낮은 창' — 글자까지 꼭 같아야 한다)을 matchMedia 로, 헤더 높이는 창 크기가 바뀔 때만 (resize 에서 비움) */
+  var mqMob = window.matchMedia('(max-width:799px) and (min-height:481px), (max-width:519px)'), mqLow = window.matchMedia('(min-width:520px) and (max-height:480px)'), hdrC = 0;
+  var MOBILE = function(){ return mqMob.matches; }, TABS = function(){ return mqMob.matches || mqLow.matches; };   /* TABS: 학년 · 진로가 탭이 되고 교수진의 상세가 화면을 채우는 배치 (폰과 낮은 창) */
   var enterHook = null;                                                           /* 작품 카드가 늦게 도착했을 때 04 챕터의 입장 모션을 다시 (아래 loadFeaturedWorks 가 부른다) */
   var HDR = function(){ return hdrC || (hdrC = (document.querySelector('.site-header') || {}).offsetHeight || 64); };
 
@@ -233,15 +233,17 @@
     /* 글 맞춤 (사용자 10-12: 기종마다 따로 맞추지 말고 화면 비율·크기에 맞춰): 단계 챕터(01·03)의 글 묶음을 남는 높이에 맞게 CSS zoom 으로 줄인다.
        폰은 위쪽 로고 자리(헤더 아래의 34%)를 먼저 떼어 두고 남는 높이에, 데스크톱은 글이 화면보다 길 때만. 폰 글은 80% 밑으로 줄이지 않고 그래도 넘치면 로고 자리를 내준다.
        로고 자리가 글 묶음 안에 있는 화면은 묶음 전체를 화면 높이에 맞춘다.
-       원래 크기(zoom 1)에서 잰 높이로 정한다 — 줄인 채로 재면 줄이 길어진 만큼 단계마다 배율이 조금씩 달라졌다 */
+       원래 크기(zoom 1)에서 잰 높이로 정한다 — 줄인 채로 재면 줄이 길어진 만큼 단계마다 배율이 조금씩 달라졌다.
+       읽는 글이 11px 보다 작아지게는 줄이지 않는다 (작은 글은 --z 로 도로 키운다, home.css). 글자를 크게 해 둔 기기에서는 그만큼 더 줄일 수 있다 */
     function fitText(sec, hd){
       var st = sec.querySelector('.stack'); if (!st) return;
-      st.style.zoom = '';
+      st.style.zoom = ''; st.style.removeProperty('--z');
+      var low = 11.2 / (parseFloat(getComputedStyle(st).fontSize) || 14);
       var T = st.getBoundingClientRect().height, z, lb = sec.querySelector('.lbox'), own = !lb || getComputedStyle(lb).display === 'none';
-      if (own) z = Math.min(1, Math.max(0.7, (H - hd - (MOBILE() ? 20 : 40)) / T));
-      else if (MOBILE()) { var room = H - hd - 34; z = Math.min(1, Math.max((room - 0.34 * (H - hd)) / T, Math.min(0.8, (room - 60) / T))); }
-      else z = Math.min(1, Math.max(0.7, (H - hd - 48) / T));
-      st.style.zoom = z < 0.995 ? z.toFixed(3) : '';
+      if (own) z = Math.min(1, Math.max(low, (H - hd - (MOBILE() ? 20 : 40)) / T));
+      else if (MOBILE()) { var room = H - hd - 34; z = Math.min(1, Math.max((room - 0.34 * (H - hd)) / T, Math.min(low, (room - 60) / T))); }
+      else z = Math.min(1, Math.max(low, (H - hd - 48) / T));
+      if (z < 0.995) { st.style.zoom = z.toFixed(3); st.style.setProperty('--z', z.toFixed(3)); }
     }
     /* 로고 자리 (리뉴얼 12-25): 그 챕터의 [data-logo] 상자 — 접힌 패널 안의 것과 크기가 없는 것은 건너뛴다. data-gx · data-gy 는 상자를 그 비율만큼 넓힌다 (음수면 좁힌다).
        들어오는 중인 글(패널 · reveal)의 움직임(transform)은 빼고 잰다 = 다 들어온 뒤의 자리. 좌표는 그 챕터(단계 챕터는 붙어 있는 무대)의 왼쪽 위 기준 = 화면 좌표 */
@@ -463,14 +465,19 @@
     })();
     var FLOW1 = 1.7, FLOW2 = 1.75, YT = [0, 0, 0], CF = new Uint8Array(N);                       /* 알갱이가 출발하는 데 걸리는 시간 · 하나가 흘러와 앉기까지 · 학년마다 흐른 시간(초) · 다 채워진 칸 (알갱이 대신 로고의 칸을 그린다) */
     /* 글과 조형물을 잇는다: 학년 · 진로에 커서를 올리면(폰은 누르면) 조형물이 그 상태를 보여 주고, 저절로 넘어갈 때는 지금 것에 .on 이 붙는다 (home.css). pointerenter 가 아니라 pointermove: 화면이 넘어가며 멈춘 커서 밑을 스쳐 가는 항목에 반응하지 않게 */
-    /* 폰에서는 두 목록이 탭이 된다 (.tabs, home.css): 조형물이 위쪽 무대를 쓰고, 지금 것(.now)의 내용만 그 아래에 보인다. 손으로 누른 것은 잠시 붙잡아 둔다 — 학년은 과목을 읽을 만큼, 진로는 그 장면을 한 번 다 보여 줄 만큼 */
-    var PICK = { cu: -1, c2: -1, t: 0 }, LISTS = { cu: [], c2: [] }, CAST = { now: -1, i: 0, s: 0, pick: -1, to: -1, at: 0 };
+    /* 폰에서는 두 목록이 탭이 된다 (.tabs, home.css): 조형물이 위쪽 무대를 쓰고, 지금 것(.now)의 내용만 그 아래에 보인다. 손으로 누른 것은 이 화면을 떠날 때까지 붙잡아 둔다 — 읽는 동안 글이 저절로 바뀌지 않게 (전에는 학년은 12초, 진로는 6초 뒤에 다음으로 넘어갔다) */
+    var PICK = { cu: -1, c2: -1, t: 0 }, LISTS = { cu: [], c2: [] }, HEADS = { cu: [], c2: [] }, CAST = { now: -1, i: 0, s: 0, pick: -1, to: -1, at: 0 };
     ['cu', 'c2'].forEach(function(id){ var sec = document.getElementById(id); LISTS[id] = sec ? Array.prototype.slice.call(sec.querySelectorAll('.yr, .jobs li')) : [];
       if (sec && S3D) { sec.classList.add('tabs'); LISTS[id][0].classList.add('now'); if (id === 'c2') sec.style.setProperty('--span', S3D.castSpan + 's'); }
       LISTS[id].forEach(function(el, k){
-        ['pointermove', 'pointerdown'].forEach(function(ev){ el.addEventListener(ev, function(e){ var ms = e.pointerType === 'mouse'; PICK.t = ms ? 0 : performance.now(); if (PICK[id] !== k) { PICK[id] = k; el.parentNode.classList.toggle('pick', ms); } }); });
-        el.addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse') unpick(id); });
+        var hd = el.querySelector('.yr-h, .jk'), take = function(t){ PICK.t = t; PICK[id] = k; el.parentNode.classList.add('pick'); }; HEADS[id].push(hd);
+        ['pointermove', 'pointerdown'].forEach(function(ev){ el.addEventListener(ev, function(e){ take(e.pointerType === 'mouse' && !TABS() ? 0 : performance.now()); }); });   /* PICK.t: 눌러서 고른 때 (0 = 커서를 올려 둔 것) */
+        el.addEventListener('pointerleave', function(e){ if (e.pointerType === 'mouse' && !TABS()) unpick(id); });
+        if (hd) hd.addEventListener('keydown', function(e){ if (TABS() && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.stopPropagation(); take(performance.now()); } });
+        if (hd) hd.addEventListener('click', function(){ if (TABS()) take(performance.now()); });     /* 화면 읽기의 두 번 두드리기는 click 만 보낸다 */
       }); });
+    function tabRoles(){ ['cu', 'c2'].forEach(function(id){ HEADS[id].forEach(function(h, k){ if (!h) return; if (S3D && TABS()) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-pressed', LISTS[id][k].classList.contains('now')); } else ['role', 'tabindex', 'aria-pressed'].forEach(function(a){ h.removeAttribute(a); }); }); }); }   /* 탭일 때만 단추 노릇을 한다 (넓은 화면에서는 모두 펼쳐져 있다) */
+    tabRoles();
     /* 05 교수진: 처음에는 이름 목록뿐. 이름을 누르면 목록이 왼쪽으로 좁아지고 그 자리에 상세(담당 과목 · 이력 · 학력 · 작품)가 놓인다. 폰은 목록이 물러나고 상세가 화면을 채운다. 닫기 · Esc · 같은 이름을 한 번 더 · 다른 화면으로 넘어가면 닫힌다 (on 열린 분, -1 = 없음) */
     var FAC = { on: -1 }, FSEC = document.getElementById('fa'), FBTN = FSEC ? Array.prototype.slice.call(FSEC.querySelectorAll('.fac button')) : [], FCARD = FSEC ? Array.prototype.slice.call(FSEC.querySelectorAll('.pf')) : [], FSCR = FSEC && FSEC.querySelector('.pfs');
     function facOpen(k){
@@ -481,11 +488,11 @@
       if (k >= 0 && FSCR) { FSCR.scrollTop = 0; facFit(); }
       var A = reduce ? null : AM(); if (!A || k < 0) return;
       var ln = all(FCARD[k], '.pf-h > *, .pf-f, .pf-d > div'); A.utils.remove(ln); A.utils.set(ln, { opacity: 0, y: was < 0 ? 12 : 0 });   /* 처음 열 때는 아래에서 살짝 떠오르고, 다른 분으로 바꿀 때는 글만 바뀐다 */
-      A.animate(ln, { opacity: 1, y: 0, duration: was < 0 ? 560 : 280, ease: 'out(3)', delay: A.stagger(was < 0 ? 50 : 14, { start: was >= 0 ? 20 : MOBILE() ? 90 : 260 }) });   /* 데스크톱에서 처음 열 때는 목록이 좁아지며 자리를 비운 다음에 */
+      A.animate(ln, { opacity: 1, y: 0, duration: was < 0 ? 560 : 280, ease: 'out(3)', delay: A.stagger(was < 0 ? 50 : 14, { start: was >= 0 ? 20 : TABS() ? 90 : 260 }) });   /* 데스크톱에서 처음 열 때는 목록이 좁아지며 자리를 비운 다음에 */
     }
     if (FSEC) {
       FBTN.forEach(function(b, k){
-        b.addEventListener('click', function(){ facOpen(FAC.on === k ? -1 : k); if (FAC.on >= 0 && MOBILE()) { var x = FCARD[k].querySelector('.pf-x'); if (x) x.focus({ preventScroll: true }); } });
+        b.addEventListener('click', function(){ facOpen(FAC.on === k ? -1 : k); if (FAC.on >= 0 && TABS()) { var x = FCARD[k].querySelector('.pf-x'); if (x) x.focus({ preventScroll: true }); } });
       });
       FSEC.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.pf-x')) facClose(); });
       window.addEventListener('keydown', function(e){ if (e.key === 'Escape' && FAC.on >= 0) facClose(); });
@@ -494,14 +501,14 @@
     function facFit(){                                                                /* 데스크톱: 상세는 이름 줄 아래로 화면 끝까지 쓴다. 아홉 분 모두 들어갈 만큼 넉넉하면 조금 내려, 이름은 화면 제목과 · 분야는 소개 글과 · 첫 줄은 목록의 첫 줄과 나란히 놓는다 */
       if (!FSCR || FAC.on < 0) return;
       var w = FSCR.parentNode, st = w.parentNode, c = FCARD[FAC.on], m = 0, q = 0;
-      w.style.setProperty('--dn', MOBILE() ? '0px' : Math.max(0, Math.round(FSEC.getBoundingClientRect().bottom - st.getBoundingClientRect().bottom - 14)) + 'px'); w.style.setProperty('--push', '0px');
-      if (!MOBILE()) { FCARD.forEach(function(e){ m = Math.max(m, e.scrollHeight); }); q = FSEC.querySelector('.fac').getBoundingClientRect().top - FSCR.getBoundingClientRect().top - (c.querySelector('.pf-d').offsetTop - c.offsetTop); if (q > 0 && m + q <= FSCR.clientHeight) w.style.setProperty('--push', q.toFixed(2) + 'px'); }
+      w.style.setProperty('--dn', TABS() ? '0px' : Math.max(0, Math.round(FSEC.getBoundingClientRect().bottom - st.getBoundingClientRect().bottom - 14)) + 'px'); w.style.setProperty('--push', '0px');
+      if (!TABS()) { FCARD.forEach(function(e){ m = Math.max(m, e.scrollHeight); }); q = FSEC.querySelector('.fac').getBoundingClientRect().top - FSCR.getBoundingClientRect().top - (c.querySelector('.pf-d').offsetTop - c.offsetTop); if (q > 0 && m + q <= FSCR.clientHeight) w.style.setProperty('--push', q.toFixed(2) + 'px'); }
       facMore();
     }
     function facMore(){ if (FSCR) FSCR.classList.toggle('more', FAC.on >= 0 && FSCR.scrollHeight - FSCR.clientHeight - FSCR.scrollTop > 8); }
     function facClose(){ var k = FAC.on; if (k < 0) return; facOpen(-1); if (FBTN[k]) FBTN[k].focus({ preventScroll: true }); }
     function unpick(id){ PICK[id] = -1; if (LISTS[id].length) LISTS[id][0].parentNode.classList.remove('pick'); }
-    function mark(id, a, b){ LISTS[id].forEach(function(el, k){ var v = k >= a && k <= b, w = k === Math.max(0, b); if (el.classList.contains('on') !== v) el.classList.toggle('on', v); if (el.classList.contains('now') !== w) el.classList.toggle('now', w); }); }
+    function mark(id, a, b){ LISTS[id].forEach(function(el, k){ var v = k >= a && k <= b, w = k === Math.max(0, b); if (el.classList.contains('on') !== v) el.classList.toggle('on', v); if (el.classList.contains('now') !== w) { el.classList.toggle('now', w); if (HEADS[id][k] && HEADS[id][k].hasAttribute('role')) HEADS[id][k].setAttribute('aria-pressed', w); } }); }
     /* 픽셀 하나 (01 ③ 에서는 관객, 06 에서는 당신): 자리는 로고 윤곽의 왼쪽 끝 모서리 — 이 하나가 채워져야 윤곽이 완성된다 (넓은 면 가운데에 두면 눈처럼 보였다). PZ = ③ 에서 로고 앞에 떠 있는 거리(칸) */
     var PZ = 8.5, PIX = (function(){ var b0 = 0; boxes.forEach(function(b, i){ var c = boxes[b0]; if (b.gx < c.gx || (b.gx === c.gx && b.gy < c.gy)) b0 = i; }); return b0; })();
     /* ③ 반응: 조각들이 바라보는 빛. 커서를 부드럽게 따라가고, 커서가 없으면 저 혼자 천천히 둘러보다 4.4초마다 수면을 톡 두드린다. dip = 빛이 수면으로 내려온 정도 */
@@ -723,7 +730,7 @@
     function springs(F, D, S, OX, OY){
       var sr = chapters[IX.cu].getBoundingClientRect(), top = stackTop(IX.cu) - 16;
       SRC = LISTS.cu.map(function(el, k){
-        var r = el.getBoundingClientRect(), m = MOBILE(), x = m ? W * (0.2 + 0.3 * k) : r.left - sr.left + r.width * 0.42, y = m ? top : H * 0.93;
+        var r = (HEADS.cu[k] || el).getBoundingClientRect(), m = MOBILE(), x = m ? W * (0.2 + 0.3 * k) : r.left - sr.left + r.width * 0.42, y = m ? top : H * 0.93;
         var v = ((y - OY) * D - F * STG.y * S) / (F * ST + (y - OY) * CT), k1 = (D - v * CT) / F;
         return { x: (x - OX) * k1 / S, w: (m ? W * 0.12 : r.width * 0.36) * k1 / S, v: v / S };
       });
@@ -831,7 +838,6 @@
       var lt = PH !== undefined ? +PH : reduce ? 1e3 : t - lookT;                      /* 이 장면에 들어선 뒤 흐른 시간 */
       var still = reduce && PH === undefined;                                          /* 움직임 줄이기: 다 이루어진 모습으로 멈춘다 */
       SWQ.n = 0; SWQ.world = 1; SWQ.bevel = 0.3; SWQ.mirror = 0;
-      if (PICK.t && performance.now() - PICK.t > (active === IX.cu ? 12e3 : 100)) { PICK.t = 0; unpick('cu'); unpick('c2'); }
       QM = qmodel(yaw, pitch, spin);
       var cur = over ? unproj(ptr.x, ptr.y, yaw, pitch, F, D, S, OX, OY) : null, hov = active === 0 && (ptr.qa || ptr.t > hovT) ? cur : null;   /* 커서가 가리키는 로고 칸. 입장하려고 누른 자리는 세지 않는다 (커서를 다시 움직인 다음부터) — 입장이 끝나자마자 그 둘레가 불룩해져 로고가 커지는 것처럼 보였다. 마우스는 올려 둔 동안 내내, 터치는 누른 뒤 2.5초 */
       var near = hov && Math.abs(hov.x) < 24 && Math.abs(hov.y) < 24;                    /* 첫 화면의 불길: 로고(픽셀 불꽃)를 따라 넓은 물결 하나가 아래에서 위로 천천히 타오른다 — 마루의 픽셀은 솟고 밝아진다. 커서를 올리면 잦아들고 커서를 따른다 */
@@ -1213,15 +1219,17 @@
       if (i === chapters.length - 1) seenEnd = true; else if (i > prev || i === 0) seenEnd = false;   /* 끝까지 봤는지 */
       chapters.forEach(function(s, k){ s.classList.toggle('is-active', k === i); if (PAGED) s.inert = k !== i; });
       syncLinks(); railOn();
-      body.classList.toggle('cs-inverse', chapters[i].getAttribute('data-mode') === 'ink');
+      tint(chapters[i].getAttribute('data-mode') === 'ink');
       document.documentElement.setAttribute('data-at', chapters[i].id);
       if (FAC.on >= 0 && i !== IX.fa) facOpen(-1);
       if (prev !== i && document.activeElement && FSEC && FSEC.contains(document.activeElement)) document.activeElement.blur();   /* 이름을 누른 뒤 자판으로 넘길 때 남는 테두리 */
       setFormation(i, false);
-      if (prev !== i) motionExit(prev);
+      if (prev !== i) { PICK.t = 0; unpick('cu'); unpick('c2'); motionExit(prev); }
       motionEnter(i, i >= prev ? 1 : -1);
       moveInd(i);
     }
+    var metaTint = document.querySelector('meta[name="theme-color"]');
+    function tint(ink){ body.classList.toggle('cs-inverse', ink); if (metaTint) metaTint.content = ink ? '#000000' : '#f7f7f5'; }   /* 폰 브라우저의 위아래 띠도 화면의 바탕과 같은 색으로 — 흰 화면 위에 검은 띠가 남지 않게 */
     body.classList.add('cs-inverse'); document.documentElement.classList.remove('cs-inverse');
     chapters[0].classList.add('is-active');
     var TOUCH = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || 'ontouchstart' in window;
@@ -1251,7 +1259,7 @@
         if (k === cur) return;
         var A = cur >= 0 && !reduce && !paging ? AM() : null, dir = k > cur ? 1 : -1; cur = k; el.setAttribute('data-step', k);
         Array.prototype.forEach.call(ps, function(p, j){ p.classList.toggle('on', j === k); p.inert = j !== k; });
-        Array.prototype.forEach.call(ds, function(d, j){ d.classList.toggle('on', j === k); });
+        Array.prototype.forEach.call(ds, function(d, j){ d.classList.toggle('on', j === k); var b = d.firstElementChild; if (b) { if (j === k) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); } });
         if (A && active === i) { var kids = Array.prototype.slice.call(ps[k].children); A.utils.remove(kids); A.utils.set(kids, { opacity: 0, y: 14 * dir }); A.animate(kids, { opacity: 1, y: 0, duration: 520, ease: 'out(3)', delay: A.stagger(45, { start: 60 + holdFor(looks && looks[k]) }) }); }
         if (onStep) onStep(k);
         lookT = sceneT;
@@ -1267,12 +1275,13 @@
       el.querySelectorAll('[data-go]').forEach(function(btn){ btn.addEventListener('click', function(){
         var k = +btn.getAttribute('data-go'), how = reduce ? 'auto' : 'smooth';
         if (PAGED) el.scrollTo({ top: k * el.clientHeight, behavior: how }); else window.scrollTo({ top: el.offsetTop + k * VH(), behavior: how });
+        if (btn.closest('.panel')) setTimeout(function(){ if (cur === k) { ps[k].tabIndex = -1; ps[k].focus({ preventScroll: true }); } }, reduce ? 80 : 900);   /* 누른 단추가 있던 글은 물러나니, 초점도 새 글로 옮긴다 (화면 읽기가 길을 잃지 않게) */
       }); });
     }
     stepper(I1, C1_STEPS, function(k){
       c1step = k; railOn();
       c1El.setAttribute('data-mode', C1_STEPS[k].ink ? 'ink' : 'paper');
-      if (active === I1) body.classList.toggle('cs-inverse', !!C1_STEPS[k].ink);
+      if (active === I1) tint(!!C1_STEPS[k].ink);
     });
     /* ── 터치 기기: 스와이프를 감지하는 순간 다음/이전 챕터로 부드럽게 이동 (한 번에 한 챕터) ── */
     var paging = false, mainEl = document.querySelector('main');
@@ -1290,6 +1299,16 @@
       }
       glide(chapters[i].offsetTop, Math.min(950, 520 + 90 * Math.abs(i - active)));
     }
+    /* 한 장씩 넘기는 기기(PAGED)의 한 걸음 — 손가락 · 휠 · 자판이 함께 쓴다. 단계 챕터는 단계 하나, 끝에서는 다음 챕터. 거꾸로는 끝(④)까지 본 뒤면 그 챕터 처음으로 */
+    function turn(dir){
+      var sec = chapters[active];
+      if (dir > 0 && active !== chapters.length - 1) seenEnd = false;
+      if (!sec.classList.contains('steps')) { if (paging) return false; goTo(active + dir); return true; }
+      var sh = sec.clientHeight, sk = Math.round(sec.scrollTop / sh), to = dir > 0 ? sk + 1 : seenEnd ? (sk > 0 ? 0 : -1) : sk - 1;
+      if (to < 0 || to >= sec.querySelectorAll('.panel').length) goTo(active + dir); else sec.scrollTo({ top: to * sh, behavior: reduce ? 'auto' : 'smooth' });
+      return true;
+    }
+    function innerRoom(dy){ var c = chapters[active]; return PAGED && !c.classList.contains('steps') && c.scrollHeight > c.clientHeight + 2 && (dy > 0 ? c.scrollTop + c.clientHeight < c.scrollHeight - 2 : c.scrollTop > 0); }   /* 화면보다 긴 챕터: 그쪽으로 아직 굴러갈 자리가 있나 */
     /* 메뉴·번호 줄: 그 챕터의 처음으로 ('교육과정'[data-sub] 은 01 의 ① 단계로) — 이미 그 챕터 안이어도 처음(또는 그 단계)으로 */
     function goStep(i, k){
       if (!introDone) return;
@@ -1322,55 +1341,43 @@
     if (PAGED) {
       document.documentElement.classList.add('touch-paging');
       window.scrollTo(0, 0);
-      window.addEventListener('resize', function(){ mainEl.style.transform = 'translateY(' + (-active * 100) + '%)'; });
+      window.addEventListener('resize', function(){ mainEl.style.transform = 'translateY(' + (-active * 100) + '%)'; if (active === I1) c1El.scrollTop = c1step * c1El.clientHeight; });   /* 폰을 돌려도 보던 단계 그대로 */
       var ty = null, tx = null, tSkip = false, tFired = false, tIn = false, tAxis = '';
       document.addEventListener('touchstart', function(e){
+        if (e.touches.length > 1) { tSkip = true; return; }                          /* 두 손가락은 확대 — 브라우저에 맡긴다 (전에는 막혀서 글을 키워 볼 수 없었다) */
         var t = e.touches[0]; ty = t.clientY; tx = t.clientX; tFired = tIn = false; tAxis = '';
         var el = e.target && e.target.nodeType === 1 ? e.target : (e.target ? e.target.parentElement : null);
         tSkip = !!(el && el.closest && el.closest('input, textarea, select'));   /* 카드 줄(.cards)도 세로로 밀면 넘어간다 (사용자 10-12: 폰 03 에서 안 내려갔다 — 화면 대부분이 카드였다) */
       }, { passive: true });
       document.addEventListener('touchmove', function(e){
-        if (ty === null || tSkip) return;
+        if (ty === null || tSkip || e.touches.length > 1 || (window.visualViewport && visualViewport.scale > 1.02)) return;   /* 키워 놓고 둘러보는 동안에는 넘어가지 않는다 */
         if (!introDone) { if (e.cancelable) e.preventDefault(); return; }
         var t = e.touches[0], dy = t.clientY - ty, dx = t.clientX - tx;
         if (!tAxis && Math.max(Math.abs(dx), Math.abs(dy)) > 8) tAxis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
         if (tAxis === 'x') return;                                                 /* 가로 제스처(카드 넘기기)는 끝까지 그대로 둔다 */
         if (FAC.on >= 0) {                                                          /* 교수진 상세가 열려 있는 동안: 글이 넘치면 그 안에서 먼저 굴러간다 (한 번 굴러간 손짓은 끝까지 그 안에) */
           if (tIn || facScrolls(e.target, -dy)) { tIn = true; return; }
-          if (MOBILE()) {                                                           /* 폰: 맨 위에서 아래로 끌면 닫힌다. 화면은 넘어가지 않는다 */
+          if (TABS()) {                                                             /* 폰: 맨 위에서 아래로 끌면 닫힌다. 화면은 넘어가지 않는다 */
             if (e.cancelable) e.preventDefault();
             if (!tFired && dy > 40) { tFired = true; facClose(); }
             return;
           }
         }
-        var sec = chapters[active], steps = sec.classList.contains('steps');
-        if (steps && e.cancelable) e.preventDefault();                              /* 단계 챕터는 브라우저 스크롤 없이 (첫 움직임부터 막아야 스크롤이 시작되지 않는다) */
-        if (!tAxis) return;
-        if (dy < 0 && active !== chapters.length - 1) seenEnd = false;
-        if (steps) {                                                                /* 단계 챕터: 스와이프 한 번에 한 단계 (사용자 10-12: 폰에서 안 내려간다 — 브라우저 스크롤+스냅은 짧게 밀면 제자리로 튕겼다) */
-          if (tFired || Math.abs(dy) <= 24) return;
-          tFired = true;
-          var sh = sec.clientHeight, sk = Math.round(sec.scrollTop / sh), sn = sec.querySelectorAll('.panel').length;
-          var to = dy < 0 ? sk + 1 : seenEnd ? (sk > 0 ? 0 : -1) : sk - 1;          /* 끝(04)까지 본 뒤 거꾸로는 그 챕터 처음으로 */
-          if (to < 0 || to >= sn) goTo(active + (dy < 0 ? 1 : -1)); else sec.scrollTo({ top: to * sh, behavior: reduce ? 'auto' : 'smooth' });
-          return;
-        }
-        if (!tFired && sec.scrollHeight > sec.clientHeight + 2) {                  /* 화면보다 긴 챕터: 안에서 먼저 스크롤, 끝에 닿으면 페이징 */
-          var atTop = sec.scrollTop <= 0, atBottom = sec.scrollTop + sec.clientHeight >= sec.scrollHeight - 2;
-          if ((dy < 0 && !atBottom) || (dy > 0 && !atTop)) return;
-        }
-        if (e.cancelable) e.preventDefault();
-        if (!tFired && Math.abs(dy) > 24) { tFired = true; goTo(active + (dy < 0 ? 1 : -1)); }
+        if (tIn || (!tFired && innerRoom(-dy))) { tIn = true; return; }             /* 화면보다 긴 챕터: 안에서 먼저 굴러간다. 한 번 굴러간 손짓으로는 넘어가지 않는다 */
+        if (e.cancelable) e.preventDefault();                                       /* 첫 움직임부터 막아야 브라우저가 스크롤을 시작하지 않는다 */
+        if (!tAxis || tFired || Math.abs(dy) <= 24) return;                         /* 스와이프 한 번에 한 걸음 (사용자 10-12: 폰에서 안 내려간다 — 브라우저 스크롤+스냅은 짧게 밀면 제자리로 튕겼다) */
+        tFired = true; turn(dy < 0 ? 1 : -1);
       }, { passive: false });
       var tEnd = function(){ ty = null; tx = null; tFired = false; tSkip = false; tAxis = ''; };
       document.addEventListener('touchend', tEnd, { passive: true });
       document.addEventListener('touchcancel', tEnd, { passive: true });
       if (STATIC) window.__paging = { goTo: goTo };
     }
-    /* ── 데스크톱 휠: 한 번 굴리면 한 화면 (사용자 10-26: 불친절 — 브라우저 스냅은 화면 반 넘게 굴리지 않으면 제자리로 튕겼다. 마우스 한 칸·트랙패드 살짝도 넘어가게).
+    /* ── 휠과 자판: 한 번 굴리면 한 화면 (사용자 10-26: 불친절 — 브라우저 스냅은 화면 반 넘게 굴리지 않으면 제자리로 튕겼다. 마우스 한 칸·트랙패드 살짝도 넘어가게).
        한 번 굴림(트랙패드 관성 포함)에 한 번만 — 0.2초 쉬었거나 방향을 바꿨거나, 관성 중에 다시 세게 밀면 다음 것.
-       끝(04)까지 본 뒤 거꾸로는 단계를 되짚지 않고 챕터 단위로 (사용자 10-12): 챕터 중간이면 그 챕터 처음, 처음이면 앞 챕터 처음 ── */
-    if (!PAGED && !ONLY) {
+       끝(04)까지 본 뒤 거꾸로는 단계를 되짚지 않고 챕터 단위로 (사용자 10-12): 챕터 중간이면 그 챕터 처음, 처음이면 앞 챕터 처음.
+       손가락으로 쓰는 기기에도 듣게 한다 (2027-01-02): 화면을 만질 수 있는 노트북과 트랙패드 · 키보드를 붙인 아이패드는 휠과 화살표로 첫 화면을 벗어나지 못했다 ── */
+    if (!ONLY) {
       var wq = { last: 0, fired: 0, dir: 0, acc: 0, prev: 0, armed: true };
       var stops = function(){                                                      /* 멈출 자리: 챕터마다 한 화면씩 (01 은 단계 수만큼) */
         var T = [], vh = VH();
@@ -1382,18 +1389,21 @@
         var now = performance.now(), d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? VH() : 1), ad = Math.abs(d), dir = d > 0 ? 1 : -1;
         if (!introDone) { wq.last = wq.fired = now; wq.prev = ad; wq.dir = dir; wq.armed = false; return; }   /* 굴려서 입장한 그 굴림(관성까지)으로는 첫 화면을 넘기지 않는다 */
         if (facScrolls(e.target, e.deltaY)) return;
+        if (innerRoom(e.deltaY)) { wq.last = wq.fired = now; wq.prev = ad; wq.dir = dir; wq.acc = 0; wq.armed = false; return; }   /* 안에서 굴러가는 동안. 끝에 닿은 그 굴림으로는 넘어가지 않는다 */
         e.preventDefault();
         if (now - wq.last > 200 || dir !== wq.dir) { wq.acc = 0; wq.armed = true; wq.dir = dir; }
         else if (!wq.armed && ((now - wq.fired > 900 && ad >= 40) || (now - wq.fired > 450 && ad > 14 && ad > wq.prev * 1.6))) wq.armed = true;   /* 관성은 줄어들기만 한다 — 다시 커지면 손가락으로 또 민 것 */
         wq.last = now; wq.prev = ad; wq.acc += ad;
         if (!wq.armed || (wq.acc < 12 && Math.abs(e.wheelDeltaY || 0) < 120)) return;   /* 트랙패드 살짝 스친 건 무시, 마우스 한 칸(120)은 바로 */
         wq.armed = false;
-        if (page(dir)) wq.fired = now;
+        if (PAGED ? turn(dir) : page(dir)) wq.fired = now;
       }, { passive: false });
       window.addEventListener('keydown', function(e){                               /* 화살표·PageUp/Down·스페이스도 휠과 똑같이 한 화면씩 */
         var k = e.key, dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
+        if (PAGED && introDone && (k === 'Home' || k === 'End') && !(e.target.closest && e.target.closest('input, textarea, select'))) { e.preventDefault(); goTo(k === 'Home' ? 0 : chapters.length - 1); return; }   /* 한 장씩 넘기는 기기에는 굴러갈 페이지가 없어 브라우저가 해 주지 못한다 */
         if (!dir || !introDone || e.altKey || e.metaKey || e.ctrlKey || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) || (k === ' ' && e.target.closest && e.target.closest('button, a'))) return;
-        e.preventDefault(); page(dir);
+        if (FAC.on >= 0 && TABS() && FSCR) { e.preventDefault(); FSCR.scrollBy({ top: dir * FSCR.clientHeight * 0.8, behavior: reduce ? 'auto' : 'smooth' }); return; }   /* 상세가 화면을 채우고 있으면 그 글을 굴린다 */
+        e.preventDefault(); if (innerRoom(dir)) chapters[active].scrollBy({ top: dir * chapters[active].clientHeight * 0.8, behavior: reduce ? 'auto' : 'smooth' }); else if (PAGED) turn(dir); else page(dir);
       });
     }
     function facScrolls(el, dy){                                                    /* 교수진 상세의 글이 그쪽으로 더 남아 있나 */
@@ -1409,7 +1419,7 @@
       if (to === null || Math.abs(to - y) < 2) return false;
       glide(to, 700); return true;
     }
-    window.addEventListener('resize', function(){ resize(); measureWord(); setFormation(active, false, true); if (HOLD === 1) reaim(); pick(); moveInd(active, true); });   /* 누르기를 기다리는 동안 창 크기가 바뀌면 (폰을 돌리거나 전체 화면) 테두리도 새 자리로 — 안 그러면 누르는 순간 로고가 튄다 */
+    window.addEventListener('resize', function(){ resize(); measureWord(); tabRoles(); setFormation(active, false, true); if (HOLD === 1) reaim(); pick(); moveInd(active, true); });   /* 누르기를 기다리는 동안 창 크기가 바뀌면 (폰을 돌리거나 전체 화면) 테두리도 새 자리로 — 안 그러면 누르는 순간 로고가 튄다 */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ resize(); measureWord(); if (active !== 0) { setFormation(active, false, true); moveInd(active, true); } });
     if (S3D && document.fonts && document.fonts.load) Promise.all([document.fonts.load('600 100px Geist'), document.fonts.load('500 20px "Geist Mono"')]).then(function(){ WORD.ok = false; measureWord(); }, function(){});   /* 바닥 글자는 글꼴이 준비되면 다시 그린다 */
     enterHook = function(){ if (active === I3) motionEnter(I3, 1); };
@@ -1451,7 +1461,10 @@
 
     function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
     function showEmpty(fail){
-      if (emptyEl && fail) emptyEl.querySelector('span').textContent = '작품을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.';   /* DB 가 잠들었거나 끊긴 것을 '작품이 없다'고 말하지 않는다 */
+      if (emptyEl && fail && !emptyEl.querySelector('button')) {                      /* DB 가 잠들었거나 끊긴 것을 '작품이 없다'고 말하지 않는다. 바로 다시 해 볼 수 있게 */
+        emptyEl.innerHTML = '<span>작품을 불러오지 못했습니다.</span><button type="button" class="btn ghost">다시 불러오기</button>';
+        emptyEl.querySelector('button').addEventListener('click', function(){ this.disabled = true; loadFeaturedWorks(); });
+      } else if (emptyEl && fail) emptyEl.querySelector('button').disabled = false;
       cardsContainer.innerHTML = '';
       cardsContainer.hidden = true;
       if (emptyEl) emptyEl.hidden = false;
@@ -1468,7 +1481,7 @@
         var student = (w.student || '').replace(/\s*[·•,]\s*/g, ' · ');   /* 이름 사이: 'A·B' → 'A · B' (붙어 보였다) */
         var href = w.slug ? 'portfolio.html#/work/' + encodeURIComponent(w.slug) : 'portfolio.html#/works';
         var mediaHtml = w.image ? '<img src="' + esc(w.image) + '" alt="' + esc(title) + '" loading="lazy">'
-          : w.video ? '<video src="' + esc(w.video) + '" muted loop autoplay playsinline></video>'
+          : w.video ? '<video src="' + esc(w.video) + '" muted loop playsinline' + (reduce ? ' preload="metadata"' : ' autoplay') + ' aria-hidden="true"></video>'
           : '<canvas class="thumb" data-seed="' + (w.seed || ((idx + 1) * 7 + 3)) + '" aria-hidden="true"></canvas>';
         return '<a class="card reveal" style="--i:' + (idx + 2) + '" href="' + href + '">' +
           '<div class="media">' + mediaHtml + '</div>' +

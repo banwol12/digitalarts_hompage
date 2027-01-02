@@ -20,12 +20,13 @@
     /* 로딩 로고 상태 (그리기는 body 의 #boot 아래 스크립트). 글꼴 CSS 의 onload 가 먼저 올 수 있어 맨 앞에서 만든다.
        stage(v): 진행 목표 올리기 · css(): 글꼴 CSS 하나 도착 · done(cb): 다 채운 뒤 cb (이미 끝났으면 바로) */
     /* 언어: 직접 고른 적이 있으면 그것, 아니면 접속한 나라가 한국이면 한국어 · 그 밖이면 영어 (/api/geo, Vercel). 나라를 모르면 브라우저 언어.
-       1.5초 안에 답이 없으면 브라우저 언어로. 로딩 로고는 이것까지 기다린다 (cssLeft 의 셋째 몫) — 한국어가 잠깐 보였다 바뀌지 않게 */
+       1.5초 안에 답이 없으면 브라우저 언어로. 로딩 로고는 이것까지 기다린다 (cssLeft 의 셋째 몫) — 한국어가 잠깐 보였다 바뀌지 않게.
+       한 번 들은 답은 창을 닫을 때까지 적어 두고 다시 묻지 않는다 (lang-geo) — 페이지를 옮길 때마다 기다리지 않게 */
     window.__lang = (function(){
       var nav = /^ko\b/i.test(navigator.language || '') ? 'ko' : 'en';
-      try { var o = localStorage.getItem('lang'); if (o === 'ko' || o === 'en') return Promise.resolve(o); } catch (e) {}
+      try { var o = localStorage.getItem('lang') || sessionStorage.getItem('lang-geo'); if (o === 'ko' || o === 'en') return Promise.resolve(o); } catch (e) {}
       var geo = fetch('/api/geo', { cache: 'no-store' }).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return j && j.country ? (j.country === 'KR' ? 'ko' : 'en') : nav; });
-      return Promise.race([geo, new Promise(function(r){ setTimeout(function(){ r(nav); }, 1500); })]).catch(function(){ return nav; });
+      return Promise.race([geo, new Promise(function(r){ setTimeout(function(){ r(nav); }, 1500); })]).catch(function(){ return nav; }).then(function(v){ try { sessionStorage.setItem('lang-geo', v); } catch (e) {} return v; });
     })();
     window.__boot = { over: false, shown: false, goal: 0.1, fin: false, cssLeft: 3, cbs: [], rcbs: [], to: null,
       stage: function(v){ if (v > this.goal) this.goal = v; },
@@ -46,12 +47,15 @@
     })();
   </script>
   <style>html,body{background:#000}
-    /* 로딩: 로고가 받은 만큼 아래에서 위로 한 줄(34줄)씩 차오르고, 다 차야 사라지며 입장한다 (#boot + 아래 스크립트).
+    /* 로딩: 로고가 받은 만큼 아래에서 위로 한 줄(34줄)씩 차오른다 (#boot + 아래 스크립트). 페이지가 준비되면 바로 걷히고, 0.45초 안에 준비되면 로고는 아예 나타나지 않는다
+       (2027-01-02, 애플 휴먼 인터페이스 가이드라인의 "되도록 바로 내용을 보여 준다": 전에는 준비가 끝난 뒤에도 마저 차고 커지며 사라지는 데 1.5초가 더 걸렸다).
        페이지를 옮길 때 잠깐 뜨는 로더(App.jsx, .loop)는 진행을 알 수 없어 차오르기를 되풀이한다 */
     .boot{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;background:#000}
-    #boot{position:fixed;inset:0;z-index:9999;transition:opacity .45s}
+    #boot{position:fixed;inset:0;z-index:9999;transition:opacity .26s ease-out}
     #boot.out{opacity:0;pointer-events:none}
     .boot-logo{--logo:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 34' shape-rendering='crispEdges'%3E%3Cpath d='M22 0h1v1h-1zM12 1h5v1h-5zM22 1h1v1h-1zM9 2h12v1h-12zM23 2h1v1h-1zM7 3h15v1h-15zM23 3h1v1h-1zM6 4h16v1h-16zM23 4h1v1h-1zM5 5h17v1h-17zM23 5h1v1h-1zM26 5h1v1h-1zM4 6h13v1h-13zM18 6h4v1h-4zM23 6h1v1h-1zM26 6h1v1h-1zM3 7h14v1h-14zM18 7h4v1h-4zM23 7h1v1h-1zM26 7h2v1h-2zM2 8h15v1h-15zM19 8h2v1h-2zM23 8h1v1h-1zM25 8h3v1h-3zM1 9h16v1h-16zM19 9h1v1h-1zM22 9h2v1h-2zM25 9h3v1h-3zM1 10h16v1h-16zM19 10h1v1h-1zM22 10h1v1h-1zM25 10h4v1h-4zM30 10h1v1h-1zM1 11h10v1h-10zM12 11h5v1h-5zM21 11h2v1h-2zM25 11h4v1h-4zM30 11h1v1h-1zM0 12h11v1h-11zM13 12h4v1h-4zM21 12h2v1h-2zM24 12h2v1h-2zM27 12h2v1h-2zM30 12h1v1h-1zM0 13h12v1h-12zM13 13h4v1h-4zM20 13h2v1h-2zM24 13h2v1h-2zM27 13h1v1h-1zM30 13h2v1h-2zM0 14h12v1h-12zM14 14h2v1h-2zM20 14h2v1h-2zM24 14h2v1h-2zM27 14h1v1h-1zM29 14h3v1h-3zM0 15h12v1h-12zM14 15h2v1h-2zM20 15h2v1h-2zM24 15h2v1h-2zM27 15h1v1h-1zM29 15h3v1h-3zM0 16h12v1h-12zM14 16h2v1h-2zM19 16h3v1h-3zM24 16h2v1h-2zM29 16h3v1h-3zM0 17h12v1h-12zM14 17h2v1h-2zM18 17h4v1h-4zM25 17h1v1h-1zM29 17h3v1h-3zM0 18h8v1h-8zM9 18h3v1h-3zM14 18h1v1h-1zM18 18h4v1h-4zM25 18h1v1h-1zM29 18h3v1h-3zM0 19h7v1h-7zM9 19h2v1h-2zM18 19h5v1h-5zM25 19h2v1h-2zM29 19h3v1h-3zM0 20h7v1h-7zM9 20h2v1h-2zM18 20h5v1h-5zM26 20h1v1h-1zM29 20h3v1h-3zM1 21h6v1h-6zM9 21h2v1h-2zM14 21h2v1h-2zM19 21h4v1h-4zM28 21h1v1h-1zM30 21h2v1h-2zM1 22h6v1h-6zM9 22h1v1h-1zM13 22h3v1h-3zM19 22h5v1h-5zM30 22h1v1h-1zM1 23h6v1h-6zM9 23h1v1h-1zM13 23h2v1h-2zM20 23h4v1h-4zM30 23h1v1h-1zM2 24h5v1h-5zM9 24h2v1h-2zM13 24h2v1h-2zM20 24h5v1h-5zM29 24h2v1h-2zM2 25h6v1h-6zM10 25h1v1h-1zM14 25h2v1h-2zM21 25h5v1h-5zM29 25h1v1h-1zM3 26h3v1h-3zM7 26h1v1h-1zM14 26h2v1h-2zM18 26h1v1h-1zM21 26h5v1h-5zM28 26h1v1h-1zM4 27h2v1h-2zM15 27h1v1h-1zM18 27h1v1h-1zM23 27h3v1h-3zM28 27h1v1h-1zM5 28h2v1h-2zM16 28h1v1h-1zM18 28h2v1h-2zM24 28h1v1h-1zM27 28h1v1h-1zM6 29h2v1h-2zM19 29h3v1h-3zM7 30h2v1h-2zM11 30h3v1h-3zM20 30h3v1h-3zM11 31h3v1h-3zM20 31h4v1h-4zM11 32h4v1h-4zM21 32h3v1h-3zM12 33h3v1h-3z'/%3E%3C/svg%3E");position:relative;width:56px;aspect-ratio:32/34;background:rgba(167,167,167,.14);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}   /* 로고 = logo-grid.json 32×34 칸 그대로 (SVG 를 안에 넣어 바로 보인다) */
+    .boot-logo{animation:boot-in .2s ease-out .45s both}
+    @keyframes boot-in{from{opacity:0}}
     .boot-logo::after{content:"";position:absolute;inset:0;background:#a7a7a7;clip-path:inset(calc(100% - var(--p, 0) * 100%) 0 0 0)}
     .boot-logo.loop::after{animation:boot-fill 1.4s steps(34,end) infinite}
     @keyframes boot-fill{0%{clip-path:inset(100% 0 0 0)}80%,100%{clip-path:inset(0)}}
@@ -66,7 +70,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />   <!-- 아이폰 · 아이패드의 홈 화면에 추가했을 때 (180×180, 검은 바탕에 픽셀 로고) -->
+  <link rel="manifest" href="/site.webmanifest" />
   <!-- 글꼴 CSS 는 화면을 막지 않게 받는다 (막으면 로딩 로고조차 그려지지 않는다). 로딩 로고는 이 둘이 도착해야 끝난다 (__boot.css) -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css" media="print" onload="this.media='all';__boot.css()" onerror="__boot.css()" />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600&family=Geist+Mono:wght@400;500&display=swap" media="print" onload="this.media='all';__boot.css()" onerror="__boot.css()" />
@@ -77,8 +83,7 @@
   <template id="boot-edge"><svg class="boot-edge" viewBox="0 0 100 105.17" aria-hidden="true"><path d="M38.36 89.79C34.78 89.84 33.95 93.18 35.29 96.83C39.07 107.51 46.04 106.31 46.67 102.2C46.89 100.11 46.6 98.11 46.09 96.06C44.86 91.2 40.38 89.79 38.36 89.79"/><path d="M50.45 73.45C49.34 74.41 47.28 74.22 47.05 72.02C46.88 69.67 49.23 69.2 49.34 67.25C49.71 62.42 46.93 62.89 46.93 62.89C42.71 63.13 39.92 67.88 40.84 74.22C42.42 85.46 54.79 91.49 54.79 91.49C49.76 82.3 50.45 73.45 50.45 73.45"/><path d="M55.35 74.22C54.72 83.07 59.38 92.12 61.26 95C62.89 97.5 64.94 99.15 66.76 99.76C70.27 100.91 74.06 98.81 73.65 95.1C73.19 92.21 69.79 89.57 65.85 86.97C58.53 82.1 55.35 74.22 55.35 74.22"/><path d="M70.1 50.39C70.1 38.39 71.52 40.1 74.85 24.65C78.32 8.68 67.71 0 67.71 0C71.31 6.17 71.28 13.23 71.28 13.23C71.65 24.17 63.18 38.27 63.18 38.27C55.95 51.85 58.82 66.04 58.82 66.04C61.36 80.11 68.56 84.45 71.84 85.16C76.42 86.1 78.34 82.3 78.34 82.3C80.9 77.45 76.37 70.89 76.37 70.89C70.1 61.66 70.1 50.39 70.1 50.39"/><path d="M85.67 11.09C85.67 11.09 74.44 21.09 74.47 39.5C74.47 39.5 73.81 52.81 82.23 63.57C82.23 63.57 82.71 63.9 82.83 63.13C82.83 63.13 74.49 46.65 83.43 36.32C83.43 36.32 82.83 41.96 85 46.23C85 46.23 90.44 40.33 89.15 31.79C89.15 31.79 88.33 26.9 86.23 23.08C85.12 21.09 83.67 16.87 85.67 11.09"/><path d="M90.61 22.26C90.61 22.26 93.39 32.44 89.61 41.87C88.42 44.83 86.21 50.26 87.6 58.23C87.6 58.23 88.57 65.97 87.22 69.97C87.22 69.97 91.53 65.95 93.03 60.43C92.61 70.51 87.72 81.71 81.32 87.72C81.32 87.72 80.78 88.65 81.63 89.05C81.63 89.05 90.98 82.78 96.79 68.99C96.79 68.99 100.12 61.15 100 53.76C100 53.76 100.04 50.01 99.32 47.2C98.92 45.45 98.04 40.78 98.38 37.1C98.38 37.1 97.07 38.35 96.36 40.8C96.36 40.8 95.03 28.13 90.61 22.26"/><path d="M67.81 8.91C68.03 8.6 67.67 7.83 67.42 7.37C67 6.38 66.34 6.72 66.34 6.72L65.81 6.98C65.66 6.97 65.54 6.86 65.43 6.83C64.9 6.97 64.46 6.38 63.91 6.42C63.26 6.63 62.94 6.04 62.35 6.09C61.81 5.35 60.97 5.29 60.05 5.13C59.81 4.32 59.01 5.19 58.65 4.64C57.54 4.6 56.39 4.37 55.28 4.53L55.15 4.37C54.09 4.48 53.28 3.83 52.31 3.69C51.59 3.33 50.57 3.45 49.71 3.3C49.22 3.69 48.57 3.33 48.12 3.46C47.44 3.4 46.57 3.62 45.94 3.8C45.28 3.4 44.52 3.8 43.73 3.46L42.86 3.58C42.02 3.56 41.27 2.96 40.49 3.51C39.91 3.35 39.2 3.46 38.76 3.9C38.06 3.92 37.48 4.45 36.78 4.21C36.18 4.48 35.33 4.36 34.79 4.75C33.82 4.75 32.98 5.23 32.13 5.56C31.37 6.38 30.3 5.53 29.72 6.58C28.45 6.76 27.43 6.98 26.71 7.97C25.99 7.76 25.53 8.48 24.97 8.48C24.46 8.94 23.79 9.13 23.19 9.38C22.94 9.83 22.44 9.97 22.06 10.32C21.48 10.36 21.14 10.93 20.59 11.06C20.46 11.5 19.93 11.27 19.74 11.69C19.59 12.1 18.97 12.4 18.9 12.87C18.27 12.96 18 13.81 17.54 14.25C17.33 14.43 16.92 14.51 16.92 14.84C16.32 14.99 16.44 15.76 15.96 16.08C15.04 16.53 14.54 17.28 13.62 17.64C13.4 17.86 13.52 18.25 13.17 18.37C12.75 19.04 12.41 19.67 11.96 20.34C11.47 20.77 10.75 20.88 10.39 21.42C9.54 21.9 9.4 23 8.6 23.51C8.29 24.42 7.5 24.71 7.18 25.62C6.46 25.76 6.58 26.59 6.34 27.07C5.97 27.38 6.22 27.89 5.78 28.04C5.78 28.52 5.64 28.92 5.42 29.23C5.42 29.67 5.26 30.02 5.16 30.39C5.01 30.78 5.47 31.08 5.16 31.46C5.61 32.72 4.22 33.35 3.69 34.19C2.99 34.49 2.5 35.34 2.41 36.04C1.95 36.5 2.72 37.1 2.17 37.45C2.36 38.05 1.8 38.08 1.99 38.73C1.99 39.19 2.28 39.57 2.6 39.81C3.37 40.68 2.31 41.65 2.41 42.62C2.05 42.67 2.12 43.06 1.8 43.12C0.12 43.52 1.3 45.58 0.16 46.5C0.24 46.91 -0.24 47.35 0.16 47.69C0 49.14 0.76 50.42 0.63 51.99C1.08 53.1 0.36 54.14 0.89 55.27C0.89 55.58 1.01 55.8 1.18 55.92C1.3 56.81 1.01 57.85 1.22 58.81C1.88 59.97 1.39 61.59 2.41 62.61C2.86 64.02 2.17 65.51 3.25 66.6C3.33 67.25 3.8 67.88 3.8 68.6C4.17 68.8 3.96 69.2 4.29 69.3C4.57 70.03 4.89 70.7 5.13 71.36L5.91 71.8C5.88 72.19 6.19 72.68 5.78 72.98C6.36 73.65 6.78 74.36 7.25 75.11C7.42 75.61 7.18 76.02 6.92 76.32L6.92 76.8C10.75 82.35 15.74 87.03 21.48 90.59C22.49 90.82 23.62 90.68 24.11 91.75C24.28 92.01 24.52 91.86 24.7 91.97C24.7 91.97 24.76 92 24.76 92.01C24.76 92.05 24.83 92.05 24.83 92.12C24.83 92.12 24.85 92.12 24.85 92.13C25.46 92.59 26.15 93.02 26.29 93.09L26.35 93.14C28.01 94.01 28.92 93.21 28.92 93.21C29.29 92.66 28.75 92 28.08 91.53C23.23 87.33 21.14 83.79 20.3 81.84C20.06 81.16 19.81 80.53 19.7 80.2L19.7 80.17L19.7 80.2L19.7 80.06C19.35 78.89 19.81 78.88 19.81 78.88C23.72 82.78 25.67 83.14 25.67 83.14C26.71 83.35 26.35 82.56 26.35 82.56C22.71 75.78 22.58 70.57 22.58 70.57C22.06 58.22 29.77 53.23 29.77 53.23C23.31 66.07 31.84 80.17 33.54 82.75C33.7 83.02 33.77 83.14 33.77 83.14C34.26 83.65 34.5 82.89 34.5 82.89C34.3 82.51 34.14 82.09 33.94 81.71C30.42 73.13 34.28 64.29 34.28 64.29C35.14 62.48 36.91 56.99 36.91 56.99C40.47 48.39 36.62 33.62 36.62 33.62C46.04 42.73 43.32 59.37 43.32 59.37C44.28 57.92 45.1 57.5 46.04 57.22C47.37 56.79 49.08 57.42 49.08 57.42C48.14 49.94 51.66 42.2 51.66 42.2C54.94 35.45 55.11 29.33 55.11 29.33C55.52 20.75 52.38 17.59 52.38 17.59C51.92 17.06 52.26 17.04 52.26 17.04C59.45 21.12 59.93 32.29 59.93 32.29C71.52 21.69 67.81 8.91 67.81 8.91"/></svg></template>
   <script>
     /* 로딩 로고 그리기: 파일이 하나 도착할 때마다, 그리고 앱 → 페이지 조각 → 3D 준비 단계(stage)를 지날 때마다 목표가 올라가고 그만큼 차오른다.
-       done 이 불리고 글꼴 CSS 둘이 다 오면 마저 채운 뒤 cb 들을 부르고(홈은 3D 를 그리기 시작하며 B.to 에 첫 화면 로고 자리를 적는다) 로고가 커진다:
-       홈은 그 자리 크기까지 커진 뒤 막이 걷히며 3D 로고로 바뀌고 (사용자 10-12: 입장 애니메이션 대신), 다른 페이지는 크게 커지며 사라진다. 무엇이 막혀도 10초 뒤엔 걷힌다 */
+       done 이 불리고 글꼴 CSS 둘이 다 오면 cb 들을 부르고 막을 걷는다. 홈에 처음 들어올 때만 걷지 않고 테두리 입장으로 이어진다 (홈은 cb 에서 3D 를 그리기 시작하며 B.to 에 첫 화면 로고 자리를 적는다). 무엇이 막혀도 10초 뒤엔 걷힌다 */
     (function(){
       var B = window.__boot, el = document.getElementById('boot'), logo = el.firstChild, p = 0, RED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
       /* 홈('/')만 테두리 입장: 픽셀 로딩 로고 대신 원본 로고 테두리(서울예대 로고타입 AI 파일의 심볼 도형 7개 외곽선)를 받은 만큼 그린다. 다른 페이지는 예전 픽셀 로딩 그대로 */
@@ -88,6 +93,17 @@
         var w0 = Math.min(innerWidth * 0.5, innerHeight * 0.42, 340); place(innerWidth / 2, innerHeight / 2, w0);
         Array.prototype.forEach.call(svg.children, function(pa){ var L = pa.getTotalLength(); LEN.push(L); pa.style.strokeDasharray = L; pa.style.strokeDashoffset = L; });
       }
+      /* 시작하려는 손짓: 누르기 · 키 · 휠 · 터치. 테두리가 그려지거나 옮겨 가는 동안(첫 2초)에 누른 것도 버리지 않고 기억했다가(ask) 준비되는 대로 그 자리에서 시작한다.
+         휠은 기다리는 동안에만 받는다 — 앞 페이지에서 굴리던 관성이 넘어와 저절로 시작되지 않게 */
+      var ask = null, ready = null, KINDS = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+      function want(ev){
+        if (ev.type === 'keydown' && ['Enter', ' ', 'ArrowDown', 'PageDown'].indexOf(ev.key) < 0 || ev.type === 'wheel' && !ready || ask) return;
+        var t = ev.touches && ev.touches[0] || (ev.type === 'pointerdown' ? ev : null);
+        ask = t ? { x: t.clientX, y: t.clientY } : {};
+        KINDS.forEach(function(n){ window.removeEventListener(n, want, true); });
+        if (ready) ready();
+      }
+      if (EDGE) KINDS.forEach(function(n){ window.addEventListener(n, want, { capture: true, passive: true }); });
       function place(x, y, w){ var h = w * 1.0517; svg.style.strokeWidth = (125 / w).toFixed(4); svg.style.left = (x - w / 2) + 'px'; svg.style.top = (y - h / 2) + 'px'; svg.style.width = w + 'px'; svg.style.height = h + 'px'; svg.__r = [x, y, w]; }
       function trace(q){ Array.prototype.forEach.call(svg.children, function(pa, i){ pa.style.strokeDashoffset = LEN[i] * (1 - q); }); }
       try { new PerformanceObserver(function(l){ B.goal = Math.min(0.9, B.goal + (0.9 - B.goal) * 0.15 * l.getEntries().length); }).observe({ type: 'resource', buffered: true }); } catch (e) {}
@@ -97,19 +113,17 @@
         var end = B.fin && B.cssLeft <= 0, q = RED ? 1 : Math.min(1, (performance.now() - tq) / TRACE);
         p += ((end ? 1 : B.goal) - p) * (end ? 0.22 : 0.06);
         logo.style.setProperty('--p', Math.ceil(p * 34 - 0.05) / 34); if (EDGE) trace(q);
-        if (end && p > 0.985 && (!EDGE || q >= 1)) {
-          logo.style.setProperty('--p', 1); if (EDGE) trace(1);
-          setTimeout(function(){ B.over = true; B.cbs.splice(0).forEach(function(f){ f(); }); if (EDGE && B.to) edgeWait(); else if (B.back) held(); else grow(); }, 140);   /* 꽉 찬 로고를 잠깐 보여 준 뒤 */
-          return;
-        }
+        if (end && !EDGE) { logo.style.setProperty('--p', 1); over(); return; }
+        if (end && p > 0.985 && q >= 1) { trace(1); setTimeout(over, 140); return; }   /* 다 그린 테두리를 잠깐 보여 준 뒤 */
         requestAnimationFrame(tick);
       })();
+      function over(){ B.over = true; B.cbs.splice(0).forEach(function(f){ f(); }); if (EDGE && B.to) edgeWait(); else held(); }
       function held(){ if (B.hold && performance.now() < B.hold) setTimeout(held, 30); else out(); }   /* 돌아온 길: 홈이 막 뒤에서 그 화면을 제자리에 놓을 때까지 (home.js 가 B.hold 를 푼다) */
-      function out(){ B.shown = true; el.className += ' out'; B.rcbs.splice(0).forEach(function(f){ f(); }); setTimeout(function(){ el.remove(); }, 480); }
+      function out(){ B.shown = true; el.className += ' out'; B.rcbs.splice(0).forEach(function(f){ f(); }); setTimeout(function(){ el.remove(); }, 290); }
       /* 테두리가 다 그려지면 첫 화면 로고 자리로 옮겨 가 기다린다 → 누르기·키·휠·터치 중 하나로 시작: 막이 투명해지고, 누른 자리에서 퍼지는 원 밖의 선만 남겨
          (그 원 안은 홈이 픽셀을 같은 빠르기로 톡톡 띄운다 — B.click · B.casc) 다 퍼지면 걷힌다 */
       function edgeWait(){
-        var T = B.to, r0 = svg.__r, t0 = performance.now(), DUR = RED ? 0 : 900, set = false;
+        var T = B.to, r0 = svg.__r, t0 = performance.now(), DUR = RED ? 0 : ask ? 420 : 900, set = false;   /* 이미 누른 사람은 서둘러 데려간다 */
         var hint = document.createElement('div'); hint.className = 'boot-hint'; el.appendChild(hint);
         (window.__lang || Promise.resolve('ko')).then(function(l){ var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; hint.textContent = l === 'en' ? (touch ? 'Tap to enter' : 'Click to enter') : (touch ? '눌러서 시작' : '클릭해서 시작'); });
         function rest(){ place(T.x, T.y, T.w); hint.style.left = T.x + 'px'; hint.style.top = (T.y + T.w * 0.53 + Math.max(36, T.w * 0.16)) + 'px'; }
@@ -118,16 +132,10 @@
           var u = DUR ? Math.min(1, (now - t0) / DUR) : 1, e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2;
           place(r0[0] + (T.x - r0[0]) * e, r0[1] + (T.y - r0[1]) * e, r0[2] + (T.w - r0[2]) * e);
           if (u < 1) return requestAnimationFrame(step);
-          set = true; rest(); hint.className += ' on';
-          el.className += ' wait'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', hint.textContent || '시작'); el.tabIndex = 0; try { el.focus({ preventScroll: true }); } catch (e2) {}
-          var go = function(ev){
-            if (ev.type === 'keydown' && ['Enter', ' ', 'ArrowDown', 'PageDown'].indexOf(ev.key) < 0) return;
-            ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function(n){ window.removeEventListener(n, go, true); });
-            var x = ev.clientX !== undefined && ev.type === 'pointerdown' ? ev.clientX : T.x, y = ev.type === 'pointerdown' ? ev.clientY : T.y;
-            if (ev.touches && ev.touches[0]) { x = ev.touches[0].clientX; y = ev.touches[0].clientY; }
-            start(x, y);
-          };
-          ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function(n){ window.addEventListener(n, go, { capture: true, passive: true }); });
+          set = true; rest();
+          ready = function(){ start(ask.x === undefined ? T.x : ask.x, ask.y === undefined ? T.y : ask.y); };
+          if (ask) return ready();
+          hint.className += ' on'; el.className += ' wait'; el.setAttribute('role', 'button'); el.setAttribute('aria-label', hint.textContent || '시작'); el.tabIndex = 0; try { el.focus({ preventScroll: true }); } catch (e2) {}
         })(t0);
         function start(x, y){
           B.click = { x: x, y: y }; B.shown = true; B.redo = null; hint.className = 'boot-hint'; el.className = el.className.replace(' wait', ''); el.style.transition = 'background-color .3s'; el.style.backgroundColor = 'transparent';
@@ -139,18 +147,6 @@
             if (R < far) requestAnimationFrame(wipe); else el.remove();
           })(t1);
         }
-      }
-      function grow(){
-        var r = logo.getBoundingClientRect(), x0 = r.left + r.width / 2, y0 = r.top + r.height / 2, T = B.to, t0 = performance.now(), DUR = T ? 900 : 700;
-        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return out();
-        if (!T) T = { x: x0, y: y0, w: r.width * 8 };
-        logo.style.cssText += ';position:fixed;margin:0';
-        (function step(now){
-          var u = Math.min(1, (now - t0) / DUR), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2, w = r.width + (T.w - r.width) * e;   /* 천천히 출발해 빨라졌다가 그 자리에 사뿐히 */
-          logo.style.width = w + 'px'; logo.style.left = (x0 + (T.x - x0) * e - w / 2) + 'px'; logo.style.top = (y0 + (T.y - y0) * e - w * 17 / 32) + 'px';
-          if (!B.to) logo.style.opacity = 1 - Math.max(0, u - 0.35) / 0.65;
-          if (u < 1) requestAnimationFrame(step); else out();
-        })(t0);
       }
     })();
   </script>
