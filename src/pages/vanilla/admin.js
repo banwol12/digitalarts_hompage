@@ -12,22 +12,25 @@
   function errText(e){ return (e && (e.message || e.error_description || e.msg)) || String(e); }
   function statusOf(w){ return w.status || 'approved'; }
 
-  var S = { user: null, works: [], site: {}, sel: null, draft: null, tab: 'works', admin: true, loaded: false };
+  var S = { user: null, works: [], site: {}, sel: null, draft: null, tab: 'works', loaded: false };
 
-  /* 로컬 세션 체크: admin/admin1234 로그인 시 localStorage에 저장 */
-  var LOCAL_SESSION_KEY = 'da-admin-session';
-  function getLocalSession(){ try { return JSON.parse(localStorage.getItem(LOCAL_SESSION_KEY)); } catch(e){ return null; } }
-  function setLocalSession(u){ try { localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(u)); } catch(e){} }
-  function clearLocalSession(){ try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch(e){} }
-
-  var localUser = getLocalSession();
-  S.user = localUser;
-  if (localUser) { S.admin = true; load(); } else { render(); }
+  /* 로그인은 Supabase 계정(이메일·비밀번호)으로 하고, 관리자인지는 데이터베이스의 admins 표가 정한다.
+     실제로 막는 것은 이 화면이 아니라 데이터베이스의 규칙이다 (supabase/schema.sql) */
+  function enter(user){                                                            /* 관리자면 들여보내고, 아니면 로그아웃시킨다. 결과: 들어갔는지 */
+    return API.isAdmin().then(function(yes){
+      if (!yes) return API.auth.signOut().then(function(){ return false; });
+      S.user = user; render(); load(); return true;
+    });
+  }
+  function leave(){ S.user = null; S.loaded = false; S.works = []; S.sel = S.draft = null; render(); }
+  app.innerHTML = '<div class="empty">확인 중…</div>';
+  API.auth.getUser().then(function(u){ return u && enter(u); }).then(function(ok){ if (!ok) render(); }, render);
+  API.auth.onChange(function(u){ if (!u && S.user) leave(); });                    /* 로그아웃 단추 · 다른 탭에서 로그아웃 · 로그인이 풀림 */
 
   /* ── 데이터 ── */
   function load(){
     return Promise.all([API.listWorks({ all: true }), API.getSite()]).then(function(r){
-      S.works = r[0] || []; S.site = r[1] || {}; S.admin = true; S.loaded = true;
+      S.works = r[0] || []; S.site = r[1] || {}; S.loaded = true;
       if (S.sel && S.sel !== 'new' && !S.works.some(function(w){ return w.id === S.sel; })) S.sel = null;
       render();
     }).catch(function(e){ S.loaded = true; render(); toast('불러오기 실패: ' + errText(e)); });
@@ -40,9 +43,9 @@
   /* ── 화면 ── */
   function render(){
     nav.innerHTML = (S.user
-      ? '<a href="portfolio.html" target="_blank" rel="noopener">사이트 보기 ↗</a><a href="submit.html" target="_blank" rel="noopener">게시 페이지 ↗</a><span class="who">admin</span><button type="button" id="logout">로그아웃</button>'
+      ? '<a href="portfolio.html" target="_blank" rel="noopener">사이트 보기 ↗</a><a href="submit.html" target="_blank" rel="noopener">게시 페이지 ↗</a><span class="who">' + esc(S.user.email || 'admin') + '</span><button type="button" id="logout">로그아웃</button>'
       : '<a href="portfolio.html">사이트 보기 ↗</a>');
-    var lo = document.getElementById('logout'); if (lo) lo.addEventListener('click', function(){ clearLocalSession(); S.user = null; S.loaded = false; S.works = []; S.sel = null; render(); });
+    var lo = document.getElementById('logout'); if (lo) lo.addEventListener('click', function(){ API.auth.signOut().catch(function(){ toast('로그아웃하지 못했습니다. 인터넷 연결을 확인해 주세요.'); }); });
     if (!S.user) return Login();
     if (!S.loaded) { app.innerHTML = '<div class="empty">불러오는 중…</div>'; return; }
     Dash();
@@ -51,26 +54,30 @@
   function Login(){
     app.innerHTML =
       '<form class="login" id="login" autocomplete="on"><div><div class="label">admin</div><h1 style="margin-top:6px">포트폴리오 관리</h1></div>' +
-      '<label class="field"><span class="label">ID</span><input type="text" name="adminId" required autocomplete="username" placeholder="admin"></label>' +
-      '<label class="field"><span class="label">Password</span><input type="password" name="password" required autocomplete="current-password" placeholder="••••••••"></label>' +
+      '<label class="field"><span class="label">이메일</span><input type="email" name="email" required autocomplete="username" autocapitalize="off" spellcheck="false"></label>' +
+      '<label class="field"><span class="label">비밀번호</span><input type="password" name="password" required autocomplete="current-password"></label>' +
       '<div class="msg" id="lmsg" role="alert"></div><div><button class="btn primary" type="submit">로그인</button></div></form>';
-    var f = document.getElementById('login'), m = document.getElementById('lmsg');
+    var f = document.getElementById('login'), m = document.getElementById('lmsg'), btn = f.querySelector('button');
+    function no(why){ m.className = 'msg err'; m.textContent = why; btn.disabled = false; }
     f.addEventListener('submit', function(e){
       e.preventDefault();
-      var id = f.elements.adminId.value.trim(), pw = f.elements.password.value;
-      if (id !== 'admin' || pw !== 'admin1234') {
-        m.className = 'msg err'; m.textContent = '아이디 또는 비밀번호가 틀렸습니다.'; return;
-      }
-      var u = { id: 'admin' };
-      setLocalSession(u);
-      S.user = u; S.admin = true;
-      load();
+      m.className = 'msg'; m.textContent = '확인 중…'; btn.disabled = true;
+      API.auth.signIn(f.elements.email.value.trim(), f.elements.password.value).then(enter)
+        .then(function(ok){ if (!ok) no('관리자로 등록된 계정이 아닙니다.'); }, function(err){ no(whyNot(err)); });
     });
+  }
+  function whyNot(e){                                                              /* 로그인이 안 된 까닭을 사람 말로 */
+    return e.code === 'email_not_confirmed' ? '이메일 확인이 끝나지 않은 계정입니다. Supabase 의 Users 에서 확인해 주세요.'
+      : e.code === 'email_provider_disabled' ? 'Supabase 에서 이메일 로그인이 꺼져 있습니다. Sign In / Providers 에서 Email 을 켜 주세요.'
+      : e.status === 400 || e.status === 422 ? '이메일이나 비밀번호가 맞지 않습니다.'
+      : e.status === 429 ? '여러 번 시도해 잠시 막혔습니다. 몇 분 뒤에 다시 해 주세요.'
+      : e.code === 'PGRST202' ? '데이터베이스에 관리자 설정이 아직 없습니다. supabase/schema.sql 을 먼저 실행해 주세요.'
+      : '연결하지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
   }
 
   function rowHtml(w, n){
     var st = statusOf(w);
-    return '<div class="row ' + st + (w.id === S.sel ? ' is-sel' : '') + (st === 'approved' && !w.published ? ' draft' : '') + '" data-id="' + esc(w.id) + '" title="' + esc(w.slug) + '" tabindex="0" role="button">' +
+    return '<div class="row ' + esc(st) + (w.id === S.sel ? ' is-sel' : '') + (st === 'approved' && !w.published ? ' draft' : '') + '" data-id="' + esc(w.id) + '" title="' + esc(w.slug) + '" tabindex="0" role="button">' +
       '<span class="n">' + (st === 'approved' ? pad(n) : st === 'pending' ? '대기' : '반려') + '</span>' +
       '<span class="t"><span>' + esc(w.title || '(제목 없음)') + '</span><small>' + esc(w.student || '') + (w.student ? ' · ' : '') + esc(w.category || '') + (w.zone === 'alumni' ? ' · 졸업생' : '') + (st === 'approved' && !w.published ? ' · 비공개' : '') + '</small></span>' +
       (st === 'approved' ? '<span class="ops"><button type="button" data-move="-1" title="위로" aria-label="위로">▲</button><button type="button" data-move="1" title="아래로" aria-label="아래로">▼</button></span>' : '<span></span>') + '</div>';

@@ -251,7 +251,7 @@
     var clip = hasVideo ? '<section class="section"><h2 class="sub">영상</h2><div id="second"></div></section>' : '';
     var info = facts.length ? '<section class="section"><h2 class="sub">작품 정보</h2><dl class="facts">' + facts.map(function(f){ return '<div><dt>' + f[0] + '</dt><dd>' + f[1] + '</dd></div>'; }).join('') + '</dl></section>' : '';
     var beside = Boolean(w.image && w.ratio && w.ratio[1] >= w.ratio[0] && (about || info));   /* 세로·정사각 작품은 넓은 화면에서 오른쪽이 비므로 글을 그 옆에 둔다 */
-    app.innerHTML = '<section class="page shell"><a class="back tlink" href="' + (lastList || '#/works' + (w.zone === 'alumni' ? '/alumni' : '')) + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
+    app.innerHTML = '<section class="page shell"><a class="back tlink" href="' + esc(lastList || '#/works' + (w.zone === 'alumni' ? '/alumni' : '')) + '"><svg class="i"><use href="#arrow-left"/></svg>작품 목록</a>' +
       '<div class="work-head"><h1 class="h1"><span class="ln"><span>' + esc(w.title) + '</span></span></h1><p class="work-by"><span>' + esc(w.student) + '</span>' + (w.meta ? ' · <span>' + cat(w.meta) + '</span>' : '') + (w.year ? ' · ' + esc(w.year) : '') + '</p></div>' +
       (beside ? '<div class="beside"><div id="hero"></div><div>' + about + info + '</div></div>' + clip : '<div id="hero"></div>' + about + clip + info) +
       (more.length ? '<section class="more"><h2 class="sub">다른 작품</h2><div class="rows">' + more.map(rowItem).join('') + '</div></section>' : '') + '</section>';
@@ -333,17 +333,15 @@
         var ls = JSON.parse(localStorage.getItem('pf-site') || '{}'); applyRemote(lw, Object.keys(ls).map(function(k){ return { key: k, value: ls[k] }; })); } catch (e) {}
       return done();
     }
-    var h = { apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY }, base = C.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
     var started = false, start = function(){ if (!started) { started = true; done(); } };
     /* 지난번 받은 작품을 이 브라우저에 두었다가 바로 그린다 — DB 응답을 기다리는 빈 화면 없이 곧장 궤도가 펼쳐진다. 새로 받은 게 다를 때만 다시 그린다 */
     var cached = null; try { cached = JSON.parse(localStorage.getItem('pf-cache') || 'null'); } catch (e) {}
     if (cached && cached.w && cached.w.length) { applyRemote(cached.w, cached.s); start(); }
     if (!started) D.state = 'wait';
     var late = setTimeout(start, 4000);                                             /* 4초 안에 안 오면 먼저 열고(불러오는 중), 오면 다시 그린다 */
-    var json = function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
     (ask = function(){ Promise.all([
-      fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.asc', { headers: h }).then(json),
-      fetch(base + 'site?select=key,value', { headers: h }).then(function(r){ return r.ok ? r.json() : []; })
+      C.publicWorks('created_at.asc'),
+      fetch(C.SUPABASE_URL + '/rest/v1/site?select=key,value', { headers: C.KEY_HEADERS }).then(function(r){ return r.ok ? r.json() : []; })
     ]).then(function(res){
       clearTimeout(late); D.state = '';
       var fresh2 = JSON.stringify({ w: res[0], s: res[1] }), same = cached && JSON.stringify({ w: cached.w, s: cached.s }) === fresh2;

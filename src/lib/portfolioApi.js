@@ -59,7 +59,7 @@ function createPortfolioAPI(C){
     saveSite: function(map){ set(LS.site, Object.assign(get(LS.site, {}), map)); return Promise.resolve(); }
   };
 
-  /* ── remote: Supabase (supabase-js v2, config.js 의 URL · anon key) ── */
+  /* ── remote: Supabase (supabase-js v2, config.js 의 URL · anon key). 누가 무엇을 할 수 있는지는 데이터베이스의 규칙이 정한다 (supabase/schema.sql) ── */
   var sb = null;
   function client(){ if (!sb) sb = getSupabase(); return sb; }   /* supabase.js 와 같은 클라이언트 하나 (로그인 세션 공유) */
   function unwrap(r){ if (r.error) throw r.error; return r.data; }
@@ -69,18 +69,17 @@ function createPortfolioAPI(C){
     auth: {
       getUser: function(){ return client().auth.getSession().then(function(r){ return r.data && r.data.session ? r.data.session.user : null; }); },
       signIn: function(email, password){ return client().auth.signInWithPassword({ email: email, password: password }).then(function(r){ if (r.error) throw r.error; return r.data.user; }); },
-      signOut: function(){ return client().auth.signOut(); },
+      signOut: function(){ return client().auth.signOut().then(unwrap); },
       onChange: function(f){ client().auth.onAuthStateChange(function(ev, s){ f(s ? s.user : null); }); }
     },
-    isAdmin: function(){ return Promise.resolve(true); },
+    isAdmin: function(){ return client().rpc('is_admin').then(unwrap); },          /* 로그인한 계정이 admins 표에 있는지 */
     listWorks: function(opts){
-      var q = client().from('works').select('*');
-      if (!(opts && opts.all)) q = q.eq('published', true).eq('status', 'approved');
-      return q.order('sort', { ascending: true }).order('created_at', { ascending: true }).then(unwrap);
+      if (!(opts && opts.all)) return C.publicWorks('created_at.asc');
+      return client().from('works').select('*').order('sort', { ascending: true }).order('created_at', { ascending: true }).then(unwrap);
     },
     getSite: function(){ return client().from('site').select('key,value').then(unwrap).then(function(rows){ var m = {}; (rows || []).forEach(function(r){ m[r.key] = r.value; }); return m; }); },
     upload: function(file, path){
-      return client().storage.from('portfolio').upload(path, file, { upsert: true, contentType: file.type || undefined, cacheControl: '31536000' })
+      return client().storage.from('portfolio').upload(path, file, { contentType: file.type || undefined, cacheControl: '31536000' })
         .then(unwrap).then(function(){ return client().storage.from('portfolio').getPublicUrl(path).data.publicUrl; });
     },
     submitWork: function(row){

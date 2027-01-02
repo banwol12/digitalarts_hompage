@@ -1483,7 +1483,7 @@
         var href = w.slug ? 'portfolio.html#/work/' + encodeURIComponent(w.slug) : 'portfolio.html#/works';
         var mediaHtml = w.image ? '<img src="' + esc(w.image) + '" alt="' + esc(title) + '" loading="lazy">'
           : w.video ? '<video src="' + esc(w.video) + '" muted loop playsinline' + (reduce ? ' preload="metadata"' : ' autoplay') + ' aria-hidden="true"></video>'
-          : '<canvas class="thumb" data-seed="' + (w.seed || ((idx + 1) * 7 + 3)) + '" aria-hidden="true"></canvas>';
+          : '<canvas class="thumb" data-seed="' + ((idx + 1) * 7 + 3) + '" aria-hidden="true"></canvas>';
         return '<a class="card reveal" style="--i:' + (idx + 2) + '" href="' + href + '">' +
           '<div class="media">' + mediaHtml + '</div>' +
           '<span class="cs-caption ko">' + (category ? '<span>' + esc(category) + '</span>' : '') + (category && w.year ? ' · ' : '') + esc(w.year) + '</span>' +
@@ -1502,10 +1502,7 @@
     }
     /* 포트폴리오 페이지가 남긴 지난번 응답이 있으면 먼저 그린다 (같은 조건: 승인·공개 작품) */
     try { var cached = JSON.parse(localStorage.getItem('pf-cache') || 'null'); if (cached && cached.w && cached.w.length) applyWorks(cached.w); } catch(e){}
-    var base = C.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/';
-    var h = { apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + C.SUPABASE_ANON_KEY };
-    fetch(base + 'works?select=*&published=eq.true&status=eq.approved&order=sort.asc,created_at.desc&limit=3', { headers: h })
-      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    C.publicWorks('created_at.desc&limit=3')
       .then(function(data){ applyWorks(Array.isArray(data) ? data : []); })
       .catch(function(err){
         console.warn('Featured works fetch failed:', err);

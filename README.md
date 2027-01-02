@@ -1,7 +1,7 @@
 # 서울예술대학교 디지털아트전공 홈페이지 — 테스트 배포 안내
 
 정적 페이지 한 장(`index.html`)입니다. 서버 코드가 없어 Vercel 에 그대로 올리면 되고,
-05 챕터의 "소식 받기" 폼만 Supabase 테이블에 이메일을 저장합니다.
+작품은 Supabase 에서 읽습니다.
 
 ## 폴더 구성
 | 파일 | 역할 |
@@ -9,17 +9,26 @@
 | `index.html` | 홈페이지 전체 (Cascades 토큰·컴포넌트, 픽셀 로고 씬 포함) |
 | `config.js` | Supabase URL 과 anon key 를 넣는 자리. 비어 있으면 폼이 "연결 전" 안내만 띄움 |
 | `vercel.json` | Vercel 정적 배포 설정 |
-| `supabase/schema.sql` | `subscribers` 테이블과 RLS 정책 |
+| `supabase/schema.sql` | 데이터베이스 표, 파일 저장소, 누가 무엇을 할 수 있는지(RLS) |
 | `logo.png`, `logo-grid.json` | 원본 로고와 32×34 픽셀 그리드 (참고용) |
 
-## 1. Supabase (약 5분)
+## 1. Supabase (데이터베이스)
 
-> 홈페이지의 "소식 받기" 이메일 폼은 2026-09-07 에 없앴습니다. 아래 subscribers 테이블은 없어도 되고, 포트폴리오 관리자(4·5번)를 쓸 때만 Supabase 가 필요합니다.
-1. https://supabase.com 에서 New project 생성 (Region: Northeast Asia (Seoul) 권장).
-2. 왼쪽 메뉴 SQL Editor → `supabase/schema.sql` 내용을 붙여넣고 Run.
-3. Project Settings → API 에서 **Project URL** 과 **anon public** 키를 복사.
-4. `config.js` 의 `SUPABASE_URL`, `SUPABASE_ANON_KEY` 에 붙여넣고 저장.
-5. 저장된 이메일은 Table Editor → `subscribers` 에서 확인.
+작품과 사이트 문구, 올린 사진·영상이 들어 있습니다. 설정은 `supabase/schema.sql` 파일 하나이고, 새로 만들 때도 이미 쓰던 것을 잠글 때도 같습니다.
+
+1. **관리자 계정**: 대시보드 › Authentication › Users › *Add user* 에서 이메일과 비밀번호로 계정을 만듭니다.
+2. **가입 막기**: Authentication › Sign In / Providers 에서 *Allow new users to sign up* 을 끕니다.
+3. **표와 잠금**: SQL Editor 에 `supabase/schema.sql` 전체를 붙여넣고, 위쪽의 `관리자 이메일`을 1번의 이메일로 바꿔 Run. 맨 아래 표에 본인 이메일과 '막힘'이 보이면 끝입니다. 오류가 나면 아무것도 바뀌지 않습니다.
+4. **연결**: Settings › API Keys 의 공개 키와 프로젝트 주소를 `src/lib/config.js` 에 적습니다.
+
+| | 할 수 있는 일 |
+| --- | --- |
+| 누구나 | 승인해서 공개한 작품 읽기(제출자 이메일과 메모는 빼고), 작품을 '검토 대기'로 제출, `submissions/` 폴더에 사진·영상 올리기 |
+| 관리자 | 작품 읽기·고치기·지우기, 사이트 문구 저장, 파일 관리 |
+
+- 공개 키는 브라우저에 그대로 보입니다. 누가 무엇을 할 수 있는지는 화면이 아니라 위 파일의 규칙이 정합니다. `service_role` · `sb_secret_` 로 시작하는 키는 코드에 넣지 마세요.
+- 관리자를 더하려면 1번과 3번을 그 이메일로 한 번 더 하고, 빼려면 Users 에서 그 계정을 지웁니다.
+- 규칙을 바꿀 때는 대시보드에서 하나씩 고치지 말고 `supabase/schema.sql` 을 고쳐 다시 실행합니다.
 
 ## 2. Vercel (약 3분)
 터미널에서 이 폴더로 이동한 뒤:
@@ -37,7 +46,6 @@ CLI 대신 https://vercel.com/new 에서 이 폴더를 드래그해 올려도 �
 
 ## 3. 배포 후 확인
 - 첫 화면 인트로(픽셀 조립 3초)와 스크롤 챕터 전환
-- 05 챕터 폼에 이메일 입력 → "등록되었습니다" → Supabase Table Editor 에 행 생성
 - 입학안내 버튼 → 서울예대 입학처 페이지 새 탭
 
 ## 4. 포트폴리오 관리자 페이지 (`/admin`)
@@ -45,23 +53,12 @@ CLI 대신 https://vercel.com/new 에서 이 폴더를 드래그해 올려도 �
 `admin.html` 에서 작품을 추가·수정·삭제하고 이미지·GIF·영상을 올리면 `portfolio.html` 이 그 데이터를 바로 씁니다.
 관리자에서 저장한 작품이 하나도 없으면 사이트는 `portfolio-data.js` 의 자리표시 작품을 보여줍니다.
 
-1. **테이블·저장소 만들기** — Supabase 대시보드 › SQL Editor 에 `supabase/schema.sql` 전체를 붙여넣고 Run.
-   (works · site · admins 테이블, `portfolio` 저장소 버킷, 권한 정책이 만들어집니다. 여러 번 실행해도 됩니다.)
-2. **관리자 계정** — Authentication › Users › *Add user* 에서 이메일·비밀번호로 계정을 만듭니다.
-   Authentication › Providers › Email 에서 *Allow new users to sign up* 을 **끄세요** (아무나 가입하지 못하게).
-3. **관리자 등록** — SQL Editor 에서 아래를 실행합니다 (이메일은 2번에서 만든 것).
-   ```sql
-   insert into public.admins (email) values ('admin@example.com') on conflict do nothing;
-   ```
-4. **연결 정보** — `config.js` 의 `SUPABASE_URL` · `SUPABASE_ANON_KEY` 를 채웁니다 (1번 Supabase 항목과 같은 값).
-5. 배포 뒤 `https://<사이트 주소>/admin` 으로 들어가 로그인합니다.
+1번 항목에서 만든 관리자 계정의 이메일과 비밀번호로 `/admin` 에 로그인합니다. 비밀번호는 Supabase 만 알고, 코드에는 없습니다.
 
 관리자 페이지에서 할 수 있는 것
 - 작품: 제목 · 학생 · 분야(installation / mapping / animation / vfx / game) · 연도 · 도구 · 한 문장 · 본문 · 첫 화면 타일 화면비 · 이미지(jpg/png/gif) · 영상(mp4/webm) · 공개 여부, 목록 순서(▲▼). 번호는 순서대로 001부터 자동.
 - 사이트 정보: 목록 페이지 첫 문장, 첫 화면 태그라인, strapline, 소개, 연락처.
 - 올린 파일은 Supabase Storage 의 `portfolio` 버킷에 들어가고 공개 주소로 사이트에 표시됩니다.
-
-주의: anon key 는 공개용이라 코드에 넣어도 되지만, 쓰기는 `admins` 에 등록된 이메일로 로그인한 계정만 가능하도록 정책이 걸려 있습니다.
 
 ## 5. 작품 게시 페이지 (`/submit`) 와 데이터 계약 — 백엔드 담당자용
 
@@ -102,8 +99,8 @@ CLI 대신 https://vercel.com/new 에서 이 폴더를 드래그해 올려도 �
 | `deleteWork(id)` | 관리자 | 삭제 |
 | `reorder([{id, slug}…])` | 관리자 | 순서대로 sort 1… 부여 |
 | `saveSite(map)` | 관리자 | 사이트 정보 저장 |
-| `auth.getUser / signIn / signOut / onChange`, `isAdmin()` | 관리자 | 로그인과 관리자 여부 |
+| `auth.getUser / signIn / signOut / onChange`, `isAdmin()` | 관리자 | 로그인과 관리자 여부 (`admins` 표에 있는 계정인지) |
 
-`portfolio.html`(공개 사이트)은 라이브러리 없이 REST 로 `works`(승인·게시된 것)와 `site` 만 읽습니다.
+홈과 `portfolio.html`(공개 사이트)은 라이브러리 없이 REST 로 `works`(승인·게시된 것)와 `site` 만 읽습니다. 작품은 `src/lib/siteGlobals.js` 의 `publicWorks` 한 곳에서, 공개해도 되는 칸만 이름을 적어 청합니다(`select=*` 는 데이터베이스가 거절합니다).
 Supabase 를 쓸 때 필요한 테이블·정책은 `supabase/schema.sql` 에 다 있고, 다시 실행해도 안전합니다.
 공개 제출은 anon 키로 insert 하므로 스팸이 걱정되면 백엔드에서 rate limit 이나 captcha 를 붙이면 됩니다. 어차피 관리자가 승인해야 게시됩니다.
