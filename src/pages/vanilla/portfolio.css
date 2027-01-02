@@ -1,4 +1,4 @@
-/* ═══ 작품 페이지 (Students) — 전시장 · 목록 · 상세. 글자 · 단추 · 머리 · 발은 base.css (홈과 같다). 글자 크기를 따로 적지 말고 거기 있는 여섯 가지에서 고른다 ═══ */
+/* ═══ 작품 페이지 (Students) — 전시장 · 작품 목록 · 작품 상세 · 사람들 · 포트폴리오. 글자 · 단추 · 머리 · 발은 base.css (홈과 같다). 글자 크기를 따로 적지 말고 거기 있는 여섯 가지에서 고른다 ═══ */
 /* ── 홈: 전시장 — 둥근 벽에 걸린 작품, 위에서 떨어지는 조명, 바닥에 비친 상과 눕힌 글자 (CSS 3D · 2026-12-27). 치수는 portfolio.js 의 layout() 이 화면 크기에 맞춰 넣는다 ── */
 .home{position:relative;height:100vh;height:100svh;overflow:hidden}
 body.is-home{overflow:hidden;height:100vh;height:100svh}
@@ -33,42 +33,20 @@ body.is-home{overflow:hidden;height:100vh;height:100svh}
 .g-floor svg{display:block;flex:none;width:1.18em;height:1.254em;fill:currentColor}   /* 로고 격자 32:34. 글자보다 깊게(멀리까지) 눕는다 */
 .g-floor span{display:block}
 .g-empty{position:absolute;left:var(--pad);right:var(--pad);top:42%;z-index:60;display:grid;justify-items:center;gap:18px;text-align:center;color:var(--fg2);text-wrap:balance}
-/* 전시장 아래 한 줄: 목록으로 · 이전과 다음 작품 · 게시하기 */
+/* 전시장 아래 한 줄: 작품 · 사람들 | 이전과 다음 작품 | 로그인 (로그인했으면 내 페이지) */
 .g-bar{position:absolute;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;padding-block:4px max(8px,calc(var(--sb) + 2px));pointer-events:none}
 .g-bar>*{pointer-events:auto}
-.g-bar .tlink{justify-self:start;color:var(--fg)}
-.g-bar .tlink:last-child{justify-self:end}
+.g-bar .tlink{color:var(--fg)}
+.g-bar>.tlink{justify-self:end}
+.g-links{justify-self:start;display:flex;gap:clamp(14px,1.8vw,26px)}
 .g-steps{display:flex}
 .g-steps button{display:grid;place-items:center;width:44px;height:44px;color:var(--fg)}
 .g-steps .i{width:18px;height:18px}
 body.is-home .foot{display:none}
 
-/* ── 목록 · 상세 공통 ── */
-.sub{font:var(--ts);font-weight:600;color:var(--fg3)}                /* 구역 이름: 작품 소개 · 작품 정보 … */
-
-/* ── 목록 ── */
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px 40px;flex-wrap:wrap}
-.pick{display:flex;justify-content:space-between;align-items:baseline;gap:14px 40px;flex-wrap:wrap;margin-top:clamp(28px,5.4vh,56px)}
-.zones{display:flex;gap:22px}
-.zones a{position:relative;font:var(--t3);letter-spacing:var(--s3);color:var(--fg3);transition:color .2s var(--ease)}
-.zones a.is-active,.filters a.is-active{color:var(--fg)}
-@media (hover:hover){.zones a:hover,.filters a:hover{color:var(--fg)} .g-bar .tlink:hover{color:var(--fg2)} .row-item:hover{opacity:1}}
-.zones a::before{content:"";position:absolute;inset:-10px -11px}                 /* 글자보다 넓게 눌린다 (44px) */
-.zones sup{margin-left:5px;font:var(--tm);line-height:1;letter-spacing:0}
-.filters{display:flex;gap:8px 18px;flex-wrap:wrap}
-.filters a{position:relative;padding:4px 0;font:var(--ts);color:var(--fg3);transition:color .2s var(--ease)}
-@media (any-pointer:coarse){.filters{gap:0 18px} .filters a{padding:12px 0} .filters a::before{content:"";position:absolute;inset:0 -10px}}
+/* ── 목록 (작품 · 사람들). 줄과 탭의 모양은 chrome.css ── */
+@media (hover:hover){.g-bar .tlink:hover{color:var(--fg2)}}
 .works-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:start;margin-top:18px}
-.rows .none{padding:22px 0;color:var(--fg2);border-top:1px solid var(--line)}
-.rows .none .btn{display:flex;width:max-content;margin-top:16px}
-.row-item{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:14px 0;color:var(--fg);opacity:.86;transition:opacity .2s var(--ease)}
-.row-item::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--line);transform:scaleX(var(--rule,1));transform-origin:0 50%}
-.row-item:last-child{border-bottom:1px solid var(--line)}
-.row-item .n{font:var(--tm);letter-spacing:var(--sm);color:var(--fg3)}
-.row-item .t{font:var(--t3);letter-spacing:var(--s3);transition:translate .35s cubic-bezier(.22,1,.36,1)}
-.row-item .m{display:flex;gap:14px;font:var(--ts);color:var(--fg2)}
-.row-item .m span+span{min-width:5.2em;text-align:right;color:var(--fg3)}
-@media (hover:hover) and (pointer:fine){.row-item:hover .t{translate:6px 0}}
 .preview{position:sticky;top:calc(var(--hdr) + 24px);display:grid;opacity:0;transition:opacity .45s ease-out}
 .preview>.frame{grid-area:1/1}
 .preview.is-on{opacity:1}
@@ -96,6 +74,9 @@ body.is-home .foot{display:none}
 .facts dt{font:var(--ts);color:var(--fg3)}
 .facts dd{margin-top:2px;color:var(--fg);white-space:pre-line}
 @media (min-width:800px){
+  .beside .crew li{grid-template-columns:minmax(0,1fr) auto}                       /* 그림 옆의 좁은 칸: 이름 아래 역할, 연락하기는 오른쪽 */
+  .beside .crew .who,.beside .crew .role{grid-column:1}
+  .beside .crew .tlink{grid-column:2;grid-row:1/span 2;align-self:center}
   .beside{display:grid;grid-template-columns:auto minmax(280px,1fr);gap:clamp(32px,5vw,80px);align-items:start}
   .beside .frame.full img{width:auto;max-width:min(54vw,780px);max-height:min(84vh,820px);max-height:min(84svh,820px)}
   .beside .section{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:0}
@@ -104,14 +85,38 @@ body.is-home .foot{display:none}
 }
 .more{margin-top:clamp(56px,10vh,110px)}
 .more .sub{margin-bottom:12px}
+/* 만든 사람들: 이름 · 맡은 역할 · 연락하기. 포트폴리오가 공개된 사람의 이름은 링크라 더 밝다 */
+.crew{max-width:720px}
+.crew li{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:2px 24px;align-items:baseline;padding:13px 0;border-top:1px solid var(--line)}
+.crew li:last-child{border-bottom:1px solid var(--line)}
+.crew .who{grid-column:1;justify-self:start;font:var(--t3);letter-spacing:var(--s3);color:var(--fg2)}
+.crew a.who{color:var(--fg);transition:color .2s var(--ease)}
+.crew .role{grid-column:2;color:var(--fg2)}
+.crew .tlink{grid-column:3}
+@media (hover:hover){.crew a.who:hover{color:var(--fg2)}}
+
+/* ── 사람들 · 포트폴리오 ── */
+.people .row-item{grid-template-columns:44px auto minmax(0,1fr)}                 /* 이름은 제 길이만큼, 남는 폭은 한 줄 소개가 쓰고 넘치면 줄인다 */
+.people .m{justify-content:flex-end;min-width:0}
+.people .m span:first-child{max-width:32em}                                       /* 긴 소개가 이름에 바짝 붙지 않게 */
+.people .m span,.by-works .m span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.by-works .m{max-width:min(46vw,30em)}                                           /* 긴 역할이 작품 제목을 밀어내지 않게 */
+.by-name{display:flex;align-items:center;gap:clamp(14px,1.6vw,22px)}
+.avatar{flex:none;width:64px;height:64px;object-fit:cover}
+.work-by+.lead{margin-top:var(--g2);color:var(--fg)}                             /* 한 줄 소개: 그 사람이 고른 말이라 종류 · 분야 줄보다 밝게 */
+.by-acts .tlink{display:inline-flex;align-items:center;gap:5px}
+.by-acts .closed{color:var(--fg2)}
 
 @media (max-width:799px) and (min-height:481px),(max-width:519px){
   .works-grid{grid-template-columns:minmax(0,1fr)}
   .preview{display:none}
-  .row-item{grid-template-columns:30px minmax(0,1fr) auto;gap:10px;padding:14px 0}
-  .row-item .m{display:grid;gap:0;text-align:right}
-  .row-item .m span+span{min-width:0}
   .section{grid-template-columns:minmax(0,1fr);gap:14px}
   .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px}
+  .crew li{grid-template-columns:minmax(0,1fr) auto}
+  .crew .who,.crew .role{grid-column:1}
+  .crew .tlink{grid-column:2;grid-row:1/span 2;align-self:center}
+  .people .row-item{grid-template-columns:30px minmax(0,1fr)}                      /* 이름 아래에 한 줄 소개 */
+  .people .m{grid-column:2;display:block;text-align:left}
+  .people .m span{display:block}
   .g-stage::after{background:linear-gradient(90deg,#000 0,rgba(0,0,0,0) 7%,rgba(0,0,0,0) 93%,#000 100%),linear-gradient(to bottom,#000 0,rgba(0,0,0,0) 15%)}   /* 좁은 화면: 옆 작품이 화면 끝에 살짝 걸려 보이게 옆 어둠을 줄인다 */
 }

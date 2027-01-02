@@ -16,7 +16,7 @@ function setup() {
   installAnime();
 }
 
-/* 머리 · 발은 홈과 같은 것을 함께 쓴다 (vanilla/chrome.js) */
+/* 머리 · 발은 홈과 같은 것을 함께 쓴다 (vanilla/chrome.js). 작품 목록과 사람들의 하위 메뉴(window.studentsNav)도 이 모듈을 불러올 때 생긴다 */
 const CSS = BASE_CSS + CHROME_CSS + PORTFOLIO_CSS, MARKUP = siteHeader('c3') + PORTFOLIO_MARKUP + siteFooter();
 
 export default function PortfolioPage() {

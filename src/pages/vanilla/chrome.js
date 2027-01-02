@@ -32,6 +32,14 @@ export function siteHeader(on) {
 `;
 }
 
+/* Students 의 하위 메뉴 (전시장 · 작품 · 사람들 / 로그인). on: 지금 화면 ('gallery' 'works' 'people' 'account', 없으면 ''), inPage: 작품 페이지 안에서는 # 주소만 써서 다시 불러오지 않는다.
+   맨 끝 링크는 로그인했으면 '내 페이지' 로 바뀐다 — 그린 뒤 window.SITE_CONFIG.markAccount(document) 를 부른다. 작품 페이지의 스크립트는 import 를 못 하니 window.studentsNav 로도 내놓는다 */
+const SNAV = [['gallery', '#/', '전시장'], ['works', '#/works', '작품'], ['people', '#/people', '사람들']];
+export function studentsNav(on, inPage) {
+  return `<nav class="snav" aria-label="Students 메뉴">${SNAV.map(([id, to, name]) => `<a href="${inPage ? to : '/portfolio.html' + to}"${id === on ? ' class="is-active" aria-current="page"' : ''}>${name}</a>`).join('')}<a data-acct href="/account"${on === 'account' ? ' class="is-active" aria-current="page"' : ''}>로그인</a></nav>`;
+}
+if (typeof window !== 'undefined') window.studentsNav = studentsNav;
+
 export function siteFooter(home) {
   const own = home ? [['/credits.html', '제작진']] : [['/submit.html', '작품 게시'], ['/credits.html', '제작진']];   /* 홈에는 Students 화면에 작품 게시로 가는 길이 있다 */
   return `

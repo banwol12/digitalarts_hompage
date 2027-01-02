@@ -1,0 +1,82 @@
+/* ═══ 로그인 · 가입 · 내 페이지만의 것 — 폼의 모양은 form.css, 탭과 목록 줄은 chrome.css ═══ */
+#app [hidden]{display:none}                                                      /* .field · .acts 의 display 가 hidden 을 이기지 않게 (종류에 따라 칸을 가린다) */
+.form.slim{max-width:420px}                                                      /* 칸이 한둘인 폼: 로그인 · 코드 · 비밀번호 */
+.intro .lead span{color:var(--fg)}                                               /* 문장 안의 이메일 */
+.under{margin-top:clamp(22px,4vh,36px)}
+.tlink:disabled{opacity:.4;cursor:default}
+.is-sure{color:var(--warn)}                                                      /* 한 번 더 누르면 지워진다 (account.js 의 sure) */
+.btn.ghost.is-sure{border-color:var(--warn)}
+
+/* ── 폼에 더한 것: 하나 고르기 · 주소 앞머리 · 링크 줄 · 네모난 사진 칸 · 읽기만 하는 값 ── */
+.opts{display:flex;flex-wrap:wrap;gap:0 28px;padding-top:4px}
+.opts label{display:inline-flex;align-items:center;gap:8px;padding:4px 0;color:var(--fg2);cursor:pointer}
+.opts input:checked+span{color:var(--fg)}
+.field .opts input{flex:none;width:16px;height:16px;min-height:0;margin:0;padding:0;border:0;accent-color:var(--fg)}   /* form.css 의 .field input(밑줄 친 글자 칸)이 고르는 단추에도 걸린다 */
+.field .opts input:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
+.at{display:flex;align-items:baseline;gap:2px;border-bottom:1px solid var(--line2);transition:border-color .2s var(--ease)}   /* 밑줄은 앞머리(/portfolio#/by/)부터 긋는다 */
+.at:focus-within{border-bottom-color:var(--fg)}
+.is-bad .at{border-bottom-color:var(--warn)}
+.at .pre{flex:none;color:var(--fg3)}
+.field .at input{flex:1 1 0;min-width:0;border-bottom:0}
+.links{display:grid;gap:6px}
+.link{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:0 20px;align-items:center}
+.field>.tlink{justify-self:start}
+.media.pic{grid-template-columns:120px minmax(0,1fr)}
+.media.pic .well{aspect-ratio:1}
+.checks{display:grid;gap:8px}
+.check .hint{flex-basis:100%;padding-left:26px;font:var(--ts);color:var(--fg3)}
+.val{padding:8px 0;color:var(--fg);overflow-wrap:anywhere}
+
+/* ── 내 페이지: 이름 줄 · 탭 · 탭 안의 묶음 (.work-by · .back · .prose · .facts 는 작품 상세의 것과 같은 모양 — 이 페이지는 portfolio.css 를 싣지 않아 여기에 둔다) ── */
+.back{display:inline-flex;align-items:center;gap:7px;margin-bottom:clamp(12px,2.4vh,24px)}
+.work-by{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px;margin-top:clamp(10px,1.6vh,16px);color:var(--fg2)}
+.said{margin-bottom:clamp(20px,3.6vh,32px);color:var(--fg)}
+.said:empty,.tabs sup:empty{display:none}
+.tabs{flex-wrap:wrap;gap:14px 22px;margin-bottom:clamp(28px,5vh,52px)}
+.sec .sub{margin:clamp(44px,8vh,80px) 0 12px}
+.sec>.sub:first-child{margin-top:0}
+.sec>.acts{margin-bottom:18px}
+.sec>.msg{display:block;margin-top:12px}
+.sec>.note:first-child{margin:0 0 28px}
+.off{margin-bottom:22px;color:var(--fg2)}
+.prose{display:grid;gap:18px;max-width:58ch}
+.prose p{color:var(--fg2);white-space:pre-line}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px 32px;max-width:780px}
+.facts dt{font:var(--ts);color:var(--fg3)}
+.facts dd{margin-top:2px;color:var(--fg);overflow-wrap:anywhere}
+.facts .tlink{white-space:normal;line-height:1.5}
+
+/* ── 줄 안에 누르는 것이 따로 있는 목록 (내 작품): 줄 전체는 링크가 아니다 ── */
+.row-item.ops{grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px 28px;opacity:1}
+.row-item.ops .t{translate:none}
+.ops .do{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0 18px}
+
+/* ── 펼치는 줄 (받은 연락 · 건의): 줄이 단추이고 그 아래로 내용이 열린다. 읽지 않은 것은 이름이 밝다 ── */
+.fold:last-child{border-bottom:1px solid var(--line)}
+.fold>.row-item{width:100%;text-align:left;grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(5.4em,auto) minmax(6.6em,auto);gap:12px 28px}
+.fold .t,.fold .o{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fold .t{color:var(--fg2)}
+.fold.is-new .t{color:var(--fg)}
+.fold .o,.fold .p,.fold .d{font:var(--ts);color:var(--fg2)}
+.fold .d{text-align:right;color:var(--fg3)}
+.fold.is-open>.row-item{opacity:1}
+.open{display:grid;gap:22px;padding:8px 0 32px}
+.open .reply{display:grid;gap:8px}
+.open .sub{margin:0}
+
+/* ── 계정 ── */
+.out{margin-top:clamp(32px,6vh,56px)}
+.bye{margin-top:clamp(44px,8vh,80px)}
+.bye p{margin-top:12px;color:var(--fg2)}
+
+@media (max-width:799px) and (min-height:481px),(max-width:519px){
+  .link{gap:0 12px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px}
+  .row-item.ops{grid-template-columns:30px minmax(0,1fr) auto;gap:2px 10px}
+  .ops .do{grid-column:2/-1;justify-content:flex-start}
+  .fold>.row-item{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}
+  .fold .d{grid-area:1/2}
+  .fold .o{grid-area:2/1}
+  .fold .p{grid-area:2/2;text-align:right}
+}
+@media (any-pointer:coarse){.opts label{padding:11px 0}}                           /* 고르는 글도 44px 자리로 */
