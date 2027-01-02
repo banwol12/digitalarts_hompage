@@ -21,6 +21,7 @@ html.booting.mo-in .site-header{opacity:1;transform:none}html.booting.mo-in .pro
 .progress{position:fixed;right:calc((var(--pad) - 14px) / 2);top:50%;transform:translateY(-50%);z-index:20;display:flex;flex-direction:column;align-items:flex-end;gap:13px;color:var(--fg);transition:opacity .45s var(--ease) .15s,gap .5s var(--ease),color .5s var(--ease),right .5s var(--ease)}
 .progress::before{content:"";position:absolute;z-index:-1;top:-22px;bottom:-22px;left:-34px;right:calc((var(--pad) - 14px) / -2);background:linear-gradient(to left,var(--bg) 62%,transparent);opacity:0;pointer-events:none;transition:opacity .3s var(--ease)}   /* 이름이 펼쳐질 때만 깔리는 바탕 (본문 위에서도 읽히게) */
 .progress:hover::before{opacity:.94}
+.progress:has(:focus-visible)::before{opacity:.94}                                                   /* 키보드로 들어와 이름이 펼쳐질 때도 */
 html[data-at="c0"] .progress::before{display:none}
 .progress>a{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:10px;height:16px;padding-left:16px;color:var(--fg3);font:var(--ts);font-weight:600;line-height:1;white-space:nowrap;transition:color .25s var(--ease),transform .3s var(--ease),height .5s var(--ease),font-size .5s var(--ease)}
 .progress>a::before{content:"";position:absolute;inset:-7px calc((var(--pad) - 14px) / -2) -7px -6px}   /* 눈금은 가늘어도 누르는 자리는 이웃과의 가운데까지, 오른쪽으로는 화면 끝까지 */
@@ -45,6 +46,7 @@ html[data-at="c2"] .progress>a i{box-shadow:0 0 0 1px rgb(247 247 245/.6)}   /* 
 .progress.sub-open .rail-sub a{opacity:1;transform:none;transition:opacity .4s var(--ease) calc(.12s + var(--j) * 70ms),transform .5s var(--ease) calc(.12s + var(--j) * 70ms),color .25s var(--ease)}
 /* 첫 화면: 펼친 목록 (시안 B) — 번호 + 이름, 올리면 왼쪽으로 살짝 */
 html[data-at="c0"] .progress{right:var(--pad);gap:clamp(12px,1.9vh,20px)}
+html[data-at="c0"] .rail-sub{margin-bottom:calc(-1 * clamp(12px,1.9vh,20px))}                        /* 접힌 단계 메뉴가 01 과 02 사이를 벌려 놓지 않게 (줄 간격이 저마다 달랐다) */
 html[data-at="c0"] .progress>a{padding-left:0;height:clamp(18px,2.4vh,24px);font:var(--t3);line-height:1;letter-spacing:var(--s3);color:var(--fg)}
 html[data-at="c0"] .progress>a b,html[data-at="c0"] .progress>a span{max-width:12em;opacity:1}
 html[data-at="c0"] .progress>a i{width:0;margin-left:-10px}
@@ -282,7 +284,7 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .yr-h{display:flex;align-items:baseline;gap:8px;padding-bottom:9px}
   .yr-h em{margin-left:auto}
   .yr ul{padding-top:8px;margin-left:-15px;clip-path:inset(0 0 0 15px)}
-  .yr li{position:relative;display:inline-block;padding:0 0 0 15px;border:0;line-height:1.7;white-space:nowrap}   /* 과목 이름은 중간에서 끊지 않는다. 가운뎃점은 뒤 과목 앞에 붙고 줄 첫머리의 점은 잘라 낸다 — 줄 끝에 점이 남지 않게 */
+  .yr li{position:relative;display:inline-block;padding:0 0 0 15px;border:0;line-height:1.7}   /* 과목 이름은 (한 줄에 들어가는 한) 중간에서 끊지 않는다. 가운뎃점은 뒤 과목 앞에 붙고 줄 첫머리의 점은 잘라 낸다 — 줄 끝에 점이 남지 않게 */
   .yr li::before{content:"·";position:absolute;left:0;width:15px;text-align:center;color:var(--fg3)}
 
   /* 학년 · 진로의 탭 (.tabs): 지금 것(.now)의 내용만 보인다 — 조형물이 자라고 바뀌는 때에 맞춰 저절로 넘어가고, 누르면 그것에 머문다 (home.js).
@@ -295,6 +297,7 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   .tabs .yr-h{grid-row:1;display:block;padding:0 0 11px;border-bottom:1px solid var(--line);transition:border-color .3s var(--ease)}
   .tabs .yr-h b{display:block;margin-top:4px;color:var(--fg3);transition:color .3s var(--ease)}
   :lang(en) .tabs .yr-h b{font:var(--t3)}                             /* 영어 이름은 길어서 세 칸에 들어가게 한 단계 작게 */
+  :lang(en) #c2 .h2{font-size:min(7.5vw,calc(var(--rem) * 2.5))}       /* 영어 둘째 줄이 한 낱말만 남기고 꺾이지 않게 */
   .tabs .yr-h em{display:none}
   .tabs .now .yr-h{border-bottom-color:var(--fg)}
   .tabs .now .yr-h b,.tabs .now .jk{color:var(--fg)}
@@ -394,6 +397,7 @@ html.veiled #c1 .panel.on,html.veiled #c1 .dots{opacity:0;transition-duration:0s
   #c0 .wordmark{bottom:calc(clamp(30px,9.5svh,44px) + var(--sb))}
   .intro-title{font-size:clamp(34px,8.6vw,76px)}
   #c0 .hint{bottom:calc(10px + var(--sb))}
+  #c0 .hint,#c0 .hint *{font-size:clamp(11px,calc(var(--rem) * .6875),14px)}
 
   .steps .stage>.shell{padding-bottom:calc(26px + var(--sb))}
   .steps .panels{width:min(52%,540px)}

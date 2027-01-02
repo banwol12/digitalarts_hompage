@@ -186,10 +186,19 @@
     if (!onWall() || e.ctrlKey) return;                                             /* ctrlKey: 트랙패드의 두 손가락 확대 — 브라우저에 맡긴다 */
     e.preventDefault(); var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; push((e.deltaMode === 1 ? d * 16 : d) * 0.0016);   /* 벽은 옆으로 흐르니 옆으로 미는 손짓도 받는다 */
   }, { passive: false });
-  var tY = null, tX = null;
-  window.addEventListener('touchstart', function(e){ if (e.touches.length > 1) { tY = null; return; } var t = e.touches[0]; tY = t.clientY; tX = t.clientX; }, { passive: true });   /* 두 손가락은 확대 */
-  window.addEventListener('touchmove', function(e){ if (!onWall() || tY === null || (window.visualViewport && visualViewport.scale > 1.02)) return; var t = e.touches[0]; var dy = tY - t.clientY, dx = tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault(); push((dy + dx) * 0.008); }, { passive: false });
-  ['touchend', 'touchcancel'].forEach(function(n){ window.addEventListener(n, function(){ tY = null; }, { passive: true }); });
+  /* 손가락: 넓은 화면에서는 미는 대로 흐르고, 한 점씩 보는 폰에서는 작품이 손가락을 따라오다가 놓으면 다음 작품에 선다 (한 번에 한 점 — 전에는 조금 세게 밀면 두 점씩 지나갔다). 두 손가락은 확대 */
+  var tY = null, tX = null, tD = 0, tI = 0;
+  window.addEventListener('touchstart', function(e){ if (e.touches.length > 1) { tY = null; return; } var t = e.touches[0]; tY = t.clientY; tX = t.clientX; tD = 0; tI = Math.round((spin.to !== null ? spin.to : spin.ang) / (spin.step || 1)); }, { passive: true });
+  window.addEventListener('touchmove', function(e){
+    if (!onWall() || tY === null || (window.visualViewport && visualViewport.scale > 1.02)) return;
+    var t = e.touches[0], d = tY - t.clientY + tX - t.clientX; tY = t.clientY; tX = t.clientX; e.preventDefault();
+    if (!mqPhone.matches) return push(d * 0.008);
+    tD += d; spin.to = null; spin.vel = 0; spin.hand = true; spin.ang += d / (window.innerWidth * 0.84) * spin.step;
+  }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(function(n){ window.addEventListener(n, function(){
+    if (tY !== null && onWall() && mqPhone.matches && Math.abs(tD) > 4) { var k = Math.abs(tD) > 24 ? (tD > 0 ? 1 : -1) : 0; spin.to = (tI + k) * spin.step; if (k) spin.dir = k; }
+    tY = null;
+  }, { passive: true }); });
   window.addEventListener('keydown', function(e){
     if (!onWall() || !spin.step || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     stepBy(e.key === 'ArrowRight' ? 1 : -1); e.preventDefault();

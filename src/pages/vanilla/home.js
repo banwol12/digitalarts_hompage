@@ -1222,7 +1222,7 @@
       tint(chapters[i].getAttribute('data-mode') === 'ink');
       document.documentElement.setAttribute('data-at', chapters[i].id);
       if (FAC.on >= 0 && i !== IX.fa) facOpen(-1);
-      if (prev !== i && document.activeElement && FSEC && FSEC.contains(document.activeElement)) document.activeElement.blur();   /* 이름을 누른 뒤 자판으로 넘길 때 남는 테두리 */
+      if (prev !== i && i !== IX.fa && document.activeElement && FSEC && FSEC.contains(document.activeElement)) document.activeElement.blur();   /* 이름을 누른 뒤 자판으로 넘길 때 남는 테두리 */
       setFormation(i, false);
       if (prev !== i) { PICK.t = 0; unpick('cu'); unpick('c2'); motionExit(prev); }
       motionEnter(i, i >= prev ? 1 : -1);
@@ -1363,6 +1363,7 @@
             return;
           }
         }
+        if (!dy && !tFired && (innerRoom(1) || innerRoom(-1))) return;              /* 화면보다 긴 챕터: 아직 방향을 모르는 첫 떨림을 막으면 아이폰은 그 손짓 내내 굴려 주지 않는다 */
         if (tIn || (!tFired && innerRoom(-dy))) { tIn = true; return; }             /* 화면보다 긴 챕터: 안에서 먼저 굴러간다. 한 번 굴러간 손짓으로는 넘어가지 않는다 */
         if (e.cancelable) e.preventDefault();                                       /* 첫 움직임부터 막아야 브라우저가 스크롤을 시작하지 않는다 */
         if (!tAxis || tFired || Math.abs(dy) <= 24) return;                         /* 스와이프 한 번에 한 걸음 (사용자 10-12: 폰에서 안 내려간다 — 브라우저 스크롤+스냅은 짧게 밀면 제자리로 튕겼다) */
