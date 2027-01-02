@@ -153,6 +153,7 @@
         var at = spin.ang / STEP, near1 = Math.round(at + (Math.abs(spin.vel) > 0.08 ? 0.3 * (spin.vel > 0 ? 1 : -1) : 0));
         if (Math.abs(at - near1) > 0.002) spin.to = near1 * STEP; else if (!reduce && !spin.hand && !spin.look && now - spin.rest > 4000) spin.to = (near1 + spin.dir) * STEP;
       }
+      if (reduce && spin.to !== null) { spin.ang = spin.to; spin.to = null; spin.vel = 0; spin.rest = now; }      /* 동작 줄이기: 미끄러지지 않고 바로 그 작품 */
       if (spin.to !== null) { var dd = spin.to - spin.ang, om = 4.4; spin.vel += (om * om * dd - 2 * om * spin.vel) * dt; spin.ang += spin.vel * dt; if (Math.abs(dd) < 0.001 && Math.abs(spin.vel) < 0.004) { spin.ang = spin.to; spin.to = null; spin.vel = 0; spin.rest = now; } }   /* 되튀지 않는 용수철 */
       else { spin.ang += (base + spin.vel) * dt; spin.vel *= Math.pow(0.25, dt); }    /* 휠·터치로 얻은 속도는 2초쯤에 걸쳐 사라진다 */
       var ang = spin.ang - (1 - ent.k) * 0.55 * spin.dir, lt = ent.lit * 1.9, hw = G.W / 2 + 4, near = G.P * 0.08;
